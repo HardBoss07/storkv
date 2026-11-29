@@ -1,5 +1,6 @@
 //! External process backup sink.
 use std::path::Path;
+use std::time::Duration;
 
 use parking_lot::Mutex;
 
@@ -12,17 +13,18 @@ use super::sink::{BackupSink, PruneReport, RetentionPlan, SinkKind, SinkStatus};
 mod archive;
 mod process;
 
+use archive::{ArchiveEntry, EntrySource};
+
 /// Magic bytes of a command-pipe backup archive.
 pub const ARCHIVE_MAGIC: &[u8; 8] = b"STORKBAK";
 /// Version of the command-pipe archive format.
 pub const ARCHIVE_VERSION: u16 = 1;
-const ENTRY_END: u8 = 0;
-const ENTRY_OTHER: u8 = 1;
-const ENTRY_WAL: u8 = 2;
-const ENTRY_MANIFEST: u8 = 3;
-const ARCHIVE_VERSION_SIZE: usize = std::mem::size_of::<u16>();
-const COMPRESSION_TAG_SIZE: usize = std::mem::size_of::<u8>();
-const ARCHIVE_HEADER_LEN: usize = ARCHIVE_MAGIC.len() + ARCHIVE_VERSION_SIZE + COMPRESSION_TAG_SIZE;
+pub(super) const ENTRY_END: u8 = 0;
+pub(super) const ENTRY_OTHER: u8 = 1;
+pub(super) const ENTRY_WAL: u8 = 2;
+pub(super) const ENTRY_MANIFEST: u8 = 3;
+/// Default upper bound for one command-pipe backup run.
+pub const DEFAULT_COMMAND_TIMEOUT: Duration = Duration::from_secs(300);
 
 /// Configuration of a [`CommandPipeSink`].
 #[derive(Debug, Clone)]
@@ -33,6 +35,8 @@ pub struct CommandPipeSinkConfig {
     pub args: Vec<String>,
     /// Compression codec for the archive payload.
     pub compression: BackupCompression,
+    /// Upper bound for one backup run. `None` waits without a limit.
+    pub timeout: Option<Duration>,
 }
 
 impl CommandPipeSinkConfig {
@@ -42,6 +46,7 @@ impl CommandPipeSinkConfig {
             program: program.into(),
             args: Vec::new(),
             compression: BackupCompression::None,
+            timeout: Some(DEFAULT_COMMAND_TIMEOUT),
         }
     }
 
@@ -54,6 +59,12 @@ impl CommandPipeSinkConfig {
     /// Set the archive compression codec.
     pub fn with_compression(mut self, compression: BackupCompression) -> Self {
         self.compression = compression;
+        self
+    }
+
+    /// Set the run timeout. `None` waits without a limit.
+    pub fn with_timeout(mut self, timeout: Option<Duration>) -> Self {
+        self.timeout = timeout;
         self
     }
 }
@@ -101,17 +112,17 @@ impl BackupSink for CommandPipeSink {
 
     fn publish_generation(&self, manifest: &BackupManifest, staged_dir: &Path) -> Result<()> {
         let result = (|| {
-            let mut entries = Vec::new();
+            let mut entries: Vec<ArchiveEntry> = Vec::new();
             archive::collect_entries(staged_dir, staged_dir, &mut entries)?;
             let manifest_bytes = serde_json::to_vec_pretty(manifest)
                 .map_err(|error| StorkvError::Serialization(error.to_string()))?;
             entries.push((
                 ENTRY_MANIFEST,
                 MANIFEST_FILENAME.to_string(),
-                manifest_bytes,
+                EntrySource::Bytes(manifest_bytes),
             ));
             entries.sort_by(|left, right| left.1.cmp(&right.1));
-            self.write_archive(&entries)
+            process::run_child(self, &entries)
         })();
         match result {
             Ok(()) => {
@@ -131,18 +142,21 @@ impl BackupSink for CommandPipeSink {
                 .file_name()
                 .and_then(|name| name.to_str())
                 .ok_or_else(|| StorkvError::InvalidOperation("WAL segment has no name".into()))?;
-            let bytes = std::fs::read(source)?;
             let manifest_bytes = serde_json::to_vec_pretty(manifest)
                 .map_err(|error| StorkvError::Serialization(error.to_string()))?;
             let entries = vec![
                 (
                     ENTRY_MANIFEST,
                     format!("wal/{file_name}.manifest.json"),
-                    manifest_bytes,
+                    EntrySource::Bytes(manifest_bytes),
                 ),
-                (ENTRY_WAL, format!("wal/{file_name}"), bytes),
+                (
+                    ENTRY_WAL,
+                    format!("wal/{file_name}"),
+                    EntrySource::File(source.to_path_buf()),
+                ),
             ];
-            self.write_archive(&entries)
+            process::run_child(self, &entries)
         })();
         match result {
             Ok(()) => {
@@ -162,19 +176,5 @@ impl BackupSink for CommandPipeSink {
 
     fn status(&self) -> SinkStatus {
         self.status.lock().clone()
-    }
-}
-
-impl CommandPipeSink {
-    fn write_archive(&self, entries: &[(u8, String, Vec<u8>)]) -> Result<()> {
-        let payload = archive::encode_entries(entries)?;
-        let (compression_tag, payload) =
-            archive::compress_payload(payload, self.config.compression)?;
-        let mut archive_bytes = Vec::with_capacity(payload.len() + ARCHIVE_HEADER_LEN);
-        archive_bytes.extend_from_slice(ARCHIVE_MAGIC);
-        archive_bytes.extend_from_slice(&ARCHIVE_VERSION.to_le_bytes());
-        archive_bytes.push(compression_tag);
-        archive_bytes.extend_from_slice(&payload);
-        process::run_child(self, &archive_bytes)
     }
 }

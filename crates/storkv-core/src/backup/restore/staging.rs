@@ -35,14 +35,22 @@ pub(super) fn materialize(
 }
 
 pub(super) fn prepare_target(target: &Path) -> Result<()> {
-    if !target.exists() {
-        return Ok(());
+    let metadata = match std::fs::symlink_metadata(target) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error.into()),
+    };
+    let file_type = metadata.file_type();
+    if file_type.is_symlink() || !file_type.is_dir() {
+        return Err(StorkvError::RestoreTargetNotEmpty(target.to_path_buf()));
     }
     let mut entries = std::fs::read_dir(target)?;
     if entries.next().is_some() {
         return Err(StorkvError::RestoreTargetNotEmpty(target.to_path_buf()));
     }
-    std::fs::remove_dir_all(target)?;
+    // The kernel removes only an empty real directory. This rejects a target
+    // that another process swapped for a symlink or filled after the check.
+    std::fs::remove_dir(target)?;
     Ok(())
 }
 
@@ -98,10 +106,11 @@ fn directory_size(directory: &Path) -> Result<u64> {
     let mut total = 0u64;
     for entry in std::fs::read_dir(directory)? {
         let path = entry?.path();
-        if path.is_dir() {
+        let metadata = std::fs::symlink_metadata(&path)?;
+        if metadata.file_type().is_dir() {
             total = total.saturating_add(directory_size(&path)?);
         } else {
-            total = total.saturating_add(std::fs::metadata(&path)?.len());
+            total = total.saturating_add(metadata.len());
         }
     }
     Ok(total)

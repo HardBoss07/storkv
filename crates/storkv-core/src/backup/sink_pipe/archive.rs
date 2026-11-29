@@ -1,12 +1,13 @@
 //! Archive framing, compression, and entry collection.
 
-use std::path::Path;
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
 
 use crate::error::{Result, StorkvError};
 
 use super::super::config::BackupCompression;
 use super::super::manifest::{BackupFileKind, MANIFEST_FILENAME, manifest_path_string};
-use super::{ENTRY_END, ENTRY_OTHER, ENTRY_WAL};
+use super::{ARCHIVE_MAGIC, ARCHIVE_VERSION, ENTRY_END, ENTRY_OTHER, ENTRY_WAL};
 
 /// Compression tag for an uncompressed payload.
 const COMPRESSION_NONE: u8 = 0;
@@ -16,52 +17,149 @@ const COMPRESSION_ZSTD: u8 = 1;
 const COMPRESSION_LZ4: u8 = 2;
 /// Zstandard compression level used for backup payloads.
 const ZSTD_COMPRESSION_LEVEL: i32 = 3;
+/// Streaming read buffer size for archive payloads.
+const COPY_BUFFER_LEN: usize = 64 * 1024;
 
-pub(super) fn encode_entries(entries: &[(u8, String, Vec<u8>)]) -> Result<Vec<u8>> {
-    let mut encoded = Vec::new();
-    for (kind, path, bytes) in entries {
-        let path_bytes = path.as_bytes();
-        encoded.push(*kind);
-        encoded.extend_from_slice(&(path_bytes.len() as u32).to_be_bytes());
-        encoded.extend_from_slice(path_bytes);
-        encoded.extend_from_slice(&(bytes.len() as u64).to_le_bytes());
-        encoded.extend_from_slice(&crate::format::compute_crc32c(bytes).to_le_bytes());
-        encoded.extend_from_slice(bytes);
-    }
-    encoded.push(ENTRY_END);
-    Ok(encoded)
+/// Source of one archive entry.
+#[derive(Clone)]
+pub(super) enum EntrySource {
+    /// Read the bytes from a file on disk.
+    File(PathBuf),
+    /// Use bytes already in memory.
+    Bytes(Vec<u8>),
 }
 
-pub(super) fn compress_payload(
-    payload: Vec<u8>,
+/// One archive entry: kind, manifest path, and byte source.
+pub(super) type ArchiveEntry = (u8, String, EntrySource);
+
+fn sink_error(detail: impl std::fmt::Display) -> StorkvError {
+    StorkvError::BackupSink {
+        sink: "command-pipe".into(),
+        detail: detail.to_string(),
+    }
+}
+
+/// Write a complete archive to `writer` without buffering the whole tree.
+///
+/// # Errors
+///
+/// Returns an error when a source file cannot be read or the writer fails.
+pub(super) fn write_archive<W: Write>(
+    writer: &mut W,
     compression: BackupCompression,
-) -> Result<(u8, Vec<u8>)> {
+    entries: &[ArchiveEntry],
+) -> Result<()> {
+    writer.write_all(ARCHIVE_MAGIC)?;
+    writer.write_all(&ARCHIVE_VERSION.to_le_bytes())?;
     match compression {
-        BackupCompression::None => Ok((COMPRESSION_NONE, payload)),
-        BackupCompression::Zstd => {
-            let compressed = zstd::stream::encode_all(payload.as_slice(), ZSTD_COMPRESSION_LEVEL)
-                .map_err(|error| StorkvError::BackupSink {
-                sink: "command-pipe".into(),
-                detail: format!("zstd compression failed: {error}"),
-            })?;
-            Ok((COMPRESSION_ZSTD, compressed))
+        BackupCompression::None => {
+            writer.write_all(&[COMPRESSION_NONE])?;
+            write_entries(writer, entries)
         }
-        BackupCompression::Lz4 => Ok((COMPRESSION_LZ4, lz4_flex::compress_prepend_size(&payload))),
+        BackupCompression::Zstd => {
+            writer.write_all(&[COMPRESSION_ZSTD])?;
+            let mut encoder = zstd::stream::write::Encoder::new(writer, ZSTD_COMPRESSION_LEVEL)
+                .map_err(sink_error)?;
+            write_entries(&mut encoder, entries)?;
+            encoder.finish().map_err(sink_error)?;
+            Ok(())
+        }
+        BackupCompression::Lz4 => {
+            writer.write_all(&[COMPRESSION_LZ4])?;
+            let mut encoder = lz4_flex::frame::FrameEncoder::new(writer);
+            write_entries(&mut encoder, entries)?;
+            encoder.finish().map_err(sink_error)?;
+            Ok(())
+        }
     }
 }
 
+fn write_entries<W: Write>(writer: &mut W, entries: &[ArchiveEntry]) -> Result<()> {
+    for (kind, path, source) in entries {
+        let path_bytes = path.as_bytes();
+        let path_len = u32::try_from(path_bytes.len())
+            .map_err(|_| sink_error("archive entry path is too long"))?;
+        let (length, checksum) = source_signature(source)?;
+        writer.write_all(&[*kind])?;
+        writer.write_all(&path_len.to_be_bytes())?;
+        writer.write_all(path_bytes)?;
+        writer.write_all(&length.to_le_bytes())?;
+        writer.write_all(&checksum.to_le_bytes())?;
+        source.write_to(writer)?;
+    }
+    writer.write_all(&[ENTRY_END])?;
+    Ok(())
+}
+
+fn source_signature(source: &EntrySource) -> Result<(u64, u32)> {
+    match source {
+        EntrySource::Bytes(bytes) => Ok((
+            u64::try_from(bytes.len()).map_err(|_| sink_error("entry too large"))?,
+            crate::format::compute_crc32c(bytes),
+        )),
+        EntrySource::File(path) => {
+            let mut file = std::fs::File::open(path)?;
+            let mut checksum = 0u32;
+            let mut buffer = vec![0u8; COPY_BUFFER_LEN];
+            let mut length = 0u64;
+            loop {
+                let read = file.read(&mut buffer)?;
+                if read == 0 {
+                    break;
+                }
+                checksum = crc32c::crc32c_append(checksum, &buffer[..read]);
+                length = length.saturating_add(read as u64);
+            }
+            Ok((length, checksum))
+        }
+    }
+}
+
+impl EntrySource {
+    fn write_to<W: Write>(&self, writer: &mut W) -> Result<()> {
+        match self {
+            EntrySource::Bytes(bytes) => writer.write_all(bytes)?,
+            EntrySource::File(path) => {
+                let mut file = std::fs::File::open(path)?;
+                std::io::copy(&mut file, writer)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Collect every regular file under `directory` without following symlinks.
+///
+/// # Errors
+///
+/// Returns `StorkvError::BackupCorruption` for a symbolic link or a special
+/// file, and an I/O error when a directory cannot be read.
 pub(super) fn collect_entries(
     root: &Path,
     directory: &Path,
-    entries: &mut Vec<(u8, String, Vec<u8>)>,
+    entries: &mut Vec<ArchiveEntry>,
 ) -> Result<()> {
     let mut children = std::fs::read_dir(directory)?.collect::<std::io::Result<Vec<_>>>()?;
     children.sort_by_key(|entry| entry.path());
     for child in children {
         let path = child.path();
-        if path.is_dir() {
+        let metadata = std::fs::symlink_metadata(&path)?;
+        let file_type = metadata.file_type();
+        if file_type.is_symlink() {
+            return Err(StorkvError::BackupCorruption {
+                path: path.display().to_string(),
+                detail: "symbolic link in backup tree".into(),
+            });
+        }
+        if file_type.is_dir() {
             collect_entries(root, &path, entries)?;
             continue;
+        }
+        if !file_type.is_file() {
+            return Err(StorkvError::BackupCorruption {
+                path: path.display().to_string(),
+                detail: "unsupported file type in backup tree".into(),
+            });
         }
         let relative_path = path.strip_prefix(root).map_err(|error| {
             StorkvError::InvalidOperation(format!("backup path not under root: {error}"))
@@ -73,12 +171,11 @@ pub(super) fn collect_entries(
         {
             continue;
         }
-        let bytes = std::fs::read(&path)?;
         let kind = match BackupFileKind::from_relative_path(relative_path) {
             BackupFileKind::Wal => ENTRY_WAL,
             _ => ENTRY_OTHER,
         };
-        entries.push((kind, relative_name, bytes));
+        entries.push((kind, relative_name, EntrySource::File(path)));
     }
     Ok(())
 }

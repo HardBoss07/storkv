@@ -64,7 +64,13 @@ fn round_trip(compression: BackupCompression) {
     let payload = match tag {
         0 => archive[11..].to_vec(),
         1 => zstd::decode_all(&archive[11..]).unwrap(),
-        2 => lz4_flex::decompress_size_prepended(&archive[11..]).unwrap(),
+        2 => {
+            use std::io::Read;
+            let mut decoder = lz4_flex::frame::FrameDecoder::new(&archive[11..]);
+            let mut decoded = Vec::new();
+            decoder.read_to_end(&mut decoded).unwrap();
+            decoded
+        }
         other => panic!("unexpected compression tag {other}"),
     };
 
