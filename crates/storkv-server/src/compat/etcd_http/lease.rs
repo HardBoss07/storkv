@@ -81,7 +81,9 @@ pub(crate) async fn keepalive(
     if let Err(error) = result {
         return write_error(error);
     }
-    state.server.etcd_leases.refresh(id, deadline_ms);
+    if !state.server.etcd_leases.refresh(id, deadline_ms) {
+        return lease_not_found();
+    }
     revision(
         &state,
         scope.scope_id,

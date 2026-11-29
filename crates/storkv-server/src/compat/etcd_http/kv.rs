@@ -45,6 +45,13 @@ pub(crate) async fn put(State(state): State<HttpState>, Json(body): Json<Value>)
         );
     };
     let value = field(&body, "value").unwrap_or_default();
+    if !state.server.etcd_leases.is_live(lease) {
+        return gateway_error(
+            StatusCode::BAD_REQUEST,
+            CODE_INVALID_ARGUMENT,
+            "lease not found",
+        );
+    }
     if let Err(error) = put_absolute(
         state.server.db(),
         state.server.is_primary(),
