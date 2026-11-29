@@ -125,13 +125,27 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
             scheduler.notify();
         }
         if flush_wal {
-            let scopes: Vec<Arc<Scope<FS>>> = self.scopes.read().values().cloned().collect();
-            for scope in &scopes {
-                self.flush_scope_memtable(scope)?;
+            // Single flight: one stalled writer drains the backlog. Other
+            // stalled writers keep waiting for the watermark.
+            let Some(_single_flight) = self.flush_relief.try_lock() else {
+                return Ok(());
+            };
+            let limit = self.options.max_total_wal_bytes;
+            let mut scopes: Vec<Arc<Scope<FS>>> =
+                self.scopes.read().values().cloned().collect();
+            scopes.sort_by_key(|scope| {
+                std::cmp::Reverse(scope.active_memtable.read().size_bytes())
+            });
+            for scope in scopes {
+                if limit > 0 && self.unflushed_wal_bytes.load(Ordering::Acquire) < limit {
+                    break;
+                }
+                self.flush_scope_memtable(&scope)?;
             }
         }
-        let scheduler_active = self.compaction_scheduler.lock().is_some();
-        if compact_l0 && !scheduler_active {
+        if compact_l0 {
+            // A persistent L0 block needs foreground relief even while the
+            // background scheduler runs.
             let trigger = self.options.l0_compaction_trigger.max(1);
             let max = self.options.max_background_compactions.max(1);
             self.run_due_compactions(trigger, max, None)?;

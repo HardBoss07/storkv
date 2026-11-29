@@ -111,6 +111,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
             compaction_scheduler: Mutex::new(None),
             compaction_cursor: std::sync::atomic::AtomicUsize::new(0),
             unflushed_wal_bytes: AtomicU64::new(0),
+            flush_relief: Mutex::new(()),
             write_stall: crate::db::inner::WriteStall::new(),
         })
     }

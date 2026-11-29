@@ -79,6 +79,8 @@ pub struct DbInner<FS: FileSystem> {
     pub compaction_cursor: std::sync::atomic::AtomicUsize,
     /// Approximate WAL bytes that no MemTable flush has drained yet.
     pub(crate) unflushed_wal_bytes: AtomicU64,
+    /// Release the blocking-lock ordering for compaction relief flushes.
+    pub(crate) flush_relief: Mutex<()>,
     /// Write-stall coordination state.
     pub(crate) write_stall: WriteStall,
 }

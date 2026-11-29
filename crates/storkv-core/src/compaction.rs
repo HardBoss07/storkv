@@ -3,6 +3,8 @@
 mod fifo;
 mod leveled;
 mod leveled_range;
+mod leveled_select;
+mod merge;
 mod range_filter;
 
 use crate::db::DbInner;
@@ -44,6 +46,12 @@ impl Compactor {
             } => Self::compact_fifo(scope, now_ms),
             _ => Self::compact_leveled(scope, gc_safe_seq, next_file_num, now_ms, rate_limiter),
         }
+    }
+
+    /// Return true when a scope has enough L0 files or a heavy enough L1 to
+    /// need a compaction.
+    pub(crate) fn needs_compaction<FS: FileSystem>(scope: &Scope<FS>, l0_trigger: usize) -> bool {
+        leveled_select::needs_compaction(scope, l0_trigger)
     }
 }
 
