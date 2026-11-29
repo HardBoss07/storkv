@@ -267,7 +267,7 @@ Inspect `std::fs::symlink_metadata(target)` (returning `Ok(())` on `ErrorKind::N
 
 ---
 
-### - [ ] F-06: Leveled compaction drops MVCC-visible TTL entries and leaves overlapping L1 ranges
+### - [x] F-06: Leveled compaction drops MVCC-visible TTL entries and leaves overlapping L1 ranges
 
 | Field    | Value                                      |
 | :------- | :----------------------------------------- |
@@ -492,14 +492,14 @@ These six items originate from the `2026-11-20` baseline and must be checked aga
 
 ## 5. Hardening Notes & API Parity Items
 
-- [ ] **H-01 (Command-pipe environment, timeout & `stderr` masking)**: In `crates/storkv-core/src/backup/sink_pipe/process.rs:11-48`, call `env_clear()` before spawning `sink.config.program`, enforce a configurable execution timeout, and inspect `output.status` / `output.stderr` before propagating `write_result?` so early child exit errors report `stderr`.
-- [ ] **H-02 (Command-pipe streaming & path length check)**: In `crates/storkv-core/src/backup/sink_pipe/archive.rs:26, 76`, use `u32::try_from(path_bytes.len())` and stream archive entries instead of buffering the entire backup tree in RAM.
-- [ ] **H-03 (Backup path control chars, Windows device names & `symlink_metadata`)**: In `crates/storkv-core/src/backup/manifest/paths.rs:23-42, 68-81`, reject NUL bytes, control characters, and Windows reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`9`, `LPT1`-`9`); in `restore/staging.rs:84-94`, use `symlink_metadata` in `directory_size`.
-- [ ] **H-04 (Native TLS mTLS option & multi-key PEM rejection)**: In `crates/storkv-server/src/tls.rs:27-35, 68-85`, add `load_mtls_server_config` / `load_mtls_acceptor` with client CA verification, reject PEM files containing multiple private keys, and fix the `"token-safe"` doc typo (`"thread-safe"`).
-- [ ] **H-05 (FFI strict UTF-8 validation & out-param initialization)**: In `crates/storkv-ffi/src/pool.rs:11-20, 94-107`, validate strict UTF-8 via `CStr::to_str()` instead of `.to_string_lossy()` and initialize `*out_closed = 0` at entry in `storkv_pool_is_closed`.
-- [ ] **H-06 (Write backpressure single-flight flush & compaction relief)**: In `crates/storkv-core/src/db_ops/backpressure.rs:61-62, 116-131`, add a single-flight flush guard, flush scopes ordered by largest unflushed MemTable bytes first until below `max_total_wal_bytes`, and allow foreground compaction relief when `l0_blocked` persists even if `compaction_scheduler` is active.
-- [ ] **H-07 (Streaming k-way compaction merge)**: In `crates/storkv-core/src/compaction/leveled.rs:72-96`, replace full `BTreeMap<InternalKey, Bytes>` materialization in `read_source_entries` with a streaming k-way merge iterator over source `SstReader`s.
-- [ ] **H-08 (etcd `LeaseRegistry` $O(1)$ index & eviction)**: In `crates/storkv-server/src/compat/etcd_http/lease_registry.rs:38-40, 61-88`, add a reverse `HashMap<Bytes, u64>` key-to-lease index, add `evict_expired(now_ms)`, and wrap `next_id` safely past `0`.
+- [x] **H-01 (Command-pipe environment, timeout & `stderr` masking)**: In `crates/storkv-core/src/backup/sink_pipe/process.rs:11-48`, call `env_clear()` before spawning `sink.config.program`, enforce a configurable execution timeout, and inspect `output.status` / `output.stderr` before propagating `write_result?` so early child exit errors report `stderr`.
+- [x] **H-02 (Command-pipe streaming & path length check)**: In `crates/storkv-core/src/backup/sink_pipe/archive.rs:26, 76`, use `u32::try_from(path_bytes.len())` and stream archive entries instead of buffering the entire backup tree in RAM.
+- [x] **H-03 (Backup path control chars, Windows device names & `symlink_metadata`)**: In `crates/storkv-core/src/backup/manifest/paths.rs:23-42, 68-81`, reject NUL bytes, control characters, and Windows reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`9`, `LPT1`-`9`); in `restore/staging.rs:84-94`, use `symlink_metadata` in `directory_size`.
+- [x] **H-04 (Native TLS mTLS option & multi-key PEM rejection)**: In `crates/storkv-server/src/tls.rs:27-35, 68-85`, add `load_mtls_server_config` / `load_mtls_acceptor` with client CA verification, reject PEM files containing multiple private keys, and fix the `"token-safe"` doc typo (`"thread-safe"`).
+- [x] **H-05 (FFI strict UTF-8 validation & out-param initialization)**: In `crates/storkv-ffi/src/pool.rs:11-20, 94-107`, validate strict UTF-8 via `CStr::to_str()` instead of `.to_string_lossy()` and initialize `*out_closed = 0` at entry in `storkv_pool_is_closed`.
+- [x] **H-06 (Write backpressure single-flight flush & compaction relief)**: In `crates/storkv-core/src/db_ops/backpressure.rs:61-62, 116-131`, add a single-flight flush guard, flush scopes ordered by largest unflushed MemTable bytes first until below `max_total_wal_bytes`, and allow foreground compaction relief when `l0_blocked` persists even if `compaction_scheduler` is active.
+- [x] **H-07 (Streaming k-way compaction merge)**: In `crates/storkv-core/src/compaction/leveled.rs:72-96`, replace full `BTreeMap<InternalKey, Bytes>` materialization in `read_source_entries` with a streaming k-way merge iterator over source `SstReader`s.
+- [x] **H-08 (etcd `LeaseRegistry` $O(1)$ index & eviction)**: In `crates/storkv-server/src/compat/etcd_http/lease_registry.rs:38-40, 61-88`, add a reverse `HashMap<Bytes, u64>` key-to-lease index, add `evict_expired(now_ms)`, and wrap `next_id` safely past `0`.
 - [ ] **H-09 (HTTP REST, `AsyncClient`, and `Scope` parity)**:
   - `crates/storkv-server/src/transports/http/rest_data/key.rs:62-66`: return `400 Bad Request` on invalid/zero `ttl_ms` and expose `put_if`, `key_meta`, and `get_and_touch` endpoints.
   - `crates/storkv-server/src/transports/http/rest_data/scan.rs:22, 47-105`: return `400 Bad Request` on malformed JSON in `delete_range` and wire `limit`, `reverse`, and `keys_only` query parameters in `scan`.
