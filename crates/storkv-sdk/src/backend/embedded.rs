@@ -18,6 +18,24 @@ pub(super) async fn get(db: &Db, scope: &ResolvedScope, key: &[u8]) -> Result<Op
         .map_err(SdkError::from)
 }
 
+pub(super) async fn get_with_meta(
+    db: &Db,
+    scope: &ResolvedScope,
+    key: &[u8],
+) -> Result<super::FetchedValue> {
+    let db = db.clone();
+    let handle = scope.core_handle();
+    let key = Bytes::copy_from_slice(key);
+    let (value, meta) = tokio::task::spawn_blocking(move || db.get_with_meta(&handle, key))
+        .await
+        .map_err(join_error)?
+        .map_err(SdkError::from)?;
+    Ok(super::FetchedValue {
+        value,
+        expires_at_ms: meta.map_or(0, |meta| meta.expires_at_ms),
+    })
+}
+
 pub(super) async fn key_meta(
     db: &Db,
     scope: &ResolvedScope,
@@ -120,6 +138,46 @@ pub(super) async fn scan_prefix(
         .await
         .map_err(join_error)?
         .map_err(SdkError::from)
+}
+
+pub(super) async fn scan_prefix_with_options(
+    db: &Db,
+    scope: &ResolvedScope,
+    prefix: &[u8],
+    options: storkv_client::ScanOptions,
+) -> Result<Vec<(Bytes, Bytes)>> {
+    let db = db.clone();
+    let handle = scope.core_handle();
+    let prefix = Bytes::copy_from_slice(prefix);
+    let options = core_options(options);
+    tokio::task::spawn_blocking(move || db.scan_prefix_with(&handle, prefix, options))
+        .await
+        .map_err(join_error)?
+        .map_err(SdkError::from)
+}
+
+pub(super) async fn scan_range_with_options(
+    db: &Db,
+    scope: &ResolvedScope,
+    start: Option<Bytes>,
+    end: Option<Bytes>,
+    options: storkv_client::ScanOptions,
+) -> Result<Vec<(Bytes, Bytes)>> {
+    let db = db.clone();
+    let handle = scope.core_handle();
+    let options = core_options(options);
+    tokio::task::spawn_blocking(move || db.scan_with(&handle, start.as_deref(), end.as_deref(), options))
+        .await
+        .map_err(join_error)?
+        .map_err(SdkError::from)
+}
+
+fn core_options(options: storkv_client::ScanOptions) -> storkv_core::ScanOptions {
+    storkv_core::ScanOptions {
+        limit: options.limit.map(|limit| limit as usize),
+        reverse: options.reverse,
+        keys_only: options.keys_only,
+    }
 }
 
 pub(super) async fn scan_range(

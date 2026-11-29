@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::time::Instant;
 
 use bytes::Bytes;
-use storkv_client::AsyncClient;
+use storkv_client::{AsyncClient, ScanOptions};
 use storkv_core::Db;
 use storkv_proto::{Consistency, WireKeyMeta};
 use tokio::sync::Mutex;
@@ -74,6 +74,14 @@ pub(crate) enum Conn {
     },
 }
 
+/// One key value with its absolute expiry.
+pub(crate) struct FetchedValue {
+    /// Value bytes, or `None` when the key is absent.
+    pub(crate) value: Option<Bytes>,
+    /// Absolute Unix epoch milliseconds, `0` for a permanent key.
+    pub(crate) expires_at_ms: u64,
+}
+
 impl Conn {
     pub(crate) async fn set_consistency(&self, consistency: Consistency) -> Result<()> {
         match self {
@@ -86,6 +94,17 @@ impl Conn {
         match self {
             Conn::Embedded(db) => embedded::get(db, scope, key).await,
             Conn::Networked { client, .. } => remote::get(client, scope, key).await,
+        }
+    }
+
+    pub(crate) async fn get_with_meta(
+        &self,
+        scope: &ResolvedScope,
+        key: &[u8],
+    ) -> Result<FetchedValue> {
+        match self {
+            Conn::Embedded(db) => embedded::get_with_meta(db, scope, key).await,
+            Conn::Networked { client, .. } => remote::get_with_meta(client, scope, key).await,
         }
     }
 
@@ -162,9 +181,23 @@ impl Conn {
         scope: &ResolvedScope,
         prefix: &[u8],
     ) -> Result<Vec<(Bytes, Bytes)>> {
+        self.scan_prefix_with_options(scope, prefix, ScanOptions::default())
+            .await
+    }
+
+    pub(crate) async fn scan_prefix_with_options(
+        &self,
+        scope: &ResolvedScope,
+        prefix: &[u8],
+        options: ScanOptions,
+    ) -> Result<Vec<(Bytes, Bytes)>> {
         match self {
-            Conn::Embedded(db) => embedded::scan_prefix(db, scope, prefix).await,
-            Conn::Networked { client, .. } => remote::scan_prefix(client, scope, prefix).await,
+            Conn::Embedded(db) => {
+                embedded::scan_prefix_with_options(db, scope, prefix, options).await
+            }
+            Conn::Networked { client, .. } => {
+                remote::scan_prefix_with_options(client, scope, prefix, options).await
+            }
         }
     }
 
@@ -174,9 +207,24 @@ impl Conn {
         start: Option<Bytes>,
         end: Option<Bytes>,
     ) -> Result<Vec<(Bytes, Bytes)>> {
+        self.scan_range_with_options(scope, start, end, ScanOptions::default())
+            .await
+    }
+
+    pub(crate) async fn scan_range_with_options(
+        &self,
+        scope: &ResolvedScope,
+        start: Option<Bytes>,
+        end: Option<Bytes>,
+        options: ScanOptions,
+    ) -> Result<Vec<(Bytes, Bytes)>> {
         match self {
-            Conn::Embedded(db) => embedded::scan_range(db, scope, start, end).await,
-            Conn::Networked { client, .. } => remote::scan_range(client, scope, start, end).await,
+            Conn::Embedded(db) => {
+                embedded::scan_range_with_options(db, scope, start, end, options).await
+            }
+            Conn::Networked { client, .. } => {
+                remote::scan_range_with_options(client, scope, start, end, options).await
+            }
         }
     }
 

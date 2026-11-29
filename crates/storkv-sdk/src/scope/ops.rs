@@ -15,8 +15,22 @@ impl Scope {
     ///
     /// Returns an error when the scope is unknown or the scan fails.
     pub async fn scan_prefix<K: AsRef<[u8]>>(&self, prefix: K) -> Result<Vec<(Bytes, Bytes)>> {
+        self.scan_prefix_with_options(prefix, storkv_client::ScanOptions::default())
+            .await
+    }
+
+    /// Scan every key with `prefix` and scan options.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the scope is unknown or the scan fails.
+    pub async fn scan_prefix_with_options<K: AsRef<[u8]>>(
+        &self,
+        prefix: K,
+        options: storkv_client::ScanOptions,
+    ) -> Result<Vec<(Bytes, Bytes)>> {
         let connection = self.pool.acquire().await?;
-        connection.scan_prefix(self, prefix).await
+        connection.scan_prefix_with_options(self, prefix, options).await
     }
 
     /// Scan a half-open key range. `None` bounds are open.
@@ -29,8 +43,25 @@ impl Scope {
         start: Option<K>,
         end: Option<K>,
     ) -> Result<Vec<(Bytes, Bytes)>> {
+        self.scan_range_with_options(start, end, storkv_client::ScanOptions::default())
+            .await
+    }
+
+    /// Scan a half-open key range with scan options. `None` bounds are open.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the scope is unknown or the scan fails.
+    pub async fn scan_range_with_options<K: AsRef<[u8]>>(
+        &self,
+        start: Option<K>,
+        end: Option<K>,
+        options: storkv_client::ScanOptions,
+    ) -> Result<Vec<(Bytes, Bytes)>> {
         let connection = self.pool.acquire().await?;
-        connection.scan_range(self, start, end).await
+        connection
+            .scan_range_with_options(self, start, end, options)
+            .await
     }
 
     /// Stream changes for every key with `prefix`.

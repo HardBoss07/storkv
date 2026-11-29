@@ -19,6 +19,7 @@ mod put_if;
 mod scope_ops;
 mod streams;
 
+pub use data_ops::{KeyWithMeta, ScanOptions};
 pub use streams::{ReplicationStream, WatchStream};
 
 /// Asynchronous client for the StorKV protocol.
