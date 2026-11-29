@@ -26,6 +26,16 @@ pub(crate) fn encode_response(destination: &mut BytesMut, response: &Response) {
             destination.put_u8(2);
             put_opt_bytes(destination, optional_value.as_ref());
         }
+        Response::ValueWithMeta {
+            value,
+            expires_at_ms,
+            seq,
+        } => {
+            destination.put_u8(18);
+            put_opt_bytes(destination, value.as_ref());
+            destination.put_u64_le(*expires_at_ms);
+            destination.put_u64_le(*seq);
+        }
         Response::Scan(pairs) => {
             destination.put_u8(3);
             encode_scan_pairs(destination, pairs);

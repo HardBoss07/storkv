@@ -18,6 +18,26 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
         self.get_at(scope_id, key, SequenceNumber::new(read_seq))
     }
 
+    /// Read one key and its metadata at the same read sequence.
+    ///
+    /// # Errors
+    ///
+    /// Returns `StorkvError::ScopeIdNotFound` when the scope is unknown, or a
+    /// storage read error.
+    pub fn get_with_meta(
+        &self,
+        scope_id: u32,
+        key: &[u8],
+    ) -> crate::Result<(Option<Bytes>, Option<crate::scope::KeyMeta>)> {
+        let read_seq = SequenceNumber::new(self.last_visible_seq.load(Ordering::Acquire));
+        let meta = self.key_meta_at(scope_id, key, read_seq)?;
+        if meta.is_none() {
+            return Ok((None, None));
+        }
+        let value = self.get_at(scope_id, key, read_seq)?;
+        Ok((value, meta))
+    }
+
     /// Read key metadata at a fixed read sequence.
     ///
     /// # Errors

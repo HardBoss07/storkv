@@ -112,6 +112,15 @@ pub enum Response {
     },
     /// Reply to a read. `None` means the key does not exist.
     Value(Option<Bytes>),
+    /// Reply to a read with metadata. `value` is `None` when the key is absent.
+    ValueWithMeta {
+        /// Value of the visible version, or `None` when the key is absent.
+        value: Option<Bytes>,
+        /// Absolute Unix epoch milliseconds, `0` for a permanent key.
+        expires_at_ms: u64,
+        /// Sequence number of the visible version, `0` when the key is absent.
+        seq: u64,
+    },
     /// Reply to a range read as ordered key/value pairs.
     Scan(Vec<(Bytes, Bytes)>),
     /// Reply to a scope creation.

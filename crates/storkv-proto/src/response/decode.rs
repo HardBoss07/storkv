@@ -85,6 +85,11 @@ pub(crate) fn decode_response(source: &mut BytesMut) -> Result<Response, StorkvW
         17 => Ok(Response::PutIf(decode_put_if::decode_put_if_result(
             source,
         )?)),
+        18 => Ok(Response::ValueWithMeta {
+            value: get_opt_bytes(source)?,
+            expires_at_ms: get_u64_le(source)?,
+            seq: get_u64_le(source)?,
+        }),
         255 => Ok(Response::Error(decode_error(source)?)),
         other => Err(StorkvWireError::Protocol(format!(
             "Unknown response opcode: {}",

@@ -5,6 +5,20 @@ use std::sync::atomic::Ordering;
 use super::{Db, ScopeHandle};
 
 impl Db {
+    /// Read one key and its metadata at the same read sequence.
+    ///
+    /// # Errors
+    ///
+    /// Returns `StorkvError::ScopeIdNotFound` when the scope is missing, or a
+    /// storage read error.
+    pub fn get_with_meta(
+        &self,
+        scope: &ScopeHandle,
+        key: impl AsRef<[u8]>,
+    ) -> crate::Result<(Option<bytes::Bytes>, Option<crate::scope::KeyMeta>)> {
+        self.inner.get_with_meta(scope.scope_id, key.as_ref())
+    }
+
     /// Return the un-flushed WAL bytes and the total on-disk WAL bytes.
     ///
     /// # Errors

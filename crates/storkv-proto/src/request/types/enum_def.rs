@@ -21,6 +21,13 @@ pub enum Request {
         /// User key to read.
         key: Bytes,
     },
+    /// Read one key with its expiry metadata in one round trip.
+    GetWithMeta {
+        /// Identifier of the target scope.
+        scope_id: u32,
+        /// User key to read.
+        key: Bytes,
+    },
     /// Store one key/value pair.
     Put {
         /// Identifier of the target scope.
