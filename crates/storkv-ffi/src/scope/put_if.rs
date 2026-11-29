@@ -8,8 +8,6 @@ use crate::types::{
     StorkvPutCondition, StorkvPutIfResult, StorkvScopeHandle, StorkvSlice, StorkvStatus,
 };
 
-use super::read::slice_bytes;
-
 /// Store one key/value pair when a condition matches.
 ///
 /// `ttl_ms` of `0` writes a permanent key. `out_result.seq` is `0` on a
@@ -32,24 +30,32 @@ pub unsafe extern "C" fn storkv_put_if(
         if scope.is_null() {
             return failure(StorkvStatus::NullPointer, "scope handle is null");
         }
-        if condition.is_null() {
-            return failure(StorkvStatus::NullPointer, "condition is null");
+        if condition.is_null() || !condition.is_aligned() {
+            return failure(StorkvStatus::NullPointer, "condition is invalid");
         }
-        if out_result.is_null() {
-            return failure(StorkvStatus::NullPointer, "out_result is null");
+        if out_result.is_null() || !out_result.is_aligned() {
+            return failure(StorkvStatus::NullPointer, "out_result is invalid");
         }
         unsafe { *out_result = StorkvPutIfResult::EMPTY };
-        let Some(key) = slice_bytes(key) else {
-            return failure(StorkvStatus::InvalidArgument, "key pointer is null");
+        // SAFETY: The caller guarantees that the slices reference readable
+        // bytes.
+        let key = match unsafe { key.try_as_bytes() } {
+            Ok(key) => key,
+            Err(status) => return failure(status, "key slice is invalid"),
         };
-        let Some(value) = slice_bytes(value) else {
-            return failure(StorkvStatus::InvalidArgument, "value pointer is null");
+        // SAFETY: See the key conversion above.
+        let value = match unsafe { value.try_as_bytes() } {
+            Ok(value) => value,
+            Err(status) => return failure(status, "value slice is invalid"),
         };
         let Some(handle) = scope_from_raw(scope) else {
             return failure(StorkvStatus::NullPointer, "scope handle is null");
         };
-        let Some(core_condition) = unsafe { *condition }.to_core() else {
-            return failure(StorkvStatus::InvalidArgument, "unsupported put condition");
+        // SAFETY: The caller guarantees a readable condition value. Alignment
+        // was checked above.
+        let core_condition = match unsafe { *condition }.to_core() {
+            Ok(condition) => condition,
+            Err(status) => return failure(status, "put condition is invalid"),
         };
         let ttl = (ttl_ms != 0).then(|| Duration::from_millis(ttl_ms));
         match exec(

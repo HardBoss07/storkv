@@ -538,6 +538,15 @@ StorkvStatus storkv_tx_begin(struct StorkvPoolHandle *pool, struct StorkvTxHandl
 StorkvStatus storkv_tx_run(struct StorkvPoolHandle *pool, const struct StorkvRetryConfig *config, StorkvTxCallback callback, void *user, int32_t *out_committed);
 
 /**
+ * Commit a transaction and release its handle.
+ *
+ * # Safety
+ *
+ * `tx` must come from [`storkv_tx_begin`]. Do not use it after this call.
+ */
+StorkvStatus storkv_tx_commit(struct StorkvTxHandle *tx);
+
+/**
  * Read one key inside a transaction and add it to the read set.
  *
  * # Safety
@@ -573,16 +582,6 @@ StorkvStatus storkv_tx_put_with_ttl(struct StorkvTxHandle *tx, struct StorkvScop
  * Both handles must be live and `key` must reference readable bytes.
  */
 StorkvStatus storkv_tx_delete(struct StorkvTxHandle *tx, struct StorkvScopeHandle *scope, struct StorkvSlice key);
-
-/**
- * Commit a transaction and release its handle.
- *
- * # Safety
- *
- * `tx` must come from [`storkv_tx_begin`](crate::transaction::storkv_tx_begin).
- * Do not use it after this call.
- */
-StorkvStatus storkv_tx_commit(struct StorkvTxHandle *tx);
 
 /**
  * Roll back a transaction and release its handle.

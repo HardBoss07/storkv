@@ -1,41 +1,33 @@
 //! Explicit transaction entry points for the C ABI.
 
 use std::ffi::c_void;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicI32, Ordering};
+use std::sync::{Arc, Mutex};
 
 use storkv_sdk::{SdkError, StorkvPool, Transaction};
 
 use crate::error::{clear_error, fail_with, failure, guard_status};
-use crate::handles::{TxHandle, exec, pool_from_raw, tx_into_raw};
+use crate::handles::{
+    TxHandle, TxSource, allocate, dispose, drop_tx, exec, pool_from_raw, tx_into_raw,
+};
 use crate::types::{
-    StorkvPoolHandle, StorkvRetryConfig, StorkvSlice, StorkvStatus, StorkvTxCallback,
-    StorkvTxHandle,
+    StorkvPoolHandle, StorkvRetryConfig, StorkvStatus, StorkvTxCallback, StorkvTxHandle,
 };
 
 mod read;
 mod write;
 
 pub use read::storkv_tx_get;
-pub use write::{
-    storkv_tx_commit, storkv_tx_delete, storkv_tx_put, storkv_tx_put_with_ttl, storkv_tx_rollback,
-};
+pub use write::{storkv_tx_delete, storkv_tx_put, storkv_tx_put_with_ttl, storkv_tx_rollback};
 
 #[derive(Clone, Copy)]
 struct UserPointer(*mut c_void);
 
+// SAFETY: The pointer is passed through to the caller-supplied callback. The
+// callback contract makes the caller responsible for synchronisation.
 unsafe impl Send for UserPointer {}
+// SAFETY: See the `Send` implementation above.
 unsafe impl Sync for UserPointer {}
-
-fn slice_bytes(slice: StorkvSlice) -> Option<&'static [u8]> {
-    if slice.data.is_null() {
-        if slice.len == 0 {
-            return Some(&[]);
-        }
-        return None;
-    }
-    Some(unsafe { std::slice::from_raw_parts(slice.data, slice.len) })
-}
 
 /// Begin an explicit transaction on a pooled connection.
 ///
@@ -49,8 +41,11 @@ pub unsafe extern "C" fn storkv_tx_begin(
     out: *mut *mut StorkvTxHandle,
 ) -> StorkvStatus {
     guard_status(|| {
-        if out.is_null() {
-            return failure(StorkvStatus::NullPointer, "out transaction handle is null");
+        if out.is_null() || !out.is_aligned() {
+            return failure(
+                StorkvStatus::NullPointer,
+                "out transaction handle is invalid",
+            );
         }
         unsafe { *out = std::ptr::null_mut() };
         let Some(handle) = pool_from_raw(pool) else {
@@ -64,28 +59,15 @@ pub unsafe extern "C" fn storkv_tx_begin(
             Ok(transaction) => transaction,
             Err(error) => return fail_with(error),
         };
-        let transaction = Box::into_raw(Box::new(transaction));
         clear_error();
         unsafe {
             *out = tx_into_raw(TxHandle {
                 runtime: handle.runtime.clone(),
-                transaction,
-                owned: true,
+                source: Mutex::new(TxSource::Owned(Some(Box::new(transaction)))),
             })
         };
         StorkvStatus::Ok
     })
-}
-
-// The handle owns a boxed `Transaction`; the FFI layer hands out a mutable
-// reference so the caller can reuse it across calls. The raw pointer comes
-// from `Box::into_raw`, so the pointee is uniquely owned by this handle.
-#[allow(clippy::mut_from_ref)]
-fn transaction_ref(handle: &TxHandle) -> Option<&mut Transaction> {
-    if handle.transaction.is_null() {
-        return None;
-    }
-    Some(unsafe { &mut *handle.transaction })
 }
 
 /// Run a callback inside a transaction with automatic OCC retries.
@@ -109,8 +91,8 @@ pub unsafe extern "C" fn storkv_tx_run(
     out_committed: *mut i32,
 ) -> StorkvStatus {
     guard_status(|| {
-        if out_committed.is_null() {
-            return failure(StorkvStatus::NullPointer, "out_committed is null");
+        if out_committed.is_null() || !out_committed.is_aligned() {
+            return failure(StorkvStatus::NullPointer, "out_committed is invalid");
         }
         unsafe { *out_committed = 0 };
         let Some(callback) = callback else {
@@ -121,7 +103,10 @@ pub unsafe extern "C" fn storkv_tx_run(
         };
         let config = if config.is_null() {
             StorkvRetryConfig::default()
+        } else if !config.is_aligned() {
+            return failure(StorkvStatus::InvalidArgument, "config is misaligned");
         } else {
+            // SAFETY: The caller guarantees a readable config value.
             unsafe { *config }
         };
         let pool_ref: StorkvPool = handle.pool.clone();
@@ -136,13 +121,12 @@ pub unsafe extern "C" fn storkv_tx_run(
                 let reported = reported_in.clone();
                 let runtime = runtime_in.clone();
                 let user = user;
-                let mut borrowed = TxHandle {
+                let callback_handle = allocate(TxHandle {
                     runtime,
-                    transaction: transaction as *mut Transaction,
-                    owned: false,
-                };
-                let pointer = (&mut borrowed) as *mut TxHandle;
-                let status = unsafe { callback(pointer.cast(), user.0) };
+                    source: Mutex::new(TxSource::Borrowed(transaction as *mut Transaction)),
+                });
+                let status = unsafe { callback(callback_handle.cast(), user.0) };
+                dispose(callback_handle);
                 reported.store(status as i32, Ordering::SeqCst);
                 let outcome = if status == StorkvStatus::Ok {
                     Ok(())
@@ -165,23 +149,67 @@ pub unsafe extern "C" fn storkv_tx_run(
                 if reported == StorkvStatus::Ok as i32 {
                     fail_with(error)
                 } else {
-                    failure(
-                        match reported {
-                            0 => StorkvStatus::Ok,
-                            1 => StorkvStatus::NullPointer,
-                            2 => StorkvStatus::InvalidArgument,
-                            3 => StorkvStatus::Pool,
-                            4 => StorkvStatus::Scope,
-                            5 => StorkvStatus::Transaction,
-                            6 => StorkvStatus::Serialization,
-                            7 => StorkvStatus::Watch,
-                            8 => StorkvStatus::Timeout,
-                            _ => StorkvStatus::Internal,
-                        },
-                        "transaction callback failed",
-                    )
+                    failure(status_from_code(reported), "transaction callback failed")
                 }
             }
+        }
+    })
+}
+
+fn status_from_code(code: i32) -> StorkvStatus {
+    match code {
+        0 => StorkvStatus::Ok,
+        1 => StorkvStatus::NullPointer,
+        2 => StorkvStatus::InvalidArgument,
+        3 => StorkvStatus::Pool,
+        4 => StorkvStatus::Scope,
+        5 => StorkvStatus::Transaction,
+        6 => StorkvStatus::Serialization,
+        7 => StorkvStatus::Watch,
+        8 => StorkvStatus::Timeout,
+        _ => StorkvStatus::Internal,
+    }
+}
+
+/// Commit a transaction and release its handle.
+///
+/// # Safety
+///
+/// `tx` must come from [`storkv_tx_begin`]. Do not use it after this call.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn storkv_tx_commit(tx: *mut StorkvTxHandle) -> StorkvStatus {
+    guard_status(|| {
+        if tx.is_null() {
+            return failure(StorkvStatus::NullPointer, "transaction handle is null");
+        }
+        let Some(handle) = crate::handles::tx_from_raw(tx) else {
+            return failure(StorkvStatus::Transaction, "transaction handle is closed");
+        };
+        let runtime = handle.runtime.clone();
+        let transaction = match handle.take_owned() {
+            Ok(transaction) => transaction,
+            Err(StorkvStatus::InvalidArgument) => {
+                drop(handle);
+                drop_tx(tx);
+                return failure(
+                    StorkvStatus::InvalidArgument,
+                    "a callback transaction is committed by the retry helper",
+                );
+            }
+            Err(_) => {
+                drop(handle);
+                drop_tx(tx);
+                return failure(StorkvStatus::Transaction, "transaction is finished");
+            }
+        };
+        drop(handle);
+        drop_tx(tx);
+        match exec(&runtime, transaction.commit()) {
+            Ok(()) => {
+                clear_error();
+                StorkvStatus::Ok
+            }
+            Err(error) => fail_with(error),
         }
     })
 }

@@ -1,12 +1,10 @@
-//! Transaction write, commit, and rollback operations for the C ABI.
+//! Transaction write and rollback operations for the C ABI.
 
 use std::time::Duration;
 
 use crate::error::{clear_error, fail_with, failure, guard_status, guard_void};
-use crate::handles::{TxHandle, drop_tx, exec, scope_from_raw, tx_from_raw};
+use crate::handles::{drop_tx, exec, scope_from_raw, tx_from_raw};
 use crate::types::{StorkvScopeHandle, StorkvSlice, StorkvStatus, StorkvTxHandle};
-
-use super::{slice_bytes, transaction_ref};
 
 /// Buffer a key/value write inside a transaction.
 ///
@@ -49,22 +47,23 @@ fn write(
     if tx.is_null() || scope.is_null() {
         return failure(StorkvStatus::NullPointer, "handle is null");
     }
-    let Some(key) = slice_bytes(key) else {
-        return failure(StorkvStatus::InvalidArgument, "key pointer is null");
+    // SAFETY: The caller guarantees that the slices reference readable bytes.
+    let key = match unsafe { key.try_as_bytes() } {
+        Ok(key) => key,
+        Err(status) => return failure(status, "key slice is invalid"),
     };
-    let Some(value) = slice_bytes(value) else {
-        return failure(StorkvStatus::InvalidArgument, "value pointer is null");
+    // SAFETY: See the key conversion above.
+    let value = match unsafe { value.try_as_bytes() } {
+        Ok(value) => value,
+        Err(status) => return failure(status, "value slice is invalid"),
     };
     let Some(tx_handle) = tx_from_raw(tx) else {
-        return failure(StorkvStatus::NullPointer, "transaction handle is null");
+        return failure(StorkvStatus::Transaction, "transaction handle is closed");
     };
     let Some(scope_handle) = scope_from_raw(scope) else {
         return failure(StorkvStatus::NullPointer, "scope handle is null");
     };
-    let Some(transaction) = transaction_ref(tx_handle) else {
-        return failure(StorkvStatus::Transaction, "transaction is finished");
-    };
-    let result = match ttl {
+    let result = tx_handle.with_transaction(|transaction| match ttl {
         Some(ttl) => exec(
             &tx_handle.runtime,
             transaction.put_with_ttl(&scope_handle.scope, key, value, ttl),
@@ -73,13 +72,14 @@ fn write(
             &tx_handle.runtime,
             transaction.put(&scope_handle.scope, key, value),
         ),
-    };
+    });
     match result {
-        Ok(()) => {
+        Some(Ok(())) => {
             clear_error();
             StorkvStatus::Ok
         }
-        Err(error) => fail_with(error),
+        Some(Err(error)) => fail_with(error),
+        None => failure(StorkvStatus::Transaction, "transaction is finished"),
     }
 }
 
@@ -98,62 +98,30 @@ pub unsafe extern "C" fn storkv_tx_delete(
         if tx.is_null() || scope.is_null() {
             return failure(StorkvStatus::NullPointer, "handle is null");
         }
-        let Some(key) = slice_bytes(key) else {
-            return failure(StorkvStatus::InvalidArgument, "key pointer is null");
+        // SAFETY: The caller guarantees that the key references readable bytes.
+        let key = match unsafe { key.try_as_bytes() } {
+            Ok(key) => key,
+            Err(status) => return failure(status, "key slice is invalid"),
         };
         let Some(tx_handle) = tx_from_raw(tx) else {
-            return failure(StorkvStatus::NullPointer, "transaction handle is null");
+            return failure(StorkvStatus::Transaction, "transaction handle is closed");
         };
         let Some(scope_handle) = scope_from_raw(scope) else {
             return failure(StorkvStatus::NullPointer, "scope handle is null");
         };
-        let Some(transaction) = transaction_ref(tx_handle) else {
-            return failure(StorkvStatus::Transaction, "transaction is finished");
-        };
-        match exec(
-            &tx_handle.runtime,
-            transaction.delete(&scope_handle.scope, key),
-        ) {
-            Ok(()) => {
-                clear_error();
-                StorkvStatus::Ok
-            }
-            Err(error) => fail_with(error),
-        }
-    })
-}
-
-/// Commit a transaction and release its handle.
-///
-/// # Safety
-///
-/// `tx` must come from [`storkv_tx_begin`](crate::transaction::storkv_tx_begin).
-/// Do not use it after this call.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn storkv_tx_commit(tx: *mut StorkvTxHandle) -> StorkvStatus {
-    guard_status(|| {
-        if tx.is_null() {
-            return failure(StorkvStatus::NullPointer, "transaction handle is null");
-        }
-        let mut handle = unsafe { Box::from_raw(tx.cast::<TxHandle>()) };
-        if !handle.owned {
-            return failure(
-                StorkvStatus::InvalidArgument,
-                "a callback transaction is committed by the retry helper",
-            );
-        }
-        if handle.transaction.is_null() {
-            return failure(StorkvStatus::Transaction, "transaction is finished");
-        }
-        let transaction = unsafe { *Box::from_raw(handle.transaction) };
-        handle.transaction = std::ptr::null_mut();
-        let result = exec(&handle.runtime, transaction.commit());
+        let result = tx_handle.with_transaction(|transaction| {
+            exec(
+                &tx_handle.runtime,
+                transaction.delete(&scope_handle.scope, key),
+            )
+        });
         match result {
-            Ok(()) => {
+            Some(Ok(())) => {
                 clear_error();
                 StorkvStatus::Ok
             }
-            Err(error) => fail_with(error),
+            Some(Err(error)) => fail_with(error),
+            None => failure(StorkvStatus::Transaction, "transaction is finished"),
         }
     })
 }

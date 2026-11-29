@@ -7,8 +7,6 @@ use crate::handles::{exec, scope_from_raw};
 use crate::memory::bytes_to_ffi;
 use crate::types::{StorkvBytes, StorkvScopeHandle, StorkvSlice, StorkvStatus};
 
-use super::read::slice_bytes;
-
 /// Store one key/value pair in a scope.
 ///
 /// # Safety
@@ -49,11 +47,15 @@ fn store(
     if scope.is_null() {
         return failure(StorkvStatus::NullPointer, "scope handle is null");
     }
-    let Some(key) = slice_bytes(key) else {
-        return failure(StorkvStatus::InvalidArgument, "key pointer is null");
+    // SAFETY: The caller guarantees that the slices reference readable bytes.
+    let key = match unsafe { key.try_as_bytes() } {
+        Ok(key) => key,
+        Err(status) => return failure(status, "key slice is invalid"),
     };
-    let Some(value) = slice_bytes(value) else {
-        return failure(StorkvStatus::InvalidArgument, "value pointer is null");
+    // SAFETY: See the key conversion above.
+    let value = match unsafe { value.try_as_bytes() } {
+        Ok(value) => value,
+        Err(status) => return failure(status, "value slice is invalid"),
     };
     let Some(handle) = scope_from_raw(scope) else {
         return failure(StorkvStatus::NullPointer, "scope handle is null");
@@ -88,12 +90,14 @@ pub unsafe extern "C" fn storkv_get_and_touch(
         if scope.is_null() {
             return failure(StorkvStatus::NullPointer, "scope handle is null");
         }
-        if out_value.is_null() {
-            return failure(StorkvStatus::NullPointer, "out_value is null");
+        if out_value.is_null() || !out_value.is_aligned() {
+            return failure(StorkvStatus::NullPointer, "out_value is invalid");
         }
         unsafe { *out_value = StorkvBytes::EMPTY };
-        let Some(key) = slice_bytes(key) else {
-            return failure(StorkvStatus::InvalidArgument, "key pointer is null");
+        // SAFETY: The caller guarantees that the key references readable bytes.
+        let key = match unsafe { key.try_as_bytes() } {
+            Ok(key) => key,
+            Err(status) => return failure(status, "key slice is invalid"),
         };
         let Some(handle) = scope_from_raw(scope) else {
             return failure(StorkvStatus::NullPointer, "scope handle is null");
@@ -128,8 +132,10 @@ pub unsafe extern "C" fn storkv_delete(
         if scope.is_null() {
             return failure(StorkvStatus::NullPointer, "scope handle is null");
         }
-        let Some(key) = slice_bytes(key) else {
-            return failure(StorkvStatus::InvalidArgument, "key pointer is null");
+        // SAFETY: The caller guarantees that the key references readable bytes.
+        let key = match unsafe { key.try_as_bytes() } {
+            Ok(key) => key,
+            Err(status) => return failure(status, "key slice is invalid"),
         };
         let Some(handle) = scope_from_raw(scope) else {
             return failure(StorkvStatus::NullPointer, "scope handle is null");

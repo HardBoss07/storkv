@@ -9,15 +9,27 @@ use crate::handles::{
 };
 use crate::types::{StorkvPoolConfig, StorkvPoolHandle, StorkvScopeHandle, StorkvStatus};
 
-fn c_string(pointer: *const c_char) -> Option<String> {
+/// Read a NUL-terminated UTF-8 string from the caller.
+///
+/// # Errors
+///
+/// Returns [`StorkvStatus::NullPointer`] when the pointer is null. Returns
+/// [`StorkvStatus::InvalidArgument`] when the pointer is misaligned or the text
+/// is not valid UTF-8.
+fn c_string(pointer: *const c_char) -> Result<String, StorkvStatus> {
     if pointer.is_null() {
-        return None;
+        return Err(StorkvStatus::NullPointer);
     }
-    Some(
-        unsafe { CStr::from_ptr(pointer) }
-            .to_string_lossy()
-            .into_owned(),
-    )
+    if !pointer.is_aligned() {
+        return Err(StorkvStatus::InvalidArgument);
+    }
+    // SAFETY: The caller guarantees a NUL-terminated string. Alignment was
+    // checked above.
+    let text = unsafe { CStr::from_ptr(pointer) };
+    match text.to_str() {
+        Ok(text) => Ok(text.to_owned()),
+        Err(_) => Err(StorkvStatus::InvalidArgument),
+    }
 }
 
 /// Open a pooled connection to an embedded or networked StorKV backend.
@@ -33,16 +45,20 @@ pub unsafe extern "C" fn storkv_pool_open(
     out: *mut *mut StorkvPoolHandle,
 ) -> StorkvStatus {
     guard_status(|| {
-        if out.is_null() {
-            return failure(StorkvStatus::NullPointer, "out pool handle is null");
+        if out.is_null() || !out.is_aligned() {
+            return failure(StorkvStatus::NullPointer, "out pool handle is invalid");
         }
         unsafe { *out = std::ptr::null_mut() };
-        let Some(uri) = c_string(uri) else {
-            return failure(StorkvStatus::NullPointer, "uri is null");
+        let uri = match c_string(uri) {
+            Ok(uri) => uri,
+            Err(status) => return failure(status, "uri is null or invalid"),
         };
         let config = if config.is_null() {
             StorkvPoolConfig::default()
+        } else if !config.is_aligned() {
+            return failure(StorkvStatus::InvalidArgument, "config is misaligned");
         } else {
+            // SAFETY: The caller guarantees a readable config value.
             unsafe { *config }
         };
         let runtime = match build_runtime() {
@@ -73,9 +89,10 @@ pub unsafe extern "C" fn storkv_pool_open(
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn storkv_pool_close(pool: *mut StorkvPoolHandle) {
     guard_void(|| {
-        if let Some(handle) = pool_from_raw(pool) {
-            exec(&handle.runtime, handle.pool.close());
-        }
+        let Some(handle) = pool_from_raw(pool) else {
+            return;
+        };
+        exec(&handle.runtime, handle.pool.close());
         drop_pool(pool);
     });
 }
@@ -95,11 +112,12 @@ pub unsafe extern "C" fn storkv_pool_is_closed(
         if pool.is_null() {
             return failure(StorkvStatus::NullPointer, "pool handle is null");
         }
-        if out_closed.is_null() {
-            return failure(StorkvStatus::NullPointer, "out_closed is null");
+        if out_closed.is_null() || !out_closed.is_aligned() {
+            return failure(StorkvStatus::NullPointer, "out_closed is invalid");
         }
+        unsafe { *out_closed = 0 };
         let Some(handle) = pool_from_raw(pool) else {
-            return failure(StorkvStatus::NullPointer, "pool handle is null");
+            return failure(StorkvStatus::NullPointer, "pool handle is closed");
         };
         unsafe { *out_closed = if handle.pool.is_closed() { 1 } else { 0 } };
         clear_error();
@@ -120,15 +138,16 @@ pub unsafe extern "C" fn storkv_scope_open(
     out: *mut *mut StorkvScopeHandle,
 ) -> StorkvStatus {
     guard_status(|| {
-        if out.is_null() {
-            return failure(StorkvStatus::NullPointer, "out scope handle is null");
+        if out.is_null() || !out.is_aligned() {
+            return failure(StorkvStatus::NullPointer, "out scope handle is invalid");
         }
         unsafe { *out = std::ptr::null_mut() };
         if pool.is_null() {
             return failure(StorkvStatus::NullPointer, "pool handle is null");
         }
-        let Some(name) = c_string(name) else {
-            return failure(StorkvStatus::NullPointer, "scope name is null");
+        let name = match c_string(name) {
+            Ok(name) => name,
+            Err(status) => return failure(status, "scope name is null or invalid"),
         };
         let Some(handle) = pool_from_raw(pool) else {
             return failure(StorkvStatus::NullPointer, "pool handle is null");

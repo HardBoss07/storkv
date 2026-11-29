@@ -5,16 +5,6 @@ use crate::handles::{exec, scope_from_raw};
 use crate::memory::{bytes_to_ffi, entries_to_ffi};
 use crate::types::{StorkvBytes, StorkvEntries, StorkvScopeHandle, StorkvSlice, StorkvStatus};
 
-pub(super) fn slice_bytes(slice: StorkvSlice) -> Option<&'static [u8]> {
-    if slice.data.is_null() {
-        if slice.len == 0 {
-            return Some(&[]);
-        }
-        return None;
-    }
-    Some(unsafe { std::slice::from_raw_parts(slice.data, slice.len) })
-}
-
 /// Read one key from a scope.
 ///
 /// # Safety
@@ -31,12 +21,14 @@ pub unsafe extern "C" fn storkv_get(
         if scope.is_null() {
             return failure(StorkvStatus::NullPointer, "scope handle is null");
         }
-        if out_value.is_null() {
-            return failure(StorkvStatus::NullPointer, "out_value is null");
+        if out_value.is_null() || !out_value.is_aligned() {
+            return failure(StorkvStatus::NullPointer, "out_value is invalid");
         }
         unsafe { *out_value = StorkvBytes::EMPTY };
-        let Some(key) = slice_bytes(key) else {
-            return failure(StorkvStatus::InvalidArgument, "key pointer is null");
+        // SAFETY: The caller guarantees that the key references readable bytes.
+        let key = match unsafe { key.try_as_bytes() } {
+            Ok(key) => key,
+            Err(status) => return failure(status, "key slice is invalid"),
         };
         let Some(handle) = scope_from_raw(scope) else {
             return failure(StorkvStatus::NullPointer, "scope handle is null");
@@ -68,11 +60,14 @@ pub unsafe extern "C" fn storkv_exists(
         if scope.is_null() {
             return failure(StorkvStatus::NullPointer, "scope handle is null");
         }
-        if out_exists.is_null() {
-            return failure(StorkvStatus::NullPointer, "out_exists is null");
+        if out_exists.is_null() || !out_exists.is_aligned() {
+            return failure(StorkvStatus::NullPointer, "out_exists is invalid");
         }
-        let Some(key) = slice_bytes(key) else {
-            return failure(StorkvStatus::InvalidArgument, "key pointer is null");
+        unsafe { *out_exists = 0 };
+        // SAFETY: The caller guarantees that the key references readable bytes.
+        let key = match unsafe { key.try_as_bytes() } {
+            Ok(key) => key,
+            Err(status) => return failure(status, "key slice is invalid"),
         };
         let Some(handle) = scope_from_raw(scope) else {
             return failure(StorkvStatus::NullPointer, "scope handle is null");
@@ -104,12 +99,15 @@ pub unsafe extern "C" fn storkv_scan_prefix(
         if scope.is_null() {
             return failure(StorkvStatus::NullPointer, "scope handle is null");
         }
-        if out_entries.is_null() {
-            return failure(StorkvStatus::NullPointer, "out_entries is null");
+        if out_entries.is_null() || !out_entries.is_aligned() {
+            return failure(StorkvStatus::NullPointer, "out_entries is invalid");
         }
         unsafe { *out_entries = StorkvEntries::EMPTY };
-        let Some(prefix) = slice_bytes(prefix) else {
-            return failure(StorkvStatus::InvalidArgument, "prefix pointer is null");
+        // SAFETY: The caller guarantees that the prefix references readable
+        // bytes.
+        let prefix = match unsafe { prefix.try_as_bytes() } {
+            Ok(prefix) => prefix,
+            Err(status) => return failure(status, "prefix slice is invalid"),
         };
         let Some(handle) = scope_from_raw(scope) else {
             return failure(StorkvStatus::NullPointer, "scope handle is null");
@@ -143,25 +141,19 @@ pub unsafe extern "C" fn storkv_scan_range(
         if scope.is_null() {
             return failure(StorkvStatus::NullPointer, "scope handle is null");
         }
-        if out_entries.is_null() {
-            return failure(StorkvStatus::NullPointer, "out_entries is null");
+        if out_entries.is_null() || !out_entries.is_aligned() {
+            return failure(StorkvStatus::NullPointer, "out_entries is invalid");
         }
         unsafe { *out_entries = StorkvEntries::EMPTY };
-        let start = if start.is_null() {
-            None
-        } else {
-            let Some(bytes) = slice_bytes(start) else {
-                return failure(StorkvStatus::InvalidArgument, "range start is invalid");
-            };
-            Some(bytes)
+        // SAFETY: The caller guarantees that both bounds are readable.
+        let start = match unsafe { start.try_bound() } {
+            Ok(start) => start,
+            Err(status) => return failure(status, "range start is invalid"),
         };
-        let end = if end.is_null() {
-            None
-        } else {
-            let Some(bytes) = slice_bytes(end) else {
-                return failure(StorkvStatus::InvalidArgument, "range end is invalid");
-            };
-            Some(bytes)
+        // SAFETY: See the start bound above.
+        let end = match unsafe { end.try_bound() } {
+            Ok(end) => end,
+            Err(status) => return failure(status, "range end is invalid"),
         };
         let Some(handle) = scope_from_raw(scope) else {
             return failure(StorkvStatus::NullPointer, "scope handle is null");
