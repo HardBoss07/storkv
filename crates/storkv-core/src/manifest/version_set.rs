@@ -20,7 +20,7 @@ pub struct ManifestState {
     pub scopes: HashMap<u32, ScopeMeta>,
     /// Scope identifiers keyed by name.
     pub scope_by_name: HashMap<String, u32>,
-    /// SSTable metadata keyed by scope, level, and file number.
+    /// `SSTable` metadata keyed by scope, level, and file number.
     pub sst_files: BTreeMap<(u32, u8, u64), SstFileMeta>,
     /// Pinned snapshots keyed by name.
     pub pinned_snapshots: HashMap<String, SnapshotMeta>,
@@ -131,7 +131,7 @@ impl ManifestState {
     }
 }
 
-fn durability_mode(value: u8) -> DurabilityMode {
+const fn durability_mode(value: u8) -> DurabilityMode {
     if value == DurabilityMode::StrictFsync as u8 {
         DurabilityMode::StrictFsync
     } else {
@@ -139,7 +139,7 @@ fn durability_mode(value: u8) -> DurabilityMode {
     }
 }
 
-fn retention_mode(value: u8) -> RetentionMode {
+const fn retention_mode(value: u8) -> RetentionMode {
     if value == RetentionMode::Permanent as u8 {
         RetentionMode::Permanent
     } else {
@@ -147,7 +147,7 @@ fn retention_mode(value: u8) -> RetentionMode {
     }
 }
 
-fn compaction_style_mode(value: u8) -> CompactionStyleMode {
+const fn compaction_style_mode(value: u8) -> CompactionStyleMode {
     if value == CompactionStyleMode::Leveled as u8 {
         CompactionStyleMode::Leveled
     } else {
@@ -155,7 +155,7 @@ fn compaction_style_mode(value: u8) -> CompactionStyleMode {
     }
 }
 
-fn storage_mode_mode(value: u8) -> StorageModeMode {
+const fn storage_mode_mode(value: u8) -> StorageModeMode {
     if value == StorageModeMode::InMemory as u8 {
         StorageModeMode::InMemory
     } else if value == StorageModeMode::InMemoryPersistent as u8 {

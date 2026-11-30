@@ -31,4 +31,4 @@ impl MergeOperator for DefaultMergeOperator {
     }
 }
 
-const _: () = assert!(std::mem::size_of::<MergeOp>() <= 48);
+const _: () = assert!(size_of::<MergeOp>() <= 48);

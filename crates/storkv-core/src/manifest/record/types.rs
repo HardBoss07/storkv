@@ -61,7 +61,7 @@ pub enum StorageModeMode {
     Disk = 0,
     /// Every structure lives in RAM and the WAL is skipped.
     InMemory = 1,
-    /// Memtables and SSTables live in RAM and mutations use the disk WAL.
+    /// Memtables and `SSTables` live in RAM and mutations use the disk WAL.
     InMemoryPersistent = 2,
 }
 
@@ -94,12 +94,12 @@ pub struct ScopeMeta {
 
 impl ScopeMeta {
     /// Typed view of the scope identifier.
-    pub fn id(&self) -> crate::types::ScopeId {
+    pub const fn id(&self) -> crate::types::ScopeId {
         crate::types::ScopeId::new(self.scope_id)
     }
 }
 
-/// Persistent metadata of one SSTable file.
+/// Persistent metadata of one `SSTable` file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SstFileMeta {
     /// Compaction level from L0 through L6.
@@ -107,7 +107,7 @@ pub struct SstFileMeta {
     /// Identifier of the owning scope.
     pub scope_id: u32,
     // Fields ascend by binary width.
-    /// SSTable file number.
+    /// `SSTable` file number.
     pub file_num: u64,
     /// File size in bytes.
     pub file_size: u64,
@@ -124,8 +124,8 @@ pub struct SstFileMeta {
 }
 
 impl SstFileMeta {
-    /// Typed view of the SSTable file number.
-    pub fn file_number(&self) -> crate::types::FileNumber {
+    /// Typed view of the `SSTable` file number.
+    pub const fn file_number(&self) -> crate::types::FileNumber {
         crate::types::FileNumber::new(self.file_num)
     }
 }
@@ -141,9 +141,9 @@ pub struct SnapshotMeta {
     pub name: String,
 }
 
-const _: () = assert!(std::mem::size_of::<ScopeMeta>() <= 64);
-const _: () = assert!(std::mem::size_of::<SstFileMeta>() <= 128);
-const _: () = assert!(std::mem::size_of::<SnapshotMeta>() <= 64);
+const _: () = assert!(size_of::<ScopeMeta>() <= 64);
+const _: () = assert!(size_of::<SstFileMeta>() <= 128);
+const _: () = assert!(size_of::<SnapshotMeta>() <= 64);
 
 /// One version edit in the manifest log.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -178,9 +178,9 @@ pub enum EditRecord {
         /// Sequence number of the drop.
         drop_seq: u64,
     },
-    /// Add an SSTable file to the version.
+    /// Add an `SSTable` file to the version.
     AddSstFile(SstFileMeta),
-    /// Remove an SSTable file from the version.
+    /// Remove an `SSTable` file from the version.
     DeleteSstFile {
         /// Identifier of the owning scope.
         scope_id: u32,

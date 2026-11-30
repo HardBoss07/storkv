@@ -59,13 +59,17 @@ impl<FS: FileSystem> ManifestManager<FS> {
     /// # Errors
     ///
     /// Returns an error when the edit cannot be written or synced.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "public API accepts an owned version edit for caller ergonomics"
+    )]
     pub fn log_edit(&self, edit: VersionEdit) -> Result<()> {
         let encoded_edit = edit.encode();
         let mut writer = self.writer.lock();
         writer.write_all(&encoded_edit)?;
         writer.sync_all()?;
-        let mut state = self.state.write();
-        state.apply(&edit);
+        drop(writer);
+        self.state.write().apply(&edit);
         Ok(())
     }
 
@@ -96,7 +100,7 @@ fn create_new_manifest<FS: FileSystem>(
     current_path: &Path,
 ) -> Result<(ManifestState, u64, Box<dyn File>)> {
     let manifest_number = 1;
-    let manifest_filename = format!("{}{:016x}", MANIFEST_PREFIX, manifest_number);
+    let manifest_filename = format!("{MANIFEST_PREFIX}{manifest_number:016x}");
     let manifest_path = db_root.join(&manifest_filename);
     let mut manifest_file = fs.create_file(&manifest_path)?;
     manifest_file.write_all(&manifest_header())?;
@@ -114,7 +118,7 @@ fn read_current_filename<FS: FileSystem>(fs: &FS, current_path: &Path) -> Result
     current_file.read_to_end(&mut current_bytes)?;
     let contents = String::from_utf8(current_bytes)
         .map_err(|error| StorkvError::Corruption(error.to_string()))?;
-    let manifest_filename = contents.trim().to_string();
+    let manifest_filename = contents.trim().to_owned();
     if !manifest_filename.starts_with(MANIFEST_PREFIX) {
         return Err(StorkvError::Corruption(
             "Invalid CURRENT file content".into(),
@@ -178,7 +182,7 @@ fn activate_current<FS: FileSystem>(
     let temp_current_path = db_root.join(CURRENT_TEMP_FILENAME);
     {
         let mut temp_file = fs.create_file(&temp_current_path)?;
-        temp_file.write_all(format!("{}\n", manifest_filename).as_bytes())?;
+        temp_file.write_all(format!("{manifest_filename}\n").as_bytes())?;
         temp_file.sync_all()?;
     }
     fs.rename(&temp_current_path, current_path)?;

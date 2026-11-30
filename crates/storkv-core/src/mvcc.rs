@@ -126,7 +126,7 @@ pub enum PutIfResult {
     },
 }
 
-/// Transaction with Read-Your-Own-Writes and OCC ReadSet validation.
+/// Transaction with Read-Your-Own-Writes and OCC `ReadSet` validation.
 #[derive(Clone)]
 pub struct TransactionContext {
     /// Sequence number that the transaction reads at.
@@ -137,7 +137,7 @@ pub struct TransactionContext {
     pub write_set: BTreeMap<(u32, Bytes), TxMutation>,
 }
 
-const _: () = assert!(std::mem::size_of::<TransactionContext>() <= 96);
+const _: () = assert!(size_of::<TransactionContext>() <= 96);
 
 impl TransactionContext {
     /// Create a context that reads at the given sequence number.

@@ -34,8 +34,7 @@ pub(super) fn decode_edit_record(source: &mut impl Buf) -> Result<EditRecord> {
         TAG_CREATE_SCOPE_WITH_STORAGE => decode_create_scope_with_storage(source),
         TAG_ADD_RANGE_TOMBSTONE => decode_add_range_tombstone(source),
         _ => Err(StorkvError::Corruption(format!(
-            "Unknown EditRecord tag: 0x{:02x}",
-            tag
+            "Unknown EditRecord tag: 0x{tag:02x}"
         ))),
     }
 }
@@ -49,20 +48,19 @@ fn read_tag(source: &mut impl Buf) -> Result<u8> {
 
 fn read_u64(source: &mut impl Buf, field: &str) -> Result<u64> {
     if source.remaining() < U64_SIZE {
-        return Err(StorkvError::Corruption(format!("Incomplete {}", field)));
+        return Err(StorkvError::Corruption(format!("Incomplete {field}")));
     }
     Ok(source.get_u64_le())
 }
 
 fn read_name(source: &mut impl Buf, field: &str) -> Result<String> {
     if source.remaining() < U16_SIZE {
-        return Err(StorkvError::Corruption(format!("Incomplete {}", field)));
+        return Err(StorkvError::Corruption(format!("Incomplete {field}")));
     }
     let name_length = source.get_u16_le() as usize;
     if source.remaining() < name_length {
         return Err(StorkvError::Corruption(format!(
-            "Incomplete {} name",
-            field
+            "Incomplete {field} name"
         )));
     }
     let mut name_bytes = vec![0u8; name_length];
@@ -152,11 +150,11 @@ fn decode_add_sst_file(source: &mut impl Buf) -> Result<EditRecord> {
 
 fn read_bytes_field(source: &mut impl Buf, field: &str) -> Result<Vec<u8>> {
     if source.remaining() < U16_SIZE {
-        return Err(StorkvError::Corruption(format!("Incomplete {}", field)));
+        return Err(StorkvError::Corruption(format!("Incomplete {field}")));
     }
     let field_length = source.get_u16_le() as usize;
     if source.remaining() < field_length {
-        return Err(StorkvError::Corruption(format!("Incomplete {}", field)));
+        return Err(StorkvError::Corruption(format!("Incomplete {field}")));
     }
     let mut field_bytes = vec![0u8; field_length];
     source.copy_to_slice(&mut field_bytes);

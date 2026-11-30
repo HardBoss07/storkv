@@ -132,6 +132,10 @@ impl<FS: FileSystem + 'static> Transaction<FS> {
     /// # Errors
     ///
     /// This method returns an error only for interface parity; it cannot fail.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "public API accepts an owned merge operation for caller ergonomics"
+    )]
     pub fn merge<K: AsRef<[u8]>>(
         &mut self,
         scope: &crate::ScopeHandle,
@@ -180,7 +184,7 @@ impl<FS: FileSystem + 'static> Transaction<FS> {
     }
 }
 
-fn validate_key(user_key: &[u8]) -> crate::Result<()> {
+const fn validate_key(user_key: &[u8]) -> crate::Result<()> {
     if user_key.len() > MAX_KEY_LEN {
         return Err(StorkvError::KeyTooLarge {
             max: MAX_KEY_LEN,
@@ -190,7 +194,7 @@ fn validate_key(user_key: &[u8]) -> crate::Result<()> {
     Ok(())
 }
 
-fn validate_value(entry_value: &[u8]) -> crate::Result<()> {
+const fn validate_value(entry_value: &[u8]) -> crate::Result<()> {
     if entry_value.len() > MAX_VAL_LEN {
         return Err(StorkvError::ValueTooLarge {
             max: MAX_VAL_LEN,

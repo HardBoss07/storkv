@@ -72,14 +72,16 @@ pub(super) fn decode(operand: &[u8]) -> Option<MergeOp> {
 
 /// Apply one stored operand to the current value.
 pub(super) fn apply_operand(current: Option<&[u8]>, operand: &[u8]) -> Bytes {
-    match decode(operand) {
-        Some(op) => apply(current, &op),
-        None => Bytes::from(
-            parse_i64(current)
-                .wrapping_add(parse_i64(Some(operand)))
-                .to_string(),
-        ),
-    }
+    decode(operand).map_or_else(
+        || {
+            Bytes::from(
+                parse_i64(current)
+                    .wrapping_add(parse_i64(Some(operand)))
+                    .to_string(),
+            )
+        },
+        |op| apply(current, &op),
+    )
 }
 
 /// Apply one merge operation to the current value.

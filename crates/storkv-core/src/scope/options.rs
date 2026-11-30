@@ -39,9 +39,9 @@ pub enum StorageMode {
     /// Store every structure on disk. This is the default mode.
     #[default]
     Disk,
-    /// Keep all data in RAM. Skip the WAL and the SSTables.
+    /// Keep all data in RAM. Skip the WAL and the `SSTables`.
     InMemory,
-    /// Keep memtables and SSTables in RAM and write mutations to the disk WAL.
+    /// Keep memtables and `SSTables` in RAM and write mutations to the disk WAL.
     InMemoryPersistent,
 }
 
@@ -83,6 +83,10 @@ impl Default for ScopeOptions {
 
 /// Guardrails that startup may replace from a declared configuration.
 #[derive(Debug, Clone, Copy)]
+#[expect(
+    clippy::redundant_pub_crate,
+    reason = "the type is crate-visible but intentionally not part of the public API"
+)]
 pub(crate) struct ScopeGuardrails {
     /// Minimum allowed time to live.
     pub(crate) min_ttl: Option<Duration>,
@@ -96,7 +100,7 @@ pub(crate) struct ScopeGuardrails {
 
 impl ScopeGuardrails {
     /// Copy the guardrail fields from scope options.
-    pub(crate) fn from_options(options: &ScopeOptions) -> Self {
+    pub(crate) const fn from_options(options: &ScopeOptions) -> Self {
         Self {
             min_ttl: options.min_ttl,
             max_ttl: options.max_ttl,
@@ -106,7 +110,7 @@ impl ScopeGuardrails {
     }
 
     /// Write the guardrail fields into scope options.
-    pub(crate) fn apply_to(self, options: &mut ScopeOptions) {
+    pub(crate) const fn apply_to(self, options: &mut ScopeOptions) {
         options.min_ttl = self.min_ttl;
         options.max_ttl = self.max_ttl;
         options.allow_permanent = self.allow_permanent;

@@ -50,7 +50,7 @@ impl MemTable {
     }
 
     /// Return the monotonic creation time.
-    pub fn created_at(&self) -> Instant {
+    pub const fn created_at(&self) -> Instant {
         self.created_at
     }
 
@@ -64,7 +64,7 @@ impl MemTable {
         self.map.is_empty()
     }
 
-    /// Point lookup for the latest version with seq <= read_seq
+    /// Point lookup for the latest version with seq <= `read_seq`
     pub fn get(&self, user_key: &[u8], read_seq: u64, now_ms: u64) -> Option<(ValueType, Bytes)> {
         // Range search starting from user_key
         let dummy_start = InternalKey::new(
@@ -117,7 +117,7 @@ pub struct FlushQueue {
 
 impl FlushQueue {
     /// Create an empty queue.
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self {
             queue: parking_lot::RwLock::new(Vec::new()),
         }

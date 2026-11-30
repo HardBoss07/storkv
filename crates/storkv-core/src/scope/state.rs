@@ -30,7 +30,7 @@ pub struct Scope<FS: FileSystem> {
     pub active_memtable: RwLock<Arc<MemTable>>,
     /// Immutable memtables that wait for flush.
     pub flush_queue: FlushQueue,
-    /// SSTable files per compaction level.
+    /// `SSTable` files per compaction level.
     pub sst_levels: RwLock<BTreeMap<u8, Vec<SstFileMeta>>>,
     /// Serializes memtable rotation and flush for this scope.
     ///
@@ -55,7 +55,7 @@ pub struct Scope<FS: FileSystem> {
     pub fs: Arc<FS>,
     /// Directory that holds the scope files.
     pub scope_dir: PathBuf,
-    /// Shared SSTable block cache of the owning database.
+    /// Shared `SSTable` block cache of the owning database.
     pub block_cache: Arc<BlockCache>,
 }
 
@@ -73,8 +73,8 @@ impl<FS: FileSystem> Scope<FS> {
         scopes_dir: &Path,
         block_cache: Arc<BlockCache>,
     ) -> Result<Self> {
-        let scope_dir = scopes_dir.join(format!("{:08x}", scope_id));
-        fs.create_dir_all(&scope_dir)?;
+        let scope_path = scopes_dir.join(format!("{scope_id:08x}"));
+        fs.create_dir_all(&scope_path)?;
 
         let mut levels = BTreeMap::new();
         for level in 0..LEVEL_COUNT {
@@ -96,7 +96,7 @@ impl<FS: FileSystem> Scope<FS> {
             range_tombstones: RwLock::new(BTreeMap::new()),
             ttl_tracker: parking_lot::Mutex::new(BinaryHeap::new()),
             fs,
-            scope_dir,
+            scope_dir: scope_path,
             block_cache,
         })
     }
@@ -122,6 +122,7 @@ impl<FS: FileSystem> Scope<FS> {
     pub fn mark_dropped(&self, drop_seq: u64) {
         let mut dropped = self.dropped.write();
         *dropped = true;
+        drop(dropped);
         self.drop_seq.store(drop_seq, Ordering::SeqCst);
     }
 

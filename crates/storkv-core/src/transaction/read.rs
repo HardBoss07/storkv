@@ -10,7 +10,7 @@ use crate::vfs::FileSystem;
 
 impl<FS: FileSystem + 'static> Transaction<FS> {
     /// Return the sequence number that the transaction reads at.
-    pub fn read_seq(&self) -> u64 {
+    pub const fn read_seq(&self) -> u64 {
         self.ctx.read_seq
     }
 
@@ -80,7 +80,7 @@ impl<FS: FileSystem + 'static> Transaction<FS> {
     ) -> crate::Result<Option<Bytes>> {
         match mutation {
             TxMutation::Put { val, .. } => Ok(Some(val.clone())),
-            TxMutation::Delete => Ok(None),
+            TxMutation::Delete | TxMutation::DeleteRange { .. } => Ok(None),
             TxMutation::Merge { operand } => {
                 let base =
                     self.db
@@ -92,7 +92,6 @@ impl<FS: FileSystem + 'static> Transaction<FS> {
                 )?;
                 Ok(Some(merged))
             }
-            TxMutation::DeleteRange { .. } => Ok(None),
         }
     }
 
@@ -101,6 +100,10 @@ impl<FS: FileSystem + 'static> Transaction<FS> {
     /// # Errors
     ///
     /// Returns an error when the storage read fails.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "public API accepts owned generic bounds for caller ergonomics"
+    )]
     pub fn scan<K: AsRef<[u8]>>(
         &mut self,
         scope: &crate::ScopeHandle,
@@ -109,8 +112,8 @@ impl<FS: FileSystem + 'static> Transaction<FS> {
     ) -> crate::Result<Vec<(Bytes, Bytes)>> {
         self.db.scan(
             scope.scope_id,
-            start_key.as_ref().map(|key| key.as_ref()),
-            end_key.as_ref().map(|key| key.as_ref()),
+            start_key.as_ref().map(AsRef::as_ref),
+            end_key.as_ref().map(AsRef::as_ref),
             self.ctx.read_seq,
         )
     }

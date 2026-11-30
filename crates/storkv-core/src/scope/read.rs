@@ -17,6 +17,10 @@ impl<FS: FileSystem> Scope<FS> {
     /// # Errors
     ///
     /// Returns an error when a storage read fails.
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "the read guard must live while the per-level file slice is borrowed"
+    )]
     pub fn get_versions(
         &self,
         user_key: &[u8],
@@ -235,6 +239,6 @@ fn file_may_contain_key(file_meta: &SstFileMeta, user_key: &[u8]) -> bool {
     }
 }
 
-fn is_expired(internal_key: &InternalKey, now_ms: TimestampMs) -> bool {
+const fn is_expired(internal_key: &InternalKey, now_ms: TimestampMs) -> bool {
     internal_key.expires_at_ms != 0 && internal_key.expires_at_ms <= now_ms.get()
 }

@@ -9,7 +9,7 @@ use super::record::EditRecord;
 const EDIT_COUNT_SIZE: usize = 2;
 const FRAME_HEADER_SIZE: usize = 8;
 
-/// A VersionEdit frame holding multiple EditRecords.
+/// A `VersionEdit` frame holding multiple `EditRecords`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct VersionEdit {
     /// Records in the frame.
@@ -18,7 +18,7 @@ pub struct VersionEdit {
 
 impl VersionEdit {
     /// Create an empty frame.
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self { edits: Vec::new() }
     }
 
@@ -75,7 +75,7 @@ impl VersionEdit {
             edits.push(EditRecord::decode(&mut payload)?);
         }
 
-        Ok((VersionEdit { edits }, total_frame_len))
+        Ok((Self { edits }, total_frame_len))
     }
 }
 
@@ -102,8 +102,7 @@ fn verify_checksum(expected: u32, payload_with_length: &[u8]) -> Result<()> {
     let computed = compute_crc32c(payload_with_length);
     if expected != computed {
         return Err(StorkvError::Corruption(format!(
-            "VersionEdit CRC mismatch: expected 0x{:08x}, computed 0x{:08x}",
-            expected, computed
+            "VersionEdit CRC mismatch: expected 0x{expected:08x}, computed 0x{computed:08x}"
         )));
     }
     Ok(())

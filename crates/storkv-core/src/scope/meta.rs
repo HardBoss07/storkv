@@ -19,7 +19,7 @@ pub struct KeyMeta {
     pub seq: u64,
 }
 
-const _: () = assert!(std::mem::size_of::<KeyMeta>() == 16);
+const _: () = assert!(size_of::<KeyMeta>() == 16);
 
 impl<FS: FileSystem> Scope<FS> {
     ///
@@ -29,6 +29,10 @@ impl<FS: FileSystem> Scope<FS> {
     /// Returns `StorkvError::Io` when a table cannot be read.
     /// Look up the newest visible, non-expired version of `user_key` and return
     /// its expiry and sequence without materialising the value chain.
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "the read guard must live while the per-level file slice is borrowed"
+    )]
     pub fn key_meta(
         &self,
         user_key: &[u8],
@@ -43,13 +47,9 @@ impl<FS: FileSystem> Scope<FS> {
         }
 
         let search_start = user_key_search_start(user_key);
-        if let Some(meta) = meta_from_memtable(
-            &self.active_memtable.read(),
-            user_key,
-            &search_start,
-            read_seq,
-            now_ms,
-        ) {
+        let active_meta =
+            meta_from_memtable(&self.active_memtable.read(), user_key, &search_start, read_seq, now_ms);
+        if let Some(meta) = active_meta {
             return Ok(meta);
         }
         for memtable in self.flush_queue.all().iter().rev() {
@@ -75,6 +75,10 @@ impl<FS: FileSystem> Scope<FS> {
     }
 }
 
+#[expect(
+    clippy::option_option,
+    reason = "outer None means the key was absent here; Some(None) means it held only merge operands"
+)]
 fn meta_from_memtable(
     memtable: &MemTable,
     user_key: &[u8],
@@ -105,6 +109,10 @@ fn meta_from_memtable(
     operand_meta.map(Some)
 }
 
+#[expect(
+    clippy::option_option,
+    reason = "outer None means the key was absent here; Some(None) means it held only merge operands"
+)]
 fn meta_from_sst<FS: FileSystem>(
     scope: &Scope<FS>,
     file_meta: &crate::manifest::SstFileMeta,
@@ -165,7 +173,7 @@ fn meta_from_sst<FS: FileSystem>(
     operand_meta.map(Some)
 }
 
-fn visible_meta(internal_key: &InternalKey) -> Option<KeyMeta> {
+const fn visible_meta(internal_key: &InternalKey) -> Option<KeyMeta> {
     match internal_key.value_type {
         ValueType::Value => Some(KeyMeta {
             expires_at_ms: internal_key.expires_at_ms,
@@ -185,6 +193,6 @@ fn user_key_search_start(user_key: &[u8]) -> Bytes {
     .encode()
 }
 
-fn is_expired(internal_key: &InternalKey, now_ms: TimestampMs) -> bool {
+const fn is_expired(internal_key: &InternalKey, now_ms: TimestampMs) -> bool {
     internal_key.expires_at_ms != 0 && internal_key.expires_at_ms <= now_ms.get()
 }
