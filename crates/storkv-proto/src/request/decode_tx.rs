@@ -9,13 +9,13 @@ use super::types::{Request, WireTxMutation};
 use crate::error::StorkvWireError;
 use crate::frame::{get_bytes, get_u8, get_u32_le, get_u64_le};
 
-pub(crate) fn decode_tx_commit_request(source: &mut BytesMut) -> Result<Request, StorkvWireError> {
+pub(super) fn decode_tx_commit_request(source: &mut BytesMut) -> Result<Request, StorkvWireError> {
     let read_seq = get_u64_le(source)?;
-    let read_set = decode_read_set(source)?;
+    let reads = decode_read_set(source)?;
     let write_set = decode_write_set(source)?;
     Ok(Request::TxCommit {
         read_seq,
-        read_set,
+        read_set: reads,
         write_set,
     })
 }

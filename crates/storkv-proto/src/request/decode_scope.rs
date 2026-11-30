@@ -10,7 +10,7 @@ use super::types::{Request, WireCompactionStyle, WireDurability, WireRetention, 
 use crate::error::StorkvWireError;
 use crate::frame::{get_str, get_u8, get_u32_le, get_u64_le};
 
-pub(crate) fn decode_create_scope_request(
+pub(super) fn decode_create_scope_request(
     source: &mut BytesMut,
 ) -> Result<Request, StorkvWireError> {
     let name = get_str(source)?;
@@ -28,9 +28,9 @@ fn decode_scope_options(source: &mut BytesMut) -> Result<WireScopeOptions, Stork
         (None, None, true, false)
     };
     Ok(WireScopeOptions {
+        prefix_bloom_len,
         durability,
         retention,
-        prefix_bloom_len,
         min_ttl,
         max_ttl,
         allow_permanent,

@@ -12,9 +12,9 @@ use super::types::{
 use crate::error::StorkvWireError;
 use crate::frame::{get_str, get_u8, get_u32_le, get_u64_le};
 
-const U8_SIZE: usize = std::mem::size_of::<u8>();
-const U32_SIZE: usize = std::mem::size_of::<u32>();
-const U64_SIZE: usize = std::mem::size_of::<u64>();
+const U8_SIZE: usize = size_of::<u8>();
+const U32_SIZE: usize = size_of::<u32>();
+const U64_SIZE: usize = size_of::<u64>();
 const BACKUP_COUNTERS_SIZE: usize = 5 * U64_SIZE;
 const TRANSPORT_STAT_MIN_SIZE: usize = U8_SIZE + 3 * U64_SIZE;
 const LEVEL_STAT_MIN_SIZE: usize = U8_SIZE + U32_SIZE + U64_SIZE;

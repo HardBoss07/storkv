@@ -14,6 +14,10 @@ use super::types::{Response, WireChangeEvent, WireTelemetrySnapshot};
 use crate::error::encode_error;
 use crate::frame::{put_bytes, put_opt_bytes, put_str};
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "A single flat match keeps the opcode dispatch table easy to compare with the decoder."
+)]
 pub(crate) fn encode_response(destination: &mut BytesMut, response: &Response) {
     match response {
         Response::Pong => destination.put_u8(0),

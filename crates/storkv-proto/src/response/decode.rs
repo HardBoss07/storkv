@@ -92,8 +92,7 @@ pub(crate) fn decode_response(source: &mut BytesMut) -> Result<Response, StorkvW
         }),
         255 => Ok(Response::Error(decode_error(source)?)),
         other => Err(StorkvWireError::Protocol(format!(
-            "Unknown response opcode: {}",
-            other
+            "Unknown response opcode: {other}"
         ))),
     }
 }
@@ -125,7 +124,7 @@ fn decode_telemetry(source: &mut BytesMut) -> Result<WireTelemetrySnapshot, Stor
         ..WireTelemetrySnapshot::default()
     };
     // Backup counters are an append-only extension; older peers omit them.
-    if source.len() >= 5 * std::mem::size_of::<u64>() {
+    if source.len() >= 5 * size_of::<u64>() {
         snapshot.backups_completed_total = get_u64_le(source)?;
         snapshot.backups_failed_total = get_u64_le(source)?;
         snapshot.last_backup_timestamp_ms = get_u64_le(source)?;

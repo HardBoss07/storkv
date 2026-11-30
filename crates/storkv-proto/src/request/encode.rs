@@ -11,6 +11,10 @@ use super::encode_tx;
 use super::types::{Request, WireCompactionStyle, WireDurability, WireRetention, WireScopeOptions};
 use crate::frame::{put_bytes, put_opt_bytes, put_str};
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "A single flat match keeps the opcode dispatch table easy to compare with the decoder."
+)]
 pub(crate) fn encode_request(destination: &mut BytesMut, request: &Request) {
     match request {
         Request::Ping => destination.put_u8(0),

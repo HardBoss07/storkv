@@ -20,10 +20,10 @@ pub(crate) fn decode_request(source: &mut BytesMut) -> Result<Request, StorkvWir
     let opcode = source.get_u8();
     match opcode {
         0 => Ok(Request::Ping),
-        1 => decode_keyed_request(source, RequestTag::Get),
+        1 => decode_keyed_request(source, &RequestTag::Get),
         2 => decode_put_request(source),
         3 => decode_put_with_ttl_request(source),
-        4 => decode_keyed_request(source, RequestTag::Delete),
+        4 => decode_keyed_request(source, &RequestTag::Delete),
         5 => decode_delete_range_request(source),
         6 => decode_merge_request(source),
         7 => decode_scan_request(source),
@@ -84,8 +84,7 @@ pub(crate) fn decode_request(source: &mut BytesMut) -> Result<Request, StorkvWir
             key: get_bytes(source)?,
         }),
         other => Err(StorkvWireError::Protocol(format!(
-            "Unknown request opcode: {}",
-            other
+            "Unknown request opcode: {other}"
         ))),
     }
 }
@@ -105,7 +104,7 @@ enum RequestTag {
 
 fn decode_keyed_request(
     source: &mut BytesMut,
-    tag: RequestTag,
+    tag: &RequestTag,
 ) -> Result<Request, StorkvWireError> {
     let scope_id = get_u32_le(source)?;
     let user_key = get_bytes(source)?;
