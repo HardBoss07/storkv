@@ -43,6 +43,38 @@ pub(crate) fn response_value(response: Response) -> Value {
             Some(bytes) => json!({"found": true, "value_b64": encode_base64(&bytes)}),
             None => json!({"found": false}),
         },
+        Response::ValueWithMeta {
+            value,
+            expires_at_ms,
+            seq,
+        } => match value {
+            Some(bytes) => json!({
+                "found": true,
+                "value_b64": encode_base64(&bytes),
+                "expires_at_ms": expires_at_ms,
+                "seq": seq,
+            }),
+            None => json!({"found": false}),
+        },
+        Response::KeyMeta(meta) => match meta {
+            Some(meta) => json!({
+                "found": true,
+                "expires_at_ms": meta.expires_at_ms,
+                "seq": meta.seq,
+            }),
+            None => json!({"found": false}),
+        },
+        Response::PutIf(storkv_proto::WirePutIfResult::Applied { seq }) => {
+            json!({"applied": true, "seq": seq})
+        }
+        Response::PutIf(storkv_proto::WirePutIfResult::Conflict {
+            current_seq,
+            current_value,
+        }) => json!({
+            "applied": false,
+            "current_seq": current_seq,
+            "current_value_b64": current_value.as_ref().map(|value| encode_base64(value)),
+        }),
         Response::Scan(pairs) => json!({
             "pairs": pairs
                 .into_iter()
