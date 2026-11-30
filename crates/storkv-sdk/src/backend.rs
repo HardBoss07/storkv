@@ -176,15 +176,6 @@ impl Conn {
         }
     }
 
-    pub(crate) async fn scan_prefix(
-        &self,
-        scope: &ResolvedScope,
-        prefix: &[u8],
-    ) -> Result<Vec<(Bytes, Bytes)>> {
-        self.scan_prefix_with_options(scope, prefix, ScanOptions::default())
-            .await
-    }
-
     pub(crate) async fn scan_prefix_with_options(
         &self,
         scope: &ResolvedScope,
@@ -199,16 +190,6 @@ impl Conn {
                 remote::scan_prefix_with_options(client, scope, prefix, options).await
             }
         }
-    }
-
-    pub(crate) async fn scan_range(
-        &self,
-        scope: &ResolvedScope,
-        start: Option<Bytes>,
-        end: Option<Bytes>,
-    ) -> Result<Vec<(Bytes, Bytes)>> {
-        self.scan_range_with_options(scope, start, end, ScanOptions::default())
-            .await
     }
 
     pub(crate) async fn scan_range_with_options(

@@ -2,9 +2,7 @@
 
 use crate::error::{clear_error, fail_with, failure, guard_status};
 use crate::handles::{exec, scope_from_raw, tx_from_raw};
-use crate::types::{
-    StorkvBytes, StorkvScopeHandle, StorkvSlice, StorkvStatus, StorkvTxHandle,
-};
+use crate::types::{StorkvBytes, StorkvScopeHandle, StorkvSlice, StorkvStatus, StorkvTxHandle};
 
 /// Read one key inside a transaction and add it to the read set.
 ///

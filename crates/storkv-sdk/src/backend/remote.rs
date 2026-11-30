@@ -171,29 +171,6 @@ pub(super) async fn scan_range_with_options(
         .map_err(SdkError::from)
 }
 
-pub(super) async fn scan_prefix(
-    client: &AsyncClient,
-    scope: &ResolvedScope,
-    prefix: &[u8],
-) -> Result<Vec<(Bytes, Bytes)>> {
-    client
-        .scan_prefix(&scope.client_handle(), prefix)
-        .await
-        .map_err(SdkError::from)
-}
-
-pub(super) async fn scan_range(
-    client: &AsyncClient,
-    scope: &ResolvedScope,
-    start: Option<Bytes>,
-    end: Option<Bytes>,
-) -> Result<Vec<(Bytes, Bytes)>> {
-    client
-        .scan(&scope.client_handle(), start, end)
-        .await
-        .map_err(SdkError::from)
-}
-
 pub(super) async fn resolve_scope(
     client: &AsyncClient,
     backend: &NetworkedBackend,

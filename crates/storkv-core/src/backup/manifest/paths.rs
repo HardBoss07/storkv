@@ -27,7 +27,10 @@ pub fn manifest_relative_path(value: &str) -> Result<PathBuf> {
         || value.contains(':')
         || value.chars().any(char::is_control)
     {
-        return Err(invalid_path(value, "path is absolute, empty, or has control characters"));
+        return Err(invalid_path(
+            value,
+            "path is absolute, empty, or has control characters",
+        ));
     }
     let mut path = PathBuf::new();
     for segment in value.split(['/', '\\']) {

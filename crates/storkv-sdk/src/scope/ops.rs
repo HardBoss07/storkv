@@ -30,7 +30,9 @@ impl Scope {
         options: storkv_client::ScanOptions,
     ) -> Result<Vec<(Bytes, Bytes)>> {
         let connection = self.pool.acquire().await?;
-        connection.scan_prefix_with_options(self, prefix, options).await
+        connection
+            .scan_prefix_with_options(self, prefix, options)
+            .await
     }
 
     /// Scan a half-open key range. `None` bounds are open.

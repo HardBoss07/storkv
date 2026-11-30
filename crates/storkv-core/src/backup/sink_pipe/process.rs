@@ -6,8 +6,8 @@ use std::time::{Duration, Instant};
 
 use crate::error::{Result, StorkvError};
 
-use super::archive::{self, ArchiveEntry};
 use super::CommandPipeSink;
+use super::archive::{self, ArchiveEntry};
 
 /// How often the parent checks whether the child exited.
 const POLL_INTERVAL: Duration = Duration::from_millis(10);

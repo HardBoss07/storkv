@@ -131,11 +131,9 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
                 return Ok(());
             };
             let limit = self.options.max_total_wal_bytes;
-            let mut scopes: Vec<Arc<Scope<FS>>> =
-                self.scopes.read().values().cloned().collect();
-            scopes.sort_by_key(|scope| {
-                std::cmp::Reverse(scope.active_memtable.read().size_bytes())
-            });
+            let mut scopes: Vec<Arc<Scope<FS>>> = self.scopes.read().values().cloned().collect();
+            scopes
+                .sort_by_key(|scope| std::cmp::Reverse(scope.active_memtable.read().size_bytes()));
             for scope in scopes {
                 if limit > 0 && self.unflushed_wal_bytes.load(Ordering::Acquire) < limit {
                     break;

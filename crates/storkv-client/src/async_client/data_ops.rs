@@ -94,11 +94,7 @@ impl AsyncClient {
     /// # Errors
     ///
     /// Returns the errors of [`AsyncClient::get`].
-    pub async fn exists<K: AsRef<[u8]>>(
-        &self,
-        scope: &ScopeHandle,
-        key: K,
-    ) -> ClientResult<bool> {
+    pub async fn exists<K: AsRef<[u8]>>(&self, scope: &ScopeHandle, key: K) -> ClientResult<bool> {
         Ok(self.get(scope, key).await?.is_some())
     }
 

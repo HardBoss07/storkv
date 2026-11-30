@@ -159,7 +159,9 @@ pub fn load_private_key(
     })
 }
 
-fn private_key_item(item: rustls_pemfile::Item) -> Option<rustls::pki_types::PrivateKeyDer<'static>> {
+fn private_key_item(
+    item: rustls_pemfile::Item,
+) -> Option<rustls::pki_types::PrivateKeyDer<'static>> {
     match item {
         rustls_pemfile::Item::Pkcs1Key(key) => Some(key.into()),
         rustls_pemfile::Item::Pkcs8Key(key) => Some(key.into()),

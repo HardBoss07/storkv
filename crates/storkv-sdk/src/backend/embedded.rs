@@ -126,20 +126,6 @@ pub(super) async fn merge(
         .map_err(SdkError::from)
 }
 
-pub(super) async fn scan_prefix(
-    db: &Db,
-    scope: &ResolvedScope,
-    prefix: &[u8],
-) -> Result<Vec<(Bytes, Bytes)>> {
-    let db = db.clone();
-    let handle = scope.core_handle();
-    let prefix = Bytes::copy_from_slice(prefix);
-    tokio::task::spawn_blocking(move || db.scan_prefix(&handle, prefix))
-        .await
-        .map_err(join_error)?
-        .map_err(SdkError::from)
-}
-
 pub(super) async fn scan_prefix_with_options(
     db: &Db,
     scope: &ResolvedScope,
@@ -166,10 +152,12 @@ pub(super) async fn scan_range_with_options(
     let db = db.clone();
     let handle = scope.core_handle();
     let options = core_options(options);
-    tokio::task::spawn_blocking(move || db.scan_with(&handle, start.as_deref(), end.as_deref(), options))
-        .await
-        .map_err(join_error)?
-        .map_err(SdkError::from)
+    tokio::task::spawn_blocking(move || {
+        db.scan_with(&handle, start.as_deref(), end.as_deref(), options)
+    })
+    .await
+    .map_err(join_error)?
+    .map_err(SdkError::from)
 }
 
 fn core_options(options: storkv_client::ScanOptions) -> storkv_core::ScanOptions {
@@ -178,20 +166,6 @@ fn core_options(options: storkv_client::ScanOptions) -> storkv_core::ScanOptions
         reverse: options.reverse,
         keys_only: options.keys_only,
     }
-}
-
-pub(super) async fn scan_range(
-    db: &Db,
-    scope: &ResolvedScope,
-    start: Option<Bytes>,
-    end: Option<Bytes>,
-) -> Result<Vec<(Bytes, Bytes)>> {
-    let db = db.clone();
-    let handle = scope.core_handle();
-    tokio::task::spawn_blocking(move || db.scan(&handle, start, end))
-        .await
-        .map_err(join_error)?
-        .map_err(SdkError::from)
 }
 
 pub(super) async fn resolve_scope(db: &Db, name: &str) -> Result<ResolvedScope> {

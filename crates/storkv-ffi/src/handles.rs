@@ -82,9 +82,7 @@ impl TxHandle {
     pub(crate) fn take_owned(&self) -> Result<Box<Transaction>, crate::types::StorkvStatus> {
         let mut guard = lock(&self.source);
         match &mut *guard {
-            TxSource::Owned(slot) => slot
-                .take()
-                .ok_or(crate::types::StorkvStatus::Transaction),
+            TxSource::Owned(slot) => slot.take().ok_or(crate::types::StorkvStatus::Transaction),
             TxSource::Borrowed(_) => Err(crate::types::StorkvStatus::InvalidArgument),
         }
     }

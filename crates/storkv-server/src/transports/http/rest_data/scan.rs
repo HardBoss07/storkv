@@ -17,7 +17,9 @@ use super::support::{ScopeQuery, field_bytes, resolve_scope};
 /// # Errors
 ///
 /// Returns a 400 response when `limit` is not a positive integer.
-fn scan_controls(query: &std::collections::HashMap<String, String>) -> Result<ScanControls, Box<HttpResponse>> {
+fn scan_controls(
+    query: &std::collections::HashMap<String, String>,
+) -> Result<ScanControls, Box<HttpResponse>> {
     let limit = match query.get("limit") {
         None => None,
         Some(raw) => match raw.parse::<u32>() {
@@ -33,8 +35,12 @@ fn scan_controls(query: &std::collections::HashMap<String, String>) -> Result<Sc
     };
     Ok(ScanControls {
         limit,
-        reverse: query.get("reverse").is_some_and(|raw| raw == "true" || raw == "1"),
-        keys_only: query.get("keys_only").is_some_and(|raw| raw == "true" || raw == "1"),
+        reverse: query
+            .get("reverse")
+            .is_some_and(|raw| raw == "true" || raw == "1"),
+        keys_only: query
+            .get("keys_only")
+            .is_some_and(|raw| raw == "true" || raw == "1"),
     })
 }
 

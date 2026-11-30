@@ -45,7 +45,9 @@ pub(super) fn select_sources<FS: FileSystem>(
             if l1.len() < LEVEL_ONE_FILE_TRIGGER && level_bytes(l1) < LEVEL_ONE_BYTE_TRIGGER {
                 return None;
             }
-            let first = l1.iter().min_by(|left, right| left.min_key.cmp(&right.min_key))?;
+            let first = l1
+                .iter()
+                .min_by(|left, right| left.min_key.cmp(&right.min_key))?;
             file_bounds(first)?
         }
     };
