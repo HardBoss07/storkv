@@ -75,10 +75,9 @@ impl FileSystem for InMemoryFs {
     }
 
     fn append_file(&self, path: &Path) -> Result<Box<dyn File>> {
-        let buffer = match self.file_buffer(path) {
-            Ok(buffer) => buffer,
-            Err(_) => Arc::new(RwLock::new(Vec::new())),
-        };
+        let buffer = self
+            .file_buffer(path)
+            .map_or_else(|_| Arc::new(RwLock::new(Vec::new())), |buffer| buffer);
         let position = buffer.read().len() as u64;
         self.state
             .write()
@@ -88,9 +87,11 @@ impl FileSystem for InMemoryFs {
     }
 
     fn create_dir_all(&self, path: &Path) -> Result<()> {
-        let mut directories = self.state.write();
         for ancestor in path.ancestors() {
-            directories.directories.insert(ancestor.to_path_buf());
+            self.state
+                .write()
+                .directories
+                .insert(ancestor.to_path_buf());
         }
         Ok(())
     }
@@ -108,6 +109,7 @@ impl FileSystem for InMemoryFs {
         state
             .directories
             .retain(|candidate| !candidate.starts_with(path));
+        drop(state);
         Ok(())
     }
 
@@ -118,7 +120,7 @@ impl FileSystem for InMemoryFs {
             .iter()
             .filter(|(candidate, _)| candidate.starts_with(from))
             .map(|(candidate, buffer)| {
-                let suffix = candidate.strip_prefix(from).unwrap_or(Path::new(""));
+                let suffix = candidate.strip_prefix(from).unwrap_or_else(|_| Path::new(""));
                 (to.join(suffix), buffer.clone())
             })
             .collect();
@@ -134,7 +136,7 @@ impl FileSystem for InMemoryFs {
             .iter()
             .filter(|candidate| candidate.starts_with(from))
             .map(|candidate| {
-                let suffix = candidate.strip_prefix(from).unwrap_or(Path::new(""));
+                let suffix = candidate.strip_prefix(from).unwrap_or_else(|_| Path::new(""));
                 to.join(suffix)
             })
             .collect();
@@ -144,6 +146,7 @@ impl FileSystem for InMemoryFs {
         for candidate in moved_dirs {
             state.directories.insert(candidate);
         }
+        drop(state);
         Ok(())
     }
 
@@ -171,6 +174,7 @@ impl FileSystem for InMemoryFs {
             .filter(|candidate| candidate.parent() == Some(path))
             .cloned()
             .collect();
+        drop(state);
         entries.sort();
         entries.dedup();
         Ok(entries)

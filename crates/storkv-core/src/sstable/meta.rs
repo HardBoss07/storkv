@@ -1,11 +1,11 @@
-//! SSTable metadata block codec.
+//! `SSTable` metadata block codec.
 use super::footer::{BLOCK_HANDLE_SIZE, BlockHandle};
 use crate::error::{Result, StorkvError};
 use bytes::{Buf, BufMut, Bytes, BytesMut};
 
 const META_BLOCK_SIZE: usize = 69;
-const INDEX_ENTRY_COUNT_SIZE: usize = std::mem::size_of::<u32>();
-const INDEX_KEY_LENGTH_SIZE: usize = std::mem::size_of::<u16>();
+const INDEX_ENTRY_COUNT_SIZE: usize = size_of::<u32>();
+const INDEX_KEY_LENGTH_SIZE: usize = size_of::<u16>();
 const INDEX_ENTRY_FIXED_SIZE: usize = INDEX_KEY_LENGTH_SIZE + BLOCK_HANDLE_SIZE;
 
 /// Per-SSTable metadata block.
@@ -33,8 +33,8 @@ pub struct MetaBlock {
     pub raw_val_bytes: u64,
 }
 
-const _: () = assert!(std::mem::size_of::<MetaBlock>() <= 72);
-const _: () = assert!(std::mem::size_of::<BlockHandle>() == 16);
+const _: () = assert!(size_of::<MetaBlock>() <= 72);
+const _: () = assert!(size_of::<BlockHandle>() == 16);
 
 impl MetaBlock {
     /// Encode the metadata block in little-endian order.
@@ -87,14 +87,14 @@ pub struct IndexEntry {
     pub handle: BlockHandle,
 }
 
-/// Builder for the SSTable index block.
+/// Builder for the `SSTable` index block.
 pub struct IndexBlockBuilder {
     entries: Vec<IndexEntry>,
 }
 
 impl IndexBlockBuilder {
     /// Create an empty builder.
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self {
             entries: Vec::new(),
         }
@@ -121,7 +121,7 @@ impl IndexBlockBuilder {
     }
 }
 
-/// Decoded SSTable index block.
+/// Decoded `SSTable` index block.
 pub struct IndexBlockReader {
     /// Index entries in key order.
     pub entries: Vec<IndexEntry>,

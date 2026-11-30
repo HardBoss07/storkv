@@ -68,11 +68,13 @@ pub enum WalOp {
     },
 }
 
-/// WAL batch frame:
+/// WAL batch frame layout.
+///
 /// +----------+-----------+-----------+----------+-------+----------+--------------------+
-/// | crc32c   | frame_len | batch_seq | op_count | flags | reserved | payload            |
+/// | crc32c   | `frame_len` | `batch_seq` | `op_count` | flags | reserved | payload            |
 /// | (u32 LE) | (u32 LE)  | (u64 LE)  | (u32 LE) | (u16) | (u16)    | ([u8; ...])        |
 /// +----------+-----------+-----------+----------+-------+----------+--------------------+
+///
 /// One atomic WAL batch.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WalBatchFrame {
@@ -84,7 +86,7 @@ pub struct WalBatchFrame {
 
 impl WalBatchFrame {
     /// Build a batch from an ordered operation list.
-    pub fn new(batch_seq: u64, ops: Vec<WalOp>) -> Self {
+    pub const fn new(batch_seq: u64, ops: Vec<WalOp>) -> Self {
         Self { batch_seq, ops }
     }
 }

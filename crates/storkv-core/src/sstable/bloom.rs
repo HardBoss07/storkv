@@ -1,4 +1,4 @@
-//! SSTable Bloom filters.
+//! `SSTable` Bloom filters.
 use crate::error::{Result, StorkvError};
 use crate::format::compute_crc32c;
 use bytes::Bytes;
@@ -19,7 +19,7 @@ pub struct BloomFilterBuilder {
 
 impl BloomFilterBuilder {
     /// Create a builder with 10 bits per key and 7 probes.
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self {
             bits_per_key: DEFAULT_BITS_PER_KEY,
             num_probes: DEFAULT_NUM_PROBES,
@@ -74,6 +74,10 @@ impl BloomFilterReader {
     /// # Errors
     ///
     /// Returns `StorkvError::Corruption` on a short or invalid block.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "the filter takes ownership of the block bytes it parses"
+    )]
     pub fn new(data: Bytes) -> Result<Self> {
         if data.len() < FILTER_HEADER_SIZE {
             return Err(StorkvError::Corruption("Filter block too short".into()));

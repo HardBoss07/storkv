@@ -27,6 +27,7 @@ impl Read for InMemoryFile {
         let available = &buffer[start..];
         let count = available.len().min(destination.len());
         destination[..count].copy_from_slice(&available[..count]);
+        drop(buffer);
         self.position = self.position.saturating_add(count as u64);
         Ok(count)
     }
@@ -44,6 +45,7 @@ impl Write for InMemoryFile {
             buffer.resize(end, 0);
         }
         buffer[start..end].copy_from_slice(source);
+        drop(buffer);
         self.position = end as u64;
         Ok(source.len())
     }
@@ -56,11 +58,11 @@ impl Write for InMemoryFile {
 impl Seek for InMemoryFile {
     fn seek(&mut self, position: SeekFrom) -> std::io::Result<u64> {
         let buffer_len = self.buffer.read().len() as i128;
-        let current = self.position as i128;
+        let current = i128::from(self.position);
         let target = match position {
-            SeekFrom::Start(offset) => offset as i128,
-            SeekFrom::End(offset) => buffer_len + offset as i128,
-            SeekFrom::Current(offset) => current + offset as i128,
+            SeekFrom::Start(offset) => i128::from(offset),
+            SeekFrom::End(offset) => buffer_len + i128::from(offset),
+            SeekFrom::Current(offset) => current + i128::from(offset),
         };
         if target < 0 {
             return Err(std::io::Error::new(

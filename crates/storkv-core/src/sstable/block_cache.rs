@@ -1,4 +1,4 @@
-//! Sharded bounded LRU cache for SSTable data and index blocks.
+//! Sharded bounded LRU cache for `SSTable` data and index blocks.
 //!
 //! The cache is owned by one database and keyed by `(scope_id, sst_id,
 //! block_offset)`. It stores decompressed block bytes so repeated reads avoid a
@@ -18,25 +18,25 @@ use std::sync::Arc;
 const BLOCK_CACHE_SHARDS: usize = 16;
 /// Hash mix constant for the scope identifier.
 const HASH_MIX_SCOPE: u64 = 0x9e37_79b9_7f4a_7c15;
-/// Hash mix constant for the SSTable identifier.
+/// Hash mix constant for the `SSTable` identifier.
 const HASH_MIX_SST: u64 = 0xbf58_476d_1ce4_e5b9;
 /// Hash mix constant for the block offset.
 const HASH_MIX_OFFSET: u64 = 0x94d0_49bb_1331_11eb;
 
-/// Key of one cached SSTable block.
+/// Key of one cached `SSTable` block.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct BlockKey {
     /// Identifier of the owning scope.
     pub scope_id: u32,
-    /// File number of the SSTable.
+    /// File number of the `SSTable`.
     pub sst_id: u64,
-    /// Byte offset of the block in the SSTable file.
+    /// Byte offset of the block in the `SSTable` file.
     pub block_offset: u64,
 }
 
 impl BlockKey {
     /// Create a cache key.
-    pub fn new(scope_id: u32, sst_id: u64, block_offset: u64) -> Self {
+    pub const fn new(scope_id: u32, sst_id: u64, block_offset: u64) -> Self {
         Self {
             scope_id,
             sst_id,
@@ -45,7 +45,7 @@ impl BlockKey {
     }
 }
 
-/// Sharded bounded LRU cache for SSTable blocks.
+/// Sharded bounded LRU cache for `SSTable` blocks.
 pub struct BlockCache {
     shards: Vec<Mutex<Shard>>,
     telemetry: Arc<Telemetry>,
@@ -68,7 +68,7 @@ impl BlockCache {
         }
     }
 
-    fn shard_index(key: &BlockKey) -> usize {
+    const fn shard_index(key: &BlockKey) -> usize {
         let mixed = (key.scope_id as u64)
             .wrapping_mul(HASH_MIX_SCOPE)
             .wrapping_add(key.sst_id.wrapping_mul(HASH_MIX_SST))
@@ -99,7 +99,7 @@ impl BlockCache {
         self.shards[Self::shard_index(&key)].lock().put(key, value);
     }
 
-    /// Remove every cached block that belongs to one SSTable.
+    /// Remove every cached block that belongs to one `SSTable`.
     pub fn invalidate_sst(&self, scope_id: u32, sst_id: u64) {
         for shard in &self.shards {
             shard.lock().invalidate_sst(scope_id, sst_id);

@@ -27,13 +27,13 @@ const SIZED_FIELD_LENGTH_SIZE: usize = 4;
 
 impl WalOp {
     /// Return the one-byte opcode of the operation.
-    pub fn opcode(&self) -> u8 {
+    pub const fn opcode(&self) -> u8 {
         match self {
-            WalOp::Put { .. } => OPCODE_PUT,
-            WalOp::Delete { .. } => OPCODE_DELETE,
-            WalOp::Merge { .. } => OPCODE_MERGE,
-            WalOp::DeleteRange { .. } => OPCODE_DELETE_RANGE,
-            WalOp::DropScope { .. } => OPCODE_DROP_SCOPE,
+            Self::Put { .. } => OPCODE_PUT,
+            Self::Delete { .. } => OPCODE_DELETE,
+            Self::Merge { .. } => OPCODE_MERGE,
+            Self::DeleteRange { .. } => OPCODE_DELETE_RANGE,
+            Self::DropScope { .. } => OPCODE_DROP_SCOPE,
         }
     }
 
@@ -45,7 +45,7 @@ impl WalOp {
     /// when a field exceeds the format limit.
     pub fn encode(&self, destination: &mut BytesMut) -> Result<()> {
         match self {
-            WalOp::Put {
+            Self::Put {
                 scope_id,
                 expires_at_ms,
                 key,
@@ -57,20 +57,20 @@ impl WalOp {
                 put_sized_bytes(destination, key);
                 put_sized_bytes(destination, val);
             }
-            WalOp::Delete { scope_id, key } => {
+            Self::Delete { scope_id, key } => {
                 validate_key(key)?;
                 encode_header(destination, OPCODE_DELETE, *scope_id, 0);
                 put_sized_bytes(destination, key);
                 put_sized_bytes(destination, &[]);
             }
-            WalOp::Merge { scope_id, key, val } => {
+            Self::Merge { scope_id, key, val } => {
                 validate_key(key)?;
                 validate_value(val)?;
                 encode_header(destination, OPCODE_MERGE, *scope_id, 0);
                 put_sized_bytes(destination, key);
                 put_sized_bytes(destination, val);
             }
-            WalOp::DeleteRange {
+            Self::DeleteRange {
                 scope_id,
                 start_key,
                 end_key,
@@ -81,7 +81,7 @@ impl WalOp {
                 put_sized_bytes(destination, start_key);
                 put_sized_bytes(destination, end_key);
             }
-            WalOp::DropScope { scope_id } => {
+            Self::DropScope { scope_id } => {
                 encode_header(destination, OPCODE_DROP_SCOPE, *scope_id, 0);
                 put_sized_bytes(destination, &[]);
                 put_sized_bytes(destination, &[]);
@@ -106,33 +106,32 @@ impl WalOp {
         let value = read_sized_bytes(source, "val")?;
 
         match opcode {
-            OPCODE_PUT => Ok(WalOp::Put {
+            OPCODE_PUT => Ok(Self::Put {
                 scope_id,
                 expires_at_ms,
                 key,
                 val: value,
             }),
-            OPCODE_DELETE => Ok(WalOp::Delete { scope_id, key }),
-            OPCODE_MERGE => Ok(WalOp::Merge {
+            OPCODE_DELETE => Ok(Self::Delete { scope_id, key }),
+            OPCODE_MERGE => Ok(Self::Merge {
                 scope_id,
                 key,
                 val: value,
             }),
-            OPCODE_DELETE_RANGE => Ok(WalOp::DeleteRange {
+            OPCODE_DELETE_RANGE => Ok(Self::DeleteRange {
                 scope_id,
                 start_key: key,
                 end_key: value,
             }),
-            OPCODE_DROP_SCOPE => Ok(WalOp::DropScope { scope_id }),
+            OPCODE_DROP_SCOPE => Ok(Self::DropScope { scope_id }),
             _ => Err(StorkvError::Corruption(format!(
-                "Unknown WalOp opcode: 0x{:02x}",
-                opcode
+                "Unknown WalOp opcode: 0x{opcode:02x}"
             ))),
         }
     }
 }
 
-fn validate_key(key: &[u8]) -> Result<()> {
+const fn validate_key(key: &[u8]) -> Result<()> {
     if key.len() > MAX_KEY_LEN {
         return Err(StorkvError::KeyTooLarge {
             max: MAX_KEY_LEN,
@@ -142,7 +141,7 @@ fn validate_key(key: &[u8]) -> Result<()> {
     Ok(())
 }
 
-fn validate_value(value: &[u8]) -> Result<()> {
+const fn validate_value(value: &[u8]) -> Result<()> {
     if value.len() > MAX_VAL_LEN {
         return Err(StorkvError::ValueTooLarge {
             max: MAX_VAL_LEN,
@@ -166,15 +165,13 @@ fn put_sized_bytes(destination: &mut BytesMut, field: &[u8]) {
 fn read_sized_bytes(source: &mut impl Buf, field: &str) -> Result<Bytes> {
     if source.remaining() < SIZED_FIELD_LENGTH_SIZE {
         return Err(StorkvError::Corruption(format!(
-            "Incomplete WalOp {} length",
-            field
+            "Incomplete WalOp {field} length"
         )));
     }
     let field_length = source.get_u32_le() as usize;
     if source.remaining() < field_length {
         return Err(StorkvError::Corruption(format!(
-            "Incomplete WalOp {}",
-            field
+            "Incomplete WalOp {field}"
         )));
     }
     let mut field_bytes = vec![0u8; field_length];

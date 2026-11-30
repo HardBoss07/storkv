@@ -21,6 +21,10 @@ impl WalRecovery {
     /// # Errors
     ///
     /// Returns an error when the segment cannot be read or is corrupt.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "public API takes a shared handle to match the recovery callers"
+    )]
     pub fn recover_segment<FS: FileSystem>(
         fs: Arc<FS>,
         path: &Path,

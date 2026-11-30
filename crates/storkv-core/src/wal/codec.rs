@@ -48,7 +48,7 @@ impl WalBatchFrame {
     ///
     /// Returns `StorkvError::Corruption` when the header, checksum, or frame body is invalid.
     /// Returns `StorkvError::Protocol` when a frame field is malformed.
-    /// Decode frame from byte buffer. Returns (frame, bytes_consumed)
+    /// Decode frame from byte buffer. Returns (frame, `bytes_consumed`)
     pub fn decode(source: &[u8]) -> Result<(Self, usize)> {
         let (expected_crc, total_frame_len) = decode_frame_header(source)?;
         verify_frame_crc(expected_crc, &source[4..total_frame_len])?;
@@ -61,7 +61,7 @@ impl WalBatchFrame {
         let payload = decode_payload(body, flags)?;
         let ops = decode_ops(payload, op_count)?;
 
-        Ok((WalBatchFrame { batch_seq, ops }, total_frame_len))
+        Ok((Self { batch_seq, ops }, total_frame_len))
     }
 }
 
@@ -120,8 +120,7 @@ fn verify_frame_crc(expected_crc: u32, frame_body: &[u8]) -> Result<()> {
     let computed_crc = compute_crc32c(frame_body);
     if expected_crc != computed_crc {
         return Err(StorkvError::Corruption(format!(
-            "WAL frame CRC mismatch: expected 0x{:08x}, got 0x{:08x}",
-            expected_crc, computed_crc
+            "WAL frame CRC mismatch: expected 0x{expected_crc:08x}, got 0x{computed_crc:08x}"
         )));
     }
     Ok(())

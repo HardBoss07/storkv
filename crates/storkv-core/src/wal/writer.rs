@@ -43,7 +43,7 @@ pub struct WalSegment<FS: FileSystem> {
     _fs: Arc<FS>,
 }
 
-const _: () = assert!(std::mem::size_of::<WalBatchFrame>() <= 32);
+const _: () = assert!(size_of::<WalBatchFrame>() <= 32);
 
 impl<FS: FileSystem> WalSegment<FS> {
     /// Create a new segment and write its header.
@@ -75,7 +75,7 @@ impl<FS: FileSystem> WalSegment<FS> {
     /// Attach to an existing segment instead of truncating it.
     ///
     /// Returns `Ok(None)` when the file is missing, too short to hold a header,
-    /// or does not carry the StorKV WAL magic; the caller then creates a fresh
+    /// or does not carry the `StorKV` WAL magic; the caller then creates a fresh
     /// segment. Reopening a database must never discard the active WAL tail
     /// before recovery has had a chance to replay it.
     pub fn open_existing(fs: Arc<FS>, wal_dir: &Path, file_num: u64) -> Result<Option<Self>> {
@@ -185,6 +185,7 @@ impl<FS: FileSystem> WalManager<FS> {
         if matches!(durability, Durability::StrictFsync) {
             segment.sync()?;
         }
+        drop(segment);
         Ok(())
     }
 
@@ -221,7 +222,7 @@ impl<FS: FileSystem> WalManager<FS> {
 }
 
 fn segment_path(wal_dir: &Path, file_num: u64) -> PathBuf {
-    wal_dir.join(format!("{:016x}.wal", file_num))
+    wal_dir.join(format!("{file_num:016x}.wal"))
 }
 
 fn segment_header() -> BytesMut {

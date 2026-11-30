@@ -11,7 +11,7 @@ use bytes::BufMut;
 
 use super::BLOCK_TRAILER_SIZE;
 
-/// Compression codec of one SSTable block.
+/// Compression codec of one `SSTable` block.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
 pub enum CompressionType {
@@ -31,12 +31,11 @@ impl CompressionType {
     /// Returns `StorkvError::Corruption` for an unknown code.
     pub fn from_u8(value: u8) -> Result<Self> {
         match value {
-            0x00 => Ok(CompressionType::None),
-            0x01 => Ok(CompressionType::Lz4),
-            0x02 => Ok(CompressionType::Zstd),
+            0x00 => Ok(Self::None),
+            0x01 => Ok(Self::Lz4),
+            0x02 => Ok(Self::Zstd),
             _ => Err(StorkvError::Corruption(format!(
-                "Unknown compression type: {}",
-                value
+                "Unknown compression type: {value}"
             ))),
         }
     }
@@ -105,8 +104,7 @@ pub fn decompress_and_verify_block(data_with_trailer: &[u8]) -> Result<Vec<u8>> 
 
     if computed_checksum != expected_checksum {
         return Err(StorkvError::Corruption(format!(
-            "Block CRC mismatch: expected 0x{:08x}, got 0x{:08x}",
-            expected_checksum, computed_checksum
+            "Block CRC mismatch: expected 0x{expected_checksum:08x}, got 0x{computed_checksum:08x}"
         )));
     }
 
@@ -148,12 +146,12 @@ fn decompress_zstd_payload(stored_payload: &[u8]) -> Result<Vec<u8>> {
     let declared = declared_payload_len(stored_payload, "Zstd")?;
     let decoder = zstd::stream::read::Decoder::new(&stored_payload[4..])
         .map_err(|error| StorkvError::Corruption(error.to_string()))?;
-    let mut decoded = Vec::with_capacity(declared);
+    let mut output = Vec::with_capacity(declared);
     decoder
         .take((MAX_VAL_LEN + 1) as u64)
-        .read_to_end(&mut decoded)
+        .read_to_end(&mut output)
         .map_err(|error| StorkvError::Corruption(error.to_string()))?;
-    if decoded.len() > MAX_VAL_LEN {
+    if output.len() > MAX_VAL_LEN {
         return Err(StorkvError::Corruption(format!(
             "Zstd payload exceeds the limit {MAX_VAL_LEN}"
         )));

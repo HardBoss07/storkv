@@ -1,4 +1,4 @@
-//! SSTable writer construction.
+//! `SSTable` writer construction.
 use super::block::{DataBlockBuilder, TARGET_BLOCK_SIZE};
 use super::bloom::BloomFilterBuilder;
 use super::footer::{
@@ -9,7 +9,7 @@ use crate::error::{Result, StorkvError};
 use crate::vfs::File;
 use bytes::Bytes;
 
-/// Streaming writer for one SSTable file.
+/// Streaming writer for one `SSTable` file.
 pub struct SstWriter<'a> {
     file: &'a mut Box<dyn File>,
     offset: u64,
@@ -54,7 +54,7 @@ impl<'a> SstWriter<'a> {
     }
 
     /// Return the number of bytes written to the file so far.
-    pub fn bytes_written(&self) -> u64 {
+    pub const fn bytes_written(&self) -> u64 {
         self.offset
     }
 

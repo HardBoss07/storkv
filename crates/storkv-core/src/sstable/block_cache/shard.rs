@@ -97,17 +97,14 @@ impl Shard {
             self.nodes[index].value = value;
             self.touch(index);
         } else {
-            let index = match self.free.pop() {
-                Some(index) => index,
-                None => {
-                    self.nodes.push(Node {
-                        key,
-                        value: Bytes::new(),
-                        prev: None,
-                        next: None,
-                    });
-                    self.nodes.len() - 1
-                }
+            let index = if let Some(index) = self.free.pop() { index } else {
+                self.nodes.push(Node {
+                    key,
+                    value: Bytes::new(),
+                    prev: None,
+                    next: None,
+                });
+                self.nodes.len() - 1
             };
             self.nodes[index] = Node {
                 key,

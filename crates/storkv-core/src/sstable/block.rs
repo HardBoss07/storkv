@@ -1,4 +1,4 @@
-//! SSTable data and index blocks.
+//! `SSTable` data and index blocks.
 use crate::error::{Result, StorkvError};
 use bytes::{BufMut, Bytes, BytesMut};
 
@@ -7,7 +7,7 @@ pub const RESTART_INTERVAL: usize = 16;
 /// Target size of a data block in bytes.
 pub const TARGET_BLOCK_SIZE: usize = 4096;
 
-/// Builder for one prefix-compressed SSTable data block.
+/// Builder for one prefix-compressed `SSTable` data block.
 pub struct DataBlockBuilder {
     entry_index: usize,
     buffer: BytesMut,
@@ -75,7 +75,7 @@ impl DataBlockBuilder {
     }
 }
 
-/// Reader for one prefix-compressed SSTable data block.
+/// Reader for one prefix-compressed `SSTable` data block.
 pub struct DataBlockReader {
     data: Bytes,
     restarts: Vec<u32>,

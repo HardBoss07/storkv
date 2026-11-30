@@ -1,6 +1,6 @@
-//! SSTable footer, block handles, and compression re-exports.
+//! `SSTable` footer, block handles, and compression re-exports.
 //!
-//! The footer is a fixed 56-byte record at the end of every SSTable file. It
+//! The footer is a fixed 56-byte record at the end of every `SSTable` file. It
 //! holds the meta, filter, and index block handles, then the format magic.
 
 use crate::error::{Result, StorkvError};
@@ -10,16 +10,16 @@ mod compression;
 
 pub use compression::{CompressionType, compress_and_frame_block, decompress_and_verify_block};
 
-/// Magic bytes at the end of every SSTable file.
+/// Magic bytes at the end of every `SSTable` file.
 pub const SST_MAGIC: &[u8; 8] = b"STORKSST";
-/// Size of the fixed SSTable footer in bytes.
+/// Size of the fixed `SSTable` footer in bytes.
 pub const FOOTER_SIZE: usize = 56;
 /// Size of the compression and checksum trailer on each block.
 pub const BLOCK_TRAILER_SIZE: usize = 5;
 /// Encoded size of a [`BlockHandle`] in bytes.
-pub const BLOCK_HANDLE_SIZE: usize = 16;
+pub(super) const BLOCK_HANDLE_SIZE: usize = 16;
 
-/// Offset and size of one SSTable block.
+/// Offset and size of one `SSTable` block.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct BlockHandle {
     /// Byte offset from the start of the file.
@@ -52,7 +52,7 @@ impl BlockHandle {
     }
 }
 
-/// Fixed SSTable footer: handles of the meta, filter, and index blocks plus
+/// Fixed `SSTable` footer: handles of the meta, filter, and index blocks plus
 /// the format magic.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Footer {
@@ -76,7 +76,7 @@ impl Footer {
         buffer
     }
 
-    /// Decode the last [`FOOTER_SIZE`] bytes of an SSTable file.
+    /// Decode the last [`FOOTER_SIZE`] bytes of an `SSTable` file.
     ///
     /// # Errors
     ///

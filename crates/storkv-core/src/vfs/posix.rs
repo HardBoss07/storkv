@@ -14,7 +14,7 @@ pub struct PosixFile {
 
 impl PosixFile {
     /// Wrap a standard library file handle.
-    pub fn new(inner: StdFile) -> Self {
+    pub const fn new(inner: StdFile) -> Self {
         Self { inner }
     }
 }
@@ -88,6 +88,7 @@ impl FileSystem for PosixFs {
             .read(true)
             .write(true)
             .create(true)
+            .truncate(false)
             .open(path)?;
         file.seek(SeekFrom::End(0))?;
         Ok(Box::new(PosixFile::new(file)))

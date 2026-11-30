@@ -1,4 +1,4 @@
-//! SSTable reader and lookup paths.
+//! `SSTable` reader and lookup paths.
 use super::block::DataBlockReader;
 use super::block_cache::{BlockCache, BlockKey};
 use super::bloom::BloomFilterReader;
@@ -11,7 +11,7 @@ use crate::vfs::File;
 use bytes::Bytes;
 use std::io::SeekFrom;
 
-/// Reader for one SSTable file.
+/// Reader for one `SSTable` file.
 pub struct SstReader {
     /// Parsed footer.
     pub footer: Footer,
@@ -24,7 +24,7 @@ pub struct SstReader {
 }
 
 impl SstReader {
-    /// Open an SSTable and parse its footer, meta, filter, and index blocks.
+    /// Open an `SSTable` and parse its footer, meta, filter, and index blocks.
     ///
     /// # Errors
     ///
@@ -54,7 +54,7 @@ impl SstReader {
         })
     }
 
-    /// Open an SSTable and read its index block through the shared cache.
+    /// Open an `SSTable` and read its index block through the shared cache.
     ///
     /// `fill_cache` controls whether a cache miss inserts the index block.
     ///
