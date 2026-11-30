@@ -2,9 +2,9 @@
 use std::sync::Arc;
 
 use bytes::BytesMut;
+use rustls::pki_types::pem::PemObject;
+use rustls::pki_types::{CertificateDer, ServerName};
 use rustls::{ClientConfig, RootCertStore};
-use rustls_pki_types::pem::PemObject;
-use rustls_pki_types::{CertificateDer, ServerName};
 use storkv_proto::{Message, MessagePayload, Request, Response, WireChangeEvent};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 

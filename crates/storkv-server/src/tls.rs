@@ -4,11 +4,12 @@
 //! load an acceptor with [`load_acceptor`] or [`load_mtls_acceptor`] and pass
 //! it to [`crate::Server::run_tls_listener`].
 
-use std::fs::File;
-use std::io::{self, BufReader};
+use std::io;
 use std::path::Path;
 use std::sync::Arc;
 
+use rustls_pki_types::pem::PemObject;
+use rustls_pki_types::{CertificateDer, PrivateKeyDer};
 use tokio_rustls::TlsAcceptor;
 
 pub use rustls;
@@ -101,12 +102,9 @@ pub fn load_mtls_acceptor(
 ///
 /// Returns an I/O error when the file cannot be read or contains no
 /// certificate.
-pub fn load_certificates(
-    certificate_path: &Path,
-) -> io::Result<Vec<rustls::pki_types::CertificateDer<'static>>> {
-    let mut reader = BufReader::new(File::open(certificate_path)?);
-    let certificates = rustls_pemfile::certs(&mut reader)
-        .collect::<Result<Vec<_>, _>>()
+pub fn load_certificates(certificate_path: &Path) -> io::Result<Vec<CertificateDer<'static>>> {
+    let certificates = CertificateDer::pem_file_iter(certificate_path)
+        .and_then(|items| items.collect::<Result<Vec<_>, _>>())
         .map_err(|error| {
             io::Error::new(
                 io::ErrorKind::InvalidData,
@@ -128,21 +126,20 @@ pub fn load_certificates(
 ///
 /// Returns an I/O error when the file cannot be read, contains no key, or
 /// contains more than one key.
-pub fn load_private_key(
-    private_key_path: &Path,
-) -> io::Result<rustls::pki_types::PrivateKeyDer<'static>> {
-    let mut reader = BufReader::new(File::open(private_key_path)?);
-    let mut key: Option<rustls::pki_types::PrivateKeyDer<'static>> = None;
-    for item in rustls_pemfile::read_all(&mut reader) {
-        let item = item.map_err(|error| {
+pub fn load_private_key(private_key_path: &Path) -> io::Result<PrivateKeyDer<'static>> {
+    let mut key: Option<PrivateKeyDer<'static>> = None;
+    for item in PrivateKeyDer::pem_file_iter(private_key_path).map_err(|error| {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("invalid private key PEM: {error}"),
+        )
+    })? {
+        let next = item.map_err(|error| {
             io::Error::new(
                 io::ErrorKind::InvalidData,
                 format!("invalid private key PEM: {error}"),
             )
         })?;
-        let Some(next) = private_key_item(item) else {
-            continue;
-        };
         if key.is_some() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
@@ -157,15 +154,4 @@ pub fn load_private_key(
             "no private key found in PEM file",
         )
     })
-}
-
-fn private_key_item(
-    item: rustls_pemfile::Item,
-) -> Option<rustls::pki_types::PrivateKeyDer<'static>> {
-    match item {
-        rustls_pemfile::Item::Pkcs1Key(key) => Some(key.into()),
-        rustls_pemfile::Item::Pkcs8Key(key) => Some(key.into()),
-        rustls_pemfile::Item::Sec1Key(key) => Some(key.into()),
-        _ => None,
-    }
 }
