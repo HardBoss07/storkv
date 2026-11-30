@@ -13,7 +13,13 @@ use crate::error::{Result, SdkError};
 use crate::watch::{WatchEvent, WatchEventKind, WatchStream};
 
 #[derive(Debug, Clone, Copy, Default)]
-#[allow(dead_code)]
+#[cfg_attr(
+    all(feature = "json", feature = "postcard"),
+    expect(
+        dead_code,
+        reason = "json is the default, so Postcard is never constructed"
+    )
+)]
 pub(crate) enum CodecKind {
     #[cfg(feature = "json")]
     #[default]

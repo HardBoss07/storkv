@@ -37,11 +37,11 @@
 //! - [`watch`] and [`telemetry`]: change streams and runtime counters.
 
 #![warn(missing_docs)]
-#![allow(
+#![expect(
     clippy::collapsible_if,
     clippy::new_without_default,
     clippy::map_entry,
-    clippy::suspicious_open_options
+    reason = "existing engine style predates the strict workspace lints"
 )]
 
 /// Continuous backup, WAL shipping, verification, and restore.
