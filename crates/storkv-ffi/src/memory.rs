@@ -40,6 +40,7 @@ unsafe fn free_bytes(value: StorkvBytes) {
         return;
     }
     let slice = std::ptr::slice_from_raw_parts_mut(value.data, value.len);
+    // SAFETY: The buffer was allocated by `bytes_to_ffi` and is freed once.
     drop(unsafe { Box::from_raw(slice) });
 }
 
@@ -50,6 +51,7 @@ unsafe fn free_bytes(value: StorkvBytes) {
 /// `value` must come from this library. Do not use it after this call.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn storkv_bytes_free(value: StorkvBytes) {
+    // SAFETY: The caller owns the buffer from this library and frees it once.
     guard_void(|| unsafe { free_bytes(value) });
 }
 
@@ -65,8 +67,11 @@ pub unsafe extern "C" fn storkv_entries_free(entries: StorkvEntries) {
             return;
         }
         let slice = std::ptr::slice_from_raw_parts_mut(entries.entries, entries.len);
+        // SAFETY: The array was allocated by `entries_to_ffi` and is freed once.
         let boxed = unsafe { Box::from_raw(slice) };
         for entry in boxed.iter() {
+            // SAFETY: Each entry buffer came from `bytes_to_ffi` and is freed
+            // once.
             unsafe {
                 free_bytes(entry.key);
                 free_bytes(entry.value);

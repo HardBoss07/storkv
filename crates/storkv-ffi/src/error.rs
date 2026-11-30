@@ -114,6 +114,8 @@ pub extern "C" fn storkv_last_error_message() -> StorkvString {
 pub unsafe extern "C" fn storkv_string_free(value: StorkvString) {
     guard_void(|| {
         if !value.data.is_null() {
+            // SAFETY: The value comes from `storkv_last_error_message` and is
+            // not used again.
             drop(unsafe { CString::from_raw(value.data) });
         }
     });

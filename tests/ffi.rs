@@ -1,3 +1,8 @@
+#![expect(
+    clippy::undocumented_unsafe_blocks,
+    reason = "FFI integration tests exercise the C ABI directly"
+)]
+
 #[path = "ffi/api.rs"]
 mod api;
 #[path = "ffi/header.rs"]

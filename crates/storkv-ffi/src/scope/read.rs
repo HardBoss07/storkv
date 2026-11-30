@@ -24,6 +24,7 @@ pub unsafe extern "C" fn storkv_get(
         if out_value.is_null() || !out_value.is_aligned() {
             return failure(StorkvStatus::NullPointer, "out_value is invalid");
         }
+        // SAFETY: `out_value` is non-null, aligned, and writable (checked above).
         unsafe { *out_value = StorkvBytes::EMPTY };
         // SAFETY: The caller guarantees that the key references readable bytes.
         let key = match unsafe { key.try_as_bytes() } {
@@ -36,6 +37,7 @@ pub unsafe extern "C" fn storkv_get(
         match exec(&handle.runtime, handle.scope.get(key)) {
             Ok(value) => {
                 clear_error();
+                // SAFETY: `out_value` is non-null, aligned, and writable.
                 unsafe { *out_value = bytes_to_ffi(value) };
                 StorkvStatus::Ok
             }
@@ -63,6 +65,7 @@ pub unsafe extern "C" fn storkv_exists(
         if out_exists.is_null() || !out_exists.is_aligned() {
             return failure(StorkvStatus::NullPointer, "out_exists is invalid");
         }
+        // SAFETY: `out_exists` is non-null, aligned, and writable (checked above).
         unsafe { *out_exists = 0 };
         // SAFETY: The caller guarantees that the key references readable bytes.
         let key = match unsafe { key.try_as_bytes() } {
@@ -75,6 +78,7 @@ pub unsafe extern "C" fn storkv_exists(
         match exec(&handle.runtime, handle.scope.exists(key)) {
             Ok(exists) => {
                 clear_error();
+                // SAFETY: `out_exists` is non-null, aligned, and writable.
                 unsafe { *out_exists = if exists { 1 } else { 0 } };
                 StorkvStatus::Ok
             }
@@ -102,6 +106,7 @@ pub unsafe extern "C" fn storkv_scan_prefix(
         if out_entries.is_null() || !out_entries.is_aligned() {
             return failure(StorkvStatus::NullPointer, "out_entries is invalid");
         }
+        // SAFETY: `out_entries` is non-null, aligned, and writable.
         unsafe { *out_entries = StorkvEntries::EMPTY };
         // SAFETY: The caller guarantees that the prefix references readable
         // bytes.
@@ -115,6 +120,7 @@ pub unsafe extern "C" fn storkv_scan_prefix(
         match exec(&handle.runtime, handle.scope.scan_prefix(prefix)) {
             Ok(entries) => {
                 clear_error();
+                // SAFETY: `out_entries` is non-null, aligned, and writable.
                 unsafe { *out_entries = entries_to_ffi(entries) };
                 StorkvStatus::Ok
             }
@@ -144,6 +150,7 @@ pub unsafe extern "C" fn storkv_scan_range(
         if out_entries.is_null() || !out_entries.is_aligned() {
             return failure(StorkvStatus::NullPointer, "out_entries is invalid");
         }
+        // SAFETY: `out_entries` is non-null, aligned, and writable.
         unsafe { *out_entries = StorkvEntries::EMPTY };
         // SAFETY: The caller guarantees that both bounds are readable.
         let start = match unsafe { start.try_bound() } {
@@ -161,6 +168,7 @@ pub unsafe extern "C" fn storkv_scan_range(
         match exec(&handle.runtime, handle.scope.scan_range(start, end)) {
             Ok(entries) => {
                 clear_error();
+                // SAFETY: `out_entries` is non-null, aligned, and writable.
                 unsafe { *out_entries = entries_to_ffi(entries) };
                 StorkvStatus::Ok
             }

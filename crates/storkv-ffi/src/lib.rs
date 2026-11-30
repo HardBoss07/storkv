@@ -53,6 +53,7 @@
 //! - [SDK overview](https://github.com/HardBoss07/storkv/blob/main/docs/storkv-sdk/index.md)
 
 #![warn(missing_docs)]
+#![expect(unsafe_code, reason = "C ABI FFI boundary")]
 
 mod error;
 mod handles;

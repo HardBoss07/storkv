@@ -48,6 +48,7 @@ pub unsafe extern "C" fn storkv_pool_open(
         if out.is_null() || !out.is_aligned() {
             return failure(StorkvStatus::NullPointer, "out pool handle is invalid");
         }
+        // SAFETY: `out` is non-null, aligned, and writable (checked above).
         unsafe { *out = std::ptr::null_mut() };
         let uri = match c_string(uri) {
             Ok(uri) => uri,
@@ -72,6 +73,7 @@ pub unsafe extern "C" fn storkv_pool_open(
             Ok(pool) => {
                 clear_error();
                 let handle = pool_into_raw(PoolHandle { runtime, pool });
+                // SAFETY: `out` is non-null, aligned, and writable (checked above).
                 unsafe { *out = handle };
                 StorkvStatus::Ok
             }
@@ -115,10 +117,12 @@ pub unsafe extern "C" fn storkv_pool_is_closed(
         if out_closed.is_null() || !out_closed.is_aligned() {
             return failure(StorkvStatus::NullPointer, "out_closed is invalid");
         }
+        // SAFETY: `out_closed` is non-null, aligned, and writable (checked above).
         unsafe { *out_closed = 0 };
         let Some(handle) = pool_from_raw(pool) else {
             return failure(StorkvStatus::NullPointer, "pool handle is closed");
         };
+        // SAFETY: `out_closed` is non-null, aligned, and writable (checked above).
         unsafe { *out_closed = if handle.pool.is_closed() { 1 } else { 0 } };
         clear_error();
         StorkvStatus::Ok
@@ -141,6 +145,7 @@ pub unsafe extern "C" fn storkv_scope_open(
         if out.is_null() || !out.is_aligned() {
             return failure(StorkvStatus::NullPointer, "out scope handle is invalid");
         }
+        // SAFETY: `out` is non-null, aligned, and writable (checked above).
         unsafe { *out = std::ptr::null_mut() };
         if pool.is_null() {
             return failure(StorkvStatus::NullPointer, "pool handle is null");
@@ -154,6 +159,7 @@ pub unsafe extern "C" fn storkv_scope_open(
         };
         let scope = handle.pool.scope(name);
         clear_error();
+        // SAFETY: `out` is non-null, aligned, and writable (checked above).
         unsafe {
             *out = scope_into_raw(ScopeHandle {
                 runtime: handle.runtime.clone(),

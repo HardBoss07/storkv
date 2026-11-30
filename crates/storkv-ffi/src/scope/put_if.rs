@@ -36,6 +36,7 @@ pub unsafe extern "C" fn storkv_put_if(
         if out_result.is_null() || !out_result.is_aligned() {
             return failure(StorkvStatus::NullPointer, "out_result is invalid");
         }
+        // SAFETY: `out_result` is non-null, aligned, and writable (checked above).
         unsafe { *out_result = StorkvPutIfResult::EMPTY };
         // SAFETY: The caller guarantees that the slices reference readable
         // bytes.
@@ -71,6 +72,7 @@ pub unsafe extern "C" fn storkv_put_if(
                     }
                     _ => (0u8, 0u64),
                 };
+                // SAFETY: `out_result` is non-null, aligned, and writable.
                 unsafe { *out_result = StorkvPutIfResult { applied, seq } };
                 StorkvStatus::Ok
             }

@@ -24,6 +24,7 @@ pub unsafe extern "C" fn storkv_tx_get(
         if out_value.is_null() || !out_value.is_aligned() {
             return failure(StorkvStatus::NullPointer, "out_value is invalid");
         }
+        // SAFETY: `out_value` is non-null, aligned, and writable (checked above).
         unsafe { *out_value = StorkvBytes::EMPTY };
         // SAFETY: The caller guarantees that the key references readable bytes.
         let key = match unsafe { key.try_as_bytes() } {
@@ -45,6 +46,7 @@ pub unsafe extern "C" fn storkv_tx_get(
         match result {
             Some(Ok(value)) => {
                 clear_error();
+                // SAFETY: `out_value` is non-null, aligned, and writable.
                 unsafe { *out_value = crate::memory::bytes_to_ffi(value) };
                 StorkvStatus::Ok
             }

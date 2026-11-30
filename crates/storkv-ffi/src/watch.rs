@@ -47,6 +47,7 @@ pub unsafe extern "C" fn storkv_watch_prefix(
         if out_watch.is_null() || !out_watch.is_aligned() {
             return failure(StorkvStatus::NullPointer, "out watch handle is invalid");
         }
+        // SAFETY: `out_watch` is non-null, aligned, and writable (checked above).
         unsafe { *out_watch = std::ptr::null_mut() };
         if scope.is_null() {
             return failure(StorkvStatus::NullPointer, "scope handle is null");
@@ -63,6 +64,7 @@ pub unsafe extern "C" fn storkv_watch_prefix(
         match exec(&handle.runtime, handle.scope.watch_prefix(prefix)) {
             Ok(stream) => {
                 clear_error();
+                // SAFETY: `out_watch` is non-null, aligned, and writable.
                 unsafe {
                     *out_watch = watch_into_raw(WatchHandle {
                         runtime: handle.runtime.clone(),
@@ -99,6 +101,7 @@ pub unsafe extern "C" fn storkv_watch_next(
         if out_event.is_null() || !out_event.is_aligned() {
             return failure(StorkvStatus::NullPointer, "out_event is invalid");
         }
+        // SAFETY: `out_event` is non-null, aligned, and writable (checked above).
         unsafe { *out_event = empty_event() };
         let Some(handle) = watch_from_raw(watch) else {
             return failure(StorkvStatus::Watch, "watch handle is closed");
@@ -114,6 +117,7 @@ pub unsafe extern "C" fn storkv_watch_next(
                     WatchEventKind::DropScope => StorkvEventKind::DropScope,
                     WatchEventKind::Expired => StorkvEventKind::Expired,
                 };
+                // SAFETY: `out_event` is non-null, aligned, and writable.
                 unsafe {
                     *out_event = StorkvWatchEvent {
                         kind,

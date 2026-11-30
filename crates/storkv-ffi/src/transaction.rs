@@ -47,6 +47,7 @@ pub unsafe extern "C" fn storkv_tx_begin(
                 "out transaction handle is invalid",
             );
         }
+        // SAFETY: `out` is non-null, aligned, and writable (checked above).
         unsafe { *out = std::ptr::null_mut() };
         let Some(handle) = pool_from_raw(pool) else {
             return failure(StorkvStatus::NullPointer, "pool handle is null");
@@ -60,6 +61,7 @@ pub unsafe extern "C" fn storkv_tx_begin(
             Err(error) => return fail_with(error),
         };
         clear_error();
+        // SAFETY: `out` is non-null, aligned, and writable (checked above).
         unsafe {
             *out = tx_into_raw(TxHandle {
                 runtime: handle.runtime.clone(),
@@ -94,6 +96,7 @@ pub unsafe extern "C" fn storkv_tx_run(
         if out_committed.is_null() || !out_committed.is_aligned() {
             return failure(StorkvStatus::NullPointer, "out_committed is invalid");
         }
+        // SAFETY: `out_committed` is non-null, aligned, and writable.
         unsafe { *out_committed = 0 };
         let Some(callback) = callback else {
             return failure(StorkvStatus::NullPointer, "callback is null");
@@ -125,6 +128,8 @@ pub unsafe extern "C" fn storkv_tx_run(
                     runtime,
                     source: Mutex::new(TxSource::Borrowed(transaction as *mut Transaction)),
                 });
+                // SAFETY: `callback` is a valid function pointer and the
+                // handle stays live for the call.
                 let status = unsafe { callback(callback_handle.cast(), user.0) };
                 dispose(callback_handle);
                 reported.store(status as i32, Ordering::SeqCst);
@@ -141,6 +146,7 @@ pub unsafe extern "C" fn storkv_tx_run(
         match outcome {
             Ok(()) => {
                 clear_error();
+                // SAFETY: `out_committed` is non-null, aligned, and writable.
                 unsafe { *out_committed = 1 };
                 StorkvStatus::Ok
             }
