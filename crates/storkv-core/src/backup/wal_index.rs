@@ -7,9 +7,9 @@ use crate::wal::{WAL_HEADER_SIZE, WAL_MAGIC, WalBatchFrame};
 /// Number of hexadecimal digits in a WAL segment file name.
 const WAL_SEGMENT_NAME_HEX_LEN: usize = 16;
 /// Offset of the creation timestamp field in a WAL segment header.
-pub(crate) const WAL_CREATED_AT_OFFSET: usize = 12;
+pub(super) const WAL_CREATED_AT_OFFSET: usize = 12;
 /// Size of the creation timestamp field in a WAL segment header.
-pub(crate) const WAL_CREATED_AT_LEN: usize = 4;
+pub(super) const WAL_CREATED_AT_LEN: usize = 4;
 
 /// Sequence span and metadata of one WAL segment.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,7 +37,7 @@ pub struct WalSegmentInfo {
 ///
 /// This never mutates the segment and does not verify the sealed flag; callers
 /// only ship segments strictly below `WalManager::current_file_num()`.
-pub fn inspect_segment(path: &Path) -> Result<WalSegmentInfo> {
+pub(super) fn inspect_segment(path: &Path) -> Result<WalSegmentInfo> {
     let bytes = std::fs::read(path)?;
     validate_header(&bytes, path)?;
     let created_at_sec = u32::from_le_bytes(
@@ -85,7 +85,7 @@ pub fn inspect_segment(path: &Path) -> Result<WalSegmentInfo> {
 /// Returns `StorkvError::Io` when the directory cannot be read.
 /// Returns the errors of [`inspect_segment`] for each malformed segment.
 /// Enumerate `*.wal` files in a directory in ascending segment-number order.
-pub fn list_segments(wal_dir: &Path) -> Result<Vec<WalSegmentInfo>> {
+pub(super) fn list_segments(wal_dir: &Path) -> Result<Vec<WalSegmentInfo>> {
     if !wal_dir.exists() {
         return Ok(Vec::new());
     }
@@ -105,7 +105,7 @@ pub fn list_segments(wal_dir: &Path) -> Result<Vec<WalSegmentInfo>> {
 }
 
 /// Parse a 16-digit hexadecimal WAL segment file name.
-pub fn parse_file_number(path: &Path) -> Option<u64> {
+pub(super) fn parse_file_number(path: &Path) -> Option<u64> {
     let stem = path.file_stem()?.to_str()?;
     if stem.len() != WAL_SEGMENT_NAME_HEX_LEN {
         return None;
@@ -126,6 +126,6 @@ fn validate_header(bytes: &[u8], path: &Path) -> Result<()> {
 fn corruption(path: &Path, detail: &str) -> StorkvError {
     StorkvError::BackupCorruption {
         path: path.display().to_string(),
-        detail: detail.to_string(),
+        detail: detail.to_owned(),
     }
 }

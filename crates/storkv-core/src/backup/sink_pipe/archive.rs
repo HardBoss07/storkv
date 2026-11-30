@@ -118,8 +118,8 @@ fn source_signature(source: &EntrySource) -> Result<(u64, u32)> {
 impl EntrySource {
     fn write_to<W: Write>(&self, writer: &mut W) -> Result<()> {
         match self {
-            EntrySource::Bytes(bytes) => writer.write_all(bytes)?,
-            EntrySource::File(path) => {
+            Self::Bytes(bytes) => writer.write_all(bytes)?,
+            Self::File(path) => {
                 let mut file = std::fs::File::open(path)?;
                 std::io::copy(&mut file, writer)?;
             }
@@ -140,7 +140,7 @@ pub(super) fn collect_entries(
     entries: &mut Vec<ArchiveEntry>,
 ) -> Result<()> {
     let mut children = std::fs::read_dir(directory)?.collect::<std::io::Result<Vec<_>>>()?;
-    children.sort_by_key(|entry| entry.path());
+    children.sort_by_key(std::fs::DirEntry::path);
     for child in children {
         let path = child.path();
         let metadata = std::fs::symlink_metadata(&path)?;

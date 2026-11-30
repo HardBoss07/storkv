@@ -24,7 +24,7 @@ pub(super) const ENTRY_OTHER: u8 = 1;
 pub(super) const ENTRY_WAL: u8 = 2;
 pub(super) const ENTRY_MANIFEST: u8 = 3;
 /// Default upper bound for one command-pipe backup run.
-pub const DEFAULT_COMMAND_TIMEOUT: Duration = Duration::from_secs(300);
+pub(super) const DEFAULT_COMMAND_TIMEOUT: Duration = Duration::from_secs(300);
 
 /// Configuration of a [`CommandPipeSink`].
 #[derive(Debug, Clone)]
@@ -51,19 +51,22 @@ impl CommandPipeSinkConfig {
     }
 
     /// Set the program arguments.
+    #[must_use]
     pub fn with_args(mut self, args: Vec<String>) -> Self {
         self.args = args;
         self
     }
 
     /// Set the archive compression codec.
-    pub fn with_compression(mut self, compression: BackupCompression) -> Self {
+    #[must_use]
+    pub const fn with_compression(mut self, compression: BackupCompression) -> Self {
         self.compression = compression;
         self
     }
 
     /// Set the run timeout. `None` waits without a limit.
-    pub fn with_timeout(mut self, timeout: Option<Duration>) -> Self {
+    #[must_use]
+    pub const fn with_timeout(mut self, timeout: Option<Duration>) -> Self {
         self.timeout = timeout;
         self
     }
@@ -118,7 +121,7 @@ impl BackupSink for CommandPipeSink {
                 .map_err(|error| StorkvError::Serialization(error.to_string()))?;
             entries.push((
                 ENTRY_MANIFEST,
-                MANIFEST_FILENAME.to_string(),
+                MANIFEST_FILENAME.to_owned(),
                 EntrySource::Bytes(manifest_bytes),
             ));
             entries.sort_by(|left, right| left.1.cmp(&right.1));

@@ -53,11 +53,11 @@ pub enum BackupCompression {
 
 impl BackupCompression {
     /// Return the stable codec name.
-    pub fn as_str(self) -> &'static str {
+    pub const fn as_str(self) -> &'static str {
         match self {
-            BackupCompression::None => "none",
-            BackupCompression::Zstd => "zstd",
-            BackupCompression::Lz4 => "lz4",
+            Self::None => "none",
+            Self::Zstd => "zstd",
+            Self::Lz4 => "lz4",
         }
     }
 
@@ -68,9 +68,9 @@ impl BackupCompression {
     /// Returns `crate::StorkvError::InvalidOperation` for an unknown name.
     pub fn parse(value: &str) -> crate::Result<Self> {
         match value.to_ascii_lowercase().as_str() {
-            "none" => Ok(BackupCompression::None),
-            "zstd" => Ok(BackupCompression::Zstd),
-            "lz4" => Ok(BackupCompression::Lz4),
+            "none" => Ok(Self::None),
+            "zstd" => Ok(Self::Zstd),
+            "lz4" => Ok(Self::Lz4),
             other => Err(crate::StorkvError::InvalidOperation(format!(
                 "unsupported backup compression `{other}` (expected none, zstd, or lz4)"
             ))),
@@ -124,25 +124,29 @@ impl BackupConfig {
     }
 
     /// Override the full backup interval.
-    pub fn with_full_backup_interval(mut self, interval: Duration) -> Self {
+    #[must_use]
+    pub const fn with_full_backup_interval(mut self, interval: Duration) -> Self {
         self.full_backup_interval = interval;
         self
     }
 
     /// Enable or disable sealed WAL shipping.
-    pub fn with_wal_shipping(mut self, ship_sealed_wal: bool) -> Self {
+    #[must_use]
+    pub const fn with_wal_shipping(mut self, ship_sealed_wal: bool) -> Self {
         self.ship_sealed_wal = ship_sealed_wal;
         self
     }
 
     /// Override the retention limits.
-    pub fn with_retention(mut self, retention: BackupRetention) -> Self {
+    #[must_use]
+    pub const fn with_retention(mut self, retention: BackupRetention) -> Self {
         self.retention = retention;
         self
     }
 
     /// Override the compression codec.
-    pub fn with_compression(mut self, compression: BackupCompression) -> Self {
+    #[must_use]
+    pub const fn with_compression(mut self, compression: BackupCompression) -> Self {
         self.compression = compression;
         self
     }

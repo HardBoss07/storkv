@@ -95,8 +95,7 @@ impl BackupSink for LocalFilesystemSink {
                 continue;
             }
             report.bytes_freed += std::fs::metadata(&segment_path)
-                .map(|metadata| metadata.len())
-                .unwrap_or_default();
+                .map_or_default(|metadata| metadata.len());
             std::fs::remove_file(&segment_path)?;
             remove_if_exists(&wal_directory.join(format!("{file_name}{MANIFEST_CRC_SUFFIX}")))?;
             remove_if_exists(&wal_directory.join(format!("{file_name}.manifest.json")))?;
@@ -201,7 +200,7 @@ fn directory_size(directory: &Path) -> Result<u64> {
     Ok(total)
 }
 
-fn sync_directory(directory: &Path) {
+const fn sync_directory(directory: &Path) {
     #[cfg(unix)]
     if let Ok(file) = std::fs::File::open(directory) {
         let _ = file.sync_all();

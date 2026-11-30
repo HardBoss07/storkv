@@ -126,7 +126,8 @@ impl AutoBackupHandle {
         let (lock, condvar) = &self.controller.wake;
         *lock.lock() = true;
         condvar.notify_all();
-        if let Some(worker) = self.worker.lock().take() {
+        let worker = self.worker.lock().take();
+        if let Some(worker) = worker {
             let _ = worker.join();
         }
     }

@@ -40,19 +40,13 @@ fn sink_error(detail: impl std::fmt::Display) -> StorkvError {
 }
 
 /// Clear the inherited environment, then restore only the allowlist.
-///
-/// # Errors
-///
-/// Returns `StorkvError::InvalidArgument` when an allowlisted name holds a
-/// non-Unicode value.
-fn apply_minimal_env(command: &mut Command) -> Result<()> {
+fn apply_minimal_env(command: &mut Command) {
     command.env_clear();
     for name in ALLOWED_ENV {
         if let Some(value) = std::env::var_os(name) {
             command.env(name, value);
         }
     }
-    Ok(())
 }
 
 pub(super) fn run_child(sink: &CommandPipeSink, entries: &[ArchiveEntry]) -> Result<()> {
@@ -62,7 +56,7 @@ pub(super) fn run_child(sink: &CommandPipeSink, entries: &[ArchiveEntry]) -> Res
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
-    apply_minimal_env(&mut command)?;
+    apply_minimal_env(&mut command);
     let mut child = command.spawn().map_err(|error| {
         sink_error(format!(
             "failed to spawn `{}`: {error}",

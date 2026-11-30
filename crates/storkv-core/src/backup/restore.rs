@@ -50,10 +50,7 @@ pub fn restore_from_backup(
     if effective_target > newest_archived {
         return Err(StorkvError::TargetSequenceUnavailable {
             requested: effective_target,
-            oldest: catalog
-                .first()
-                .map(|manifest| manifest.min_seq)
-                .unwrap_or(0),
+            oldest: catalog.first().map_or(0, |manifest| manifest.min_seq),
             newest: newest_archived,
         });
     }
@@ -65,14 +62,11 @@ pub fn restore_from_backup(
         .cloned()
         .ok_or_else(|| StorkvError::TargetSequenceUnavailable {
             requested: effective_target,
-            oldest: catalog
-                .first()
-                .map(|manifest| manifest.min_seq)
-                .unwrap_or(0),
+            oldest: catalog.first().map_or(0, |manifest| manifest.min_seq),
             newest: newest_archived,
         })?;
 
-    let verification = verify_manifest_generation(backup_root, &base)?;
+    let verification = verify_manifest_generation(backup_root, &base);
     if !verification.is_ok() {
         let detail = verification
             .errors
@@ -81,7 +75,7 @@ pub fn restore_from_backup(
             .collect::<Vec<_>>()
             .join("; ");
         return Err(StorkvError::BackupCorruption {
-            path: base.generation_id.clone(),
+            path: base.generation_id,
             detail,
         });
     }

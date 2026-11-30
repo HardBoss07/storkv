@@ -54,7 +54,7 @@ impl BackupManifest {
             });
         }
 
-        let manifest: BackupManifest =
+        let manifest: Self =
             serde_json::from_slice(&manifest_bytes).map_err(|error| {
                 StorkvError::BackupCorruption {
                     path: manifest_path.display().to_string(),
@@ -71,7 +71,7 @@ impl BackupManifest {
 /// # Errors
 ///
 /// Returns `StorkvError::Io` when the file cannot be opened or read.
-pub fn crc32c_file(path: &Path) -> Result<u32> {
+pub(in crate::backup) fn crc32c_file(path: &Path) -> Result<u32> {
     let mut file = std::fs::File::open(path)?;
     let mut buffer = vec![0u8; CRC_READ_CHUNK];
     let mut checksum = 0u32;
@@ -91,7 +91,7 @@ pub fn crc32c_file(path: &Path) -> Result<u32> {
 ///
 /// Returns `StorkvError::BackupCorruption` when the text is not a
 /// hexadecimal `u32`.
-pub fn parse_crc32c(value: &str) -> Result<u32> {
+pub(in crate::backup) fn parse_crc32c(value: &str) -> Result<u32> {
     let trimmed = value.trim();
     let digits = trimmed
         .strip_prefix("0x")
@@ -109,7 +109,7 @@ pub fn parse_crc32c(value: &str) -> Result<u32> {
 ///
 /// Returns `StorkvError::Io` when the file cannot be created, written, or
 /// synced.
-pub fn write_synced(path: &Path, bytes: &[u8]) -> Result<()> {
+pub(in crate::backup) fn write_synced(path: &Path, bytes: &[u8]) -> Result<()> {
     let mut file = std::fs::File::create(path)?;
     file.write_all(bytes)?;
     file.sync_all()?;

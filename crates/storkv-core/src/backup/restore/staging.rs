@@ -62,8 +62,7 @@ pub(super) fn staging_target(target: &Path) -> PathBuf {
         .unwrap_or("storkv-restore");
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos())
-        .unwrap_or(0);
+        .map_or(0, |elapsed| elapsed.as_nanos());
     let count = COUNTER.fetch_add(1, Ordering::Relaxed);
     let suffix = format!(
         ".{file_name}.restoring-{}-{nanos}-{count}",

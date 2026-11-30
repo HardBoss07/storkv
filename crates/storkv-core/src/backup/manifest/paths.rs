@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use crate::error::{Result, StorkvError};
 
 /// Join path components with `/` for a manifest entry.
-pub fn manifest_path_string(relative_path: &Path) -> String {
+pub(in crate::backup) fn manifest_path_string(relative_path: &Path) -> String {
     relative_path
         .components()
         .map(|component| component.as_os_str().to_string_lossy().to_string())
@@ -20,7 +20,7 @@ pub fn manifest_path_string(relative_path: &Path) -> String {
 ///
 /// Returns `StorkvError::BackupCorruption` when the path can escape the
 /// backup generation directory.
-pub fn manifest_relative_path(value: &str) -> Result<PathBuf> {
+pub(in crate::backup) fn manifest_relative_path(value: &str) -> Result<PathBuf> {
     if value.is_empty()
         || value.starts_with('/')
         || value.starts_with('\\')
@@ -56,7 +56,7 @@ pub fn manifest_relative_path(value: &str) -> Result<PathBuf> {
 /// # Errors
 ///
 /// Returns `StorkvError::BackupCorruption` when the identifier is unsafe.
-pub fn generation_directory(root: &Path, generation_id: &str) -> Result<PathBuf> {
+pub(in crate::backup) fn generation_directory(root: &Path, generation_id: &str) -> Result<PathBuf> {
     validate_generation_id(generation_id)?;
     Ok(root.join("generations").join(generation_id))
 }
@@ -66,7 +66,7 @@ pub fn generation_directory(root: &Path, generation_id: &str) -> Result<PathBuf>
 /// # Errors
 ///
 /// Returns `StorkvError::BackupCorruption` when the identifier is unsafe.
-pub fn staging_directory(root: &Path, generation_id: &str) -> Result<PathBuf> {
+pub(in crate::backup) fn staging_directory(root: &Path, generation_id: &str) -> Result<PathBuf> {
     validate_generation_id(generation_id)?;
     Ok(root.join(".tmp").join(generation_id))
 }
@@ -77,7 +77,7 @@ pub fn staging_directory(root: &Path, generation_id: &str) -> Result<PathBuf> {
 ///
 /// Returns `StorkvError::BackupCorruption` when the identifier is empty or
 /// contains a separator, a drive prefix, or a parent segment.
-pub(super) fn validate_generation_id(generation_id: &str) -> Result<()> {
+pub(in crate::backup) fn validate_generation_id(generation_id: &str) -> Result<()> {
     let unsafe_characters = generation_id
         .chars()
         .any(|character| matches!(character, '/' | '\\' | ':') || character.is_control());
@@ -110,25 +110,24 @@ fn is_reserved_device_name(segment: &str) -> bool {
 
 fn invalid_path(path: &str, detail: &str) -> StorkvError {
     StorkvError::BackupCorruption {
-        path: path.to_string(),
-        detail: detail.to_string(),
+        path: path.to_owned(),
+        detail: detail.to_owned(),
     }
 }
 
 /// Build a new full generation identifier.
-pub fn new_generation_id(timestamp_ms: u64, sequence: u64) -> String {
+pub(in crate::backup) fn new_generation_id(timestamp_ms: u64, sequence: u64) -> String {
     format!("full-{timestamp_ms}-{sequence:020}")
 }
 
 /// Build a new WAL generation identifier.
-pub fn new_wal_generation_id(segment_number: u64) -> String {
+pub(in crate::backup) fn new_wal_generation_id(segment_number: u64) -> String {
     format!("wal-{segment_number:020}")
 }
 
 /// Return the current Unix epoch time in milliseconds.
-pub fn now_timestamp_ms() -> u64 {
+pub(in crate::backup) fn now_timestamp_ms() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|duration| duration.as_millis() as u64)
-        .unwrap_or_default()
+        .map_or_default(|duration| duration.as_millis() as u64)
 }

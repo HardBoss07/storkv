@@ -7,22 +7,22 @@ mod files;
 mod io;
 mod paths;
 
-pub use files::collect_file_entries;
-pub use io::{crc32c_file, parse_crc32c, write_synced};
-pub use paths::{
+pub(super) use files::collect_file_entries;
+pub(super) use io::{crc32c_file, parse_crc32c, write_synced};
+pub(super) use paths::{
     generation_directory, manifest_path_string, manifest_relative_path, new_generation_id,
     new_wal_generation_id, now_timestamp_ms, staging_directory,
 };
 
 /// File name of the backup manifest inside a generation directory.
-pub const MANIFEST_FILENAME: &str = "BACKUP_MANIFEST.json";
+pub(super) const MANIFEST_FILENAME: &str = "BACKUP_MANIFEST.json";
 /// Suffix of the sidecar file that holds the manifest checksum.
-pub const MANIFEST_CRC_SUFFIX: &str = ".crc32c";
+pub(super) const MANIFEST_CRC_SUFFIX: &str = ".crc32c";
 /// Format marker stored in every backup manifest.
 pub const BACKUP_FORMAT: &str = "STORKBACKUP";
 /// Current backup manifest version.
 pub const BACKUP_FORMAT_VERSION: u16 = 1;
-pub(crate) const CRC_READ_CHUNK: usize = 64 * 1024;
+pub(super) const CRC_READ_CHUNK: usize = 64 * 1024;
 
 /// Type of an archived backup generation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -38,7 +38,7 @@ pub enum BackupKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum BackupFileKind {
-    /// An SSTable file.
+    /// An `SSTable` file.
     Sst,
     /// A WAL segment file.
     Wal,
@@ -55,14 +55,20 @@ impl BackupFileKind {
             .file_name()
             .and_then(|file_name| file_name.to_str())
             .unwrap_or_default();
-        if name.ends_with(".sst") {
-            BackupFileKind::Sst
-        } else if name.ends_with(".wal") {
-            BackupFileKind::Wal
+        if std::path::Path::new(name)
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("sst"))
+        {
+            Self::Sst
+        } else if std::path::Path::new(name)
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("wal"))
+        {
+            Self::Wal
         } else if name == "CURRENT" {
-            BackupFileKind::Current
+            Self::Current
         } else {
-            BackupFileKind::Manifest
+            Self::Manifest
         }
     }
 }
@@ -125,7 +131,7 @@ impl BackupManifest {
         compression: &str,
     ) -> Self {
         Self {
-            format: BACKUP_FORMAT.to_string(),
+            format: BACKUP_FORMAT.to_owned(),
             format_version: BACKUP_FORMAT_VERSION,
             generation_id,
             kind,
@@ -133,7 +139,7 @@ impl BackupManifest {
             min_seq,
             max_seq,
             base_generation: None,
-            compression: compression.to_string(),
+            compression: compression.to_owned(),
             total_bytes: 0,
             files: Vec::new(),
         }
@@ -162,7 +168,7 @@ impl BackupManifest {
         }
         paths::validate_generation_id(&self.generation_id)?;
         for entry in &self.files {
-            paths::manifest_relative_path(&entry.path)?;
+            manifest_relative_path(&entry.path)?;
         }
         if self.max_seq < self.min_seq {
             return Err(StorkvError::BackupCorruption {

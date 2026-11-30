@@ -33,7 +33,7 @@ pub struct BackupVerifyReport {
 
 impl BackupVerifyReport {
     /// Return true when the report contains no errors.
-    pub fn is_ok(&self) -> bool {
+    pub const fn is_ok(&self) -> bool {
         self.errors.is_empty()
     }
 }
@@ -52,10 +52,7 @@ pub fn verify_backup(
     let mut report = BackupVerifyReport::default();
 
     if let Some(target) = target_seq {
-        let oldest = catalog
-            .first()
-            .map(|manifest| manifest.min_seq)
-            .unwrap_or(0);
+        let oldest = catalog.first().map_or(0, |manifest| manifest.min_seq);
         let newest = retention::max_archived_sequence(backup_root)?.unwrap_or(0);
         let reachable = catalog.iter().any(|manifest| manifest.max_seq <= target);
         if (!reachable || target > newest) && !catalog.is_empty() {
@@ -75,21 +72,21 @@ pub fn verify_backup(
     Ok(report)
 }
 
-pub(crate) fn verify_manifest_generation(
+pub(super) fn verify_manifest_generation(
     backup_root: &Path,
     manifest: &BackupManifest,
-) -> crate::Result<BackupVerifyReport> {
+) -> BackupVerifyReport {
     let mut report = BackupVerifyReport {
         generations_checked: 1,
         ..BackupVerifyReport::default()
     };
     files::verify_generation(backup_root, manifest, &mut report);
-    Ok(report)
+    report
 }
 
 pub(super) fn push_error(report: &mut BackupVerifyReport, path: &str, detail: impl Into<String>) {
     report.errors.push(BackupVerificationError {
-        path: path.to_string(),
+        path: path.to_owned(),
         detail: detail.into(),
     });
 }

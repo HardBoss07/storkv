@@ -14,7 +14,7 @@ use crate::backup::wal_index;
 /// Returns `StorkvError::Io` when a directory or file cannot be read.
 /// Returns `StorkvError::BackupCorruption` when a file metadata query fails.
 /// Build file entries for every file currently present in a staged generation.
-pub fn collect_file_entries(staged_dir: &Path) -> Result<Vec<BackupFileEntry>> {
+pub(in crate::backup) fn collect_file_entries(staged_dir: &Path) -> Result<Vec<BackupFileEntry>> {
     let mut entries = Vec::new();
     collect_recursive(staged_dir, staged_dir, &mut entries)?;
     entries.sort_by(|left, right| left.path.cmp(&right.path));
@@ -27,7 +27,7 @@ fn collect_recursive(
     entries: &mut Vec<BackupFileEntry>,
 ) -> Result<()> {
     let mut children = std::fs::read_dir(directory)?.collect::<std::io::Result<Vec<_>>>()?;
-    children.sort_by_key(|entry| entry.path());
+    children.sort_by_key(std::fs::DirEntry::path);
     for child in children {
         let path = child.path();
         if path.is_dir() {
@@ -59,7 +59,7 @@ fn build_file_entry(path: &Path, relative_name: &str) -> Result<BackupFileEntry>
         (None, None)
     };
     Ok(BackupFileEntry {
-        path: relative_name.to_string(),
+        path: relative_name.to_owned(),
         kind,
         size_bytes,
         crc32c: format!("0x{crc32c:08x}"),

@@ -68,7 +68,7 @@ pub fn build_plan(backup_root: &Path, retention: &BackupRetention) -> Result<Ret
         for file in &manifest.files {
             if file.kind == super::manifest::BackupFileKind::Wal {
                 if let Some(file_name) = file.path.rsplit('/').next() {
-                    if let Some(number) = super::wal_index::parse_file_number(Path::new(file_name))
+                    if let Some(number) = wal_index::parse_file_number(Path::new(file_name))
                     {
                         referenced_segments.insert(number);
                     }
@@ -79,8 +79,7 @@ pub fn build_plan(backup_root: &Path, retention: &BackupRetention) -> Result<Ret
 
     let now_secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map(|duration| duration.as_secs())
-        .unwrap_or_default();
+        .map_or_default(|duration| duration.as_secs());
     let max_wal_age_secs = retention.max_wal_age.as_secs();
     let mut removable_segments = Vec::new();
     for segment in wal_index::list_segments(&backup_root.join("wal"))? {
@@ -90,7 +89,7 @@ pub fn build_plan(backup_root: &Path, retention: &BackupRetention) -> Result<Ret
         if segment.max_seq > oldest_retained_seq {
             continue;
         }
-        if now_secs.saturating_sub(segment.created_at_sec as u64) < max_wal_age_secs {
+        if now_secs.saturating_sub(u64::from(segment.created_at_sec)) < max_wal_age_secs {
             continue;
         }
         removable_segments.push(segment.file_num);

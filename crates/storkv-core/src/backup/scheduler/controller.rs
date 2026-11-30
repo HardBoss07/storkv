@@ -68,7 +68,7 @@ impl BackupController {
                 .load(Ordering::Relaxed),
             next_full_backup_in_ms,
             last_error: self.last_error.lock().clone(),
-            sink: self.config.sink.kind().as_str().to_string(),
+            sink: self.config.sink.kind().as_str().to_owned(),
         }
     }
 
@@ -118,7 +118,7 @@ impl BackupController {
             .unwrap_or(0)
             .min(sequence);
         let mut manifest = BackupManifest::new(
-            generation_id.to_string(),
+            generation_id.to_owned(),
             BackupKind::Full,
             timestamp_ms,
             min_seq,
@@ -134,7 +134,7 @@ impl BackupController {
         let plan = retention::build_plan(&self.config.backup_root, &self.config.retention)?;
         let prune = self.config.sink.prune(&plan)?;
         Ok(BackupReport {
-            generation_id: generation_id.to_string(),
+            generation_id: generation_id.to_owned(),
             sequence,
             files: manifest.files.len(),
             bytes: total_bytes,
@@ -168,6 +168,7 @@ impl BackupController {
                 }
             }
         }
+        drop(last_shipped);
         Ok(shipped)
     }
 }
@@ -200,6 +201,10 @@ fn wal_shipment_manifest(segment: &wal_index::WalSegmentInfo) -> Result<BackupMa
     Ok(manifest)
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "the worker thread owns the shared controller for the whole loop"
+)]
 pub(super) fn run_worker(controller: Arc<BackupController>) {
     while !controller.should_stop() {
         let now = Instant::now();
@@ -229,5 +234,6 @@ pub(super) fn run_worker(controller: Arc<BackupController>) {
             .min(SCHEDULER_TICK)
             .max(MIN_SCHEDULER_WAIT);
         wake_condvar.wait_for(&mut wake_requested, timeout);
+        drop(wake_requested);
     }
 }
