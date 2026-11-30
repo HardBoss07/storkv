@@ -179,3 +179,30 @@ pub(super) fn collect_entries(
     }
     Ok(())
 }
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::symlink;
+
+    #[test]
+    fn collect_entries_rejects_symlinks() {
+        let root = std::env::temp_dir().join(format!(
+            "storkv_archive_symlink_{}_{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|elapsed| elapsed.as_nanos())
+                .unwrap_or(0)
+        ));
+        std::fs::create_dir_all(&root).expect("create root");
+        std::fs::write(root.join("regular"), b"data").expect("write regular file");
+        symlink("/etc/passwd", root.join("escape")).expect("create symlink");
+
+        let mut entries = Vec::new();
+        let error = collect_entries(&root, &root, &mut entries).expect_err("symlink rejected");
+        assert!(matches!(error, StorkvError::BackupCorruption { .. }));
+
+        std::fs::remove_dir_all(&root).expect("cleanup");
+    }
+}
