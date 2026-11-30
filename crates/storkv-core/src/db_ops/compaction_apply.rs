@@ -7,7 +7,7 @@ use crate::vfs::FileSystem;
 use std::sync::Arc;
 
 impl<FS: FileSystem + 'static> DbInner<FS> {
-    /// Persist a compaction edit, then retire its obsolete SSTables.
+    /// Persist a compaction edit, then retire its obsolete `SSTables`.
     ///
     /// # Errors
     ///
@@ -46,7 +46,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
         // and stalled writers always wake.
         for file_num in obsolete {
             self.block_cache.invalidate_sst(scope.scope_id, file_num);
-            let path = scope.scope_dir.join(format!("{:016x}.sst", file_num));
+            let path = scope.scope_dir.join(format!("{file_num:016x}.sst"));
             let _ = scope.fs.remove_file(&path);
         }
         self.notify_write_stall();

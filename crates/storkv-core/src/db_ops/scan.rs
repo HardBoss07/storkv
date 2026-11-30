@@ -109,7 +109,7 @@ pub(super) struct ScanState {
 }
 
 impl ScanState {
-    fn new(read_seq: u64, now_ms: u64, options: ScanOptions) -> Self {
+    const fn new(read_seq: u64, now_ms: u64, options: ScanOptions) -> Self {
         Self {
             read_seq,
             now_ms,
@@ -181,7 +181,7 @@ impl ScanState {
                     // `is_range_deleted` above handles whether it hides older
                     // versions. Skipping it also keeps an empty range
                     // (`start == end`) a no-op for the key at the start bound.
-                    ValueType::RangeTombstone => continue,
+                    ValueType::RangeTombstone => {}
                 }
             }
 

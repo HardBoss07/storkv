@@ -49,7 +49,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
         &self,
         write_set: BTreeMap<(u32, Bytes), TxMutation>,
         batch_seq: u64,
-    ) -> crate::Result<Vec<Arc<Scope<FS>>>> {
+    ) -> Vec<Arc<Scope<FS>>> {
         let scopes = self.scopes.read();
         let mut touched = Vec::new();
         let mut last_scope_id = None;
@@ -66,7 +66,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
                 }
             }
         }
-        Ok(touched)
+        touched
     }
 
     pub(in crate::db_ops) fn maybe_flush_memtable(

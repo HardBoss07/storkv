@@ -69,7 +69,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
                 default_ttl_ms: 0,
                 compaction_style: 0,
                 storage_mode: 0,
-                name: "default".to_string(),
+                name: "default".to_owned(),
             });
             manifest_mgr.log_edit(edit)?;
         }

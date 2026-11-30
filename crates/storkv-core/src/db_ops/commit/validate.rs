@@ -116,6 +116,7 @@ fn has_newer_version<FS: FileSystem>(
             }
         }
     }
+    drop(levels);
     Ok(false)
 }
 
@@ -145,7 +146,7 @@ fn sstable_has_newer_version<FS: FileSystem>(
     user_key: &Bytes,
     read_seq: u64,
 ) -> crate::Result<bool> {
-    let sst_path = scope.scope_dir.join(format!("{:016x}.sst", file_num));
+    let sst_path = scope.scope_dir.join(format!("{file_num:016x}.sst"));
     let mut file = scope.fs.open_file(&sst_path)?;
     let reader = SstReader::open_cached(
         &mut file,

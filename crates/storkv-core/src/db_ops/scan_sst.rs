@@ -1,4 +1,4 @@
-//! SSTable collection helpers for database scans.
+//! `SSTable` collection helpers for database scans.
 
 use std::sync::Arc;
 
@@ -9,6 +9,10 @@ use crate::sstable::SstReader;
 use crate::vfs::FileSystem;
 
 impl<FS: FileSystem + 'static> DbInner<FS> {
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "the read guard must live while the per-level file slice is borrowed"
+    )]
     pub(super) fn collect_sstables(&self, scope: &Arc<Scope<FS>>, state: &mut ScanState) {
         let levels = scope.sst_levels.read();
         for level in (0..=6).rev() {
@@ -27,7 +31,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
         file_num: u64,
         state: &mut ScanState,
     ) {
-        let sst_path = scope.scope_dir.join(format!("{:016x}.sst", file_num));
+        let sst_path = scope.scope_dir.join(format!("{file_num:016x}.sst"));
         let Ok(mut file) = scope.fs.open_file(&sst_path) else {
             return;
         };

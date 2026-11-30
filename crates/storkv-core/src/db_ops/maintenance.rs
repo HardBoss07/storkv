@@ -37,18 +37,24 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
     pub fn unpin_snapshot(&self, name: &str) -> crate::Result<()> {
         let mut edit = VersionEdit::new();
         edit.add(EditRecord::UnpinSnapshot {
-            name: name.to_string(),
+            name: name.to_owned(),
         });
         self.manifest_mgr.log_edit(edit)
     }
 
     /// Return the oldest sequence number that garbage collection must keep.
     pub fn gc_safe_seq(&self) -> u64 {
-        let readers = self.active_tx_readers.read();
-        let oldest_transaction = readers.iter().min().copied().unwrap_or(u64::MAX);
+        let oldest_transaction = self
+            .active_tx_readers
+            .read()
+            .iter()
+            .min()
+            .copied()
+            .unwrap_or(u64::MAX);
 
-        let state = self.manifest_mgr.state();
-        let oldest_snapshot = state
+        let oldest_snapshot = self
+            .manifest_mgr
+            .state()
             .pinned_snapshots
             .values()
             .map(|snapshot| snapshot.seq)
@@ -164,7 +170,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
     ) -> Vec<CompactResult<FS>> {
         let next_file_num = &self.next_file_num;
         std::thread::scope(|scope| {
-            let handles: Vec<_> = due_scopes
+            due_scopes
                 .iter()
                 .map(|scope_arc| {
                     let scope_arc = scope_arc.clone();
@@ -172,20 +178,18 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
                         Self::compact_one(scope_arc, gc_safe, now_ms, next_file_num, rate_limiter)
                     })
                 })
-                .collect();
-            handles
-                .into_iter()
-                .map(|handle| match handle.join() {
-                    Ok(result) => result,
-                    Err(_) => Err(crate::StorkvError::InvalidOperation(
-                        "compaction worker panicked".into(),
-                    )),
+                .map(|handle| {
+                    handle.join().unwrap_or_else(|_| {
+                        Err(crate::StorkvError::InvalidOperation(
+                            "compaction worker panicked".into(),
+                        ))
+                    })
                 })
                 .collect()
         })
     }
 
-    /// Wake the background scheduler after a MemTable flush.
+    /// Wake the background scheduler after a `MemTable` flush.
     ///
     /// This is a no-op when background compaction is disabled.
     ///
@@ -193,9 +197,11 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
     ///
     /// Reserved for future flush-side checks. Currently returns `Ok`.
     pub fn trigger_compaction_from_flush(&self) -> crate::Result<()> {
-        if let Some(scheduler) = self.compaction_scheduler.lock().as_ref() {
+        let scheduler = self.compaction_scheduler.lock();
+        if let Some(scheduler) = scheduler.as_ref() {
             scheduler.notify();
         }
+        drop(scheduler);
         Ok(())
     }
 
@@ -212,6 +218,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
         if slot.is_none() {
             *slot = Some(CompactionScheduler::start(&self.options, self)?);
         }
+        drop(slot);
         Ok(())
     }
 

@@ -48,6 +48,10 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
     /// # Errors
     ///
     /// Returns an I/O error when the WAL append fails.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "public replication API accepts an owned frame for caller ergonomics"
+    )]
     pub fn apply_replication_frame(&self, frame: WalBatchFrame) -> crate::Result<()> {
         let _guard = self.commit_lock.lock();
         let Some(last_seq) = frame_last_seq(&frame) else {
@@ -112,8 +116,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
                         crate::types::SequenceNumber::new(read_seq),
                         now_ms,
                     )?
-                    .map(|meta| meta.expires_at_ms)
-                    .unwrap_or(0);
+                    .map_or(0, |meta| meta.expires_at_ms);
                 entries.push((scope_id, key, value, expires_at_ms));
             }
         }
@@ -177,10 +180,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
             let scopes = self.scopes.read();
             for (key, _value) in existing_entries {
                 if !scope_snapshot_keys.contains(&key) {
-                    let op = WalOp::Delete {
-                        scope_id: *scope_id,
-                        key: key.clone(),
-                    };
+                    let op = WalOp::Delete { scope_id: *scope_id, key };
                     crate::recovery::apply_wal_op(&scopes, op, snapshot_seq);
                 }
             }
@@ -209,7 +209,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
         let mut replay = Vec::new();
         let mut replay_bytes = 0usize;
         for (index, &segment_number) in segments.iter().enumerate() {
-            let path = self.wal_dir.join(format!("{:016x}.wal", segment_number));
+            let path = self.wal_dir.join(format!("{segment_number:016x}.wal"));
             let is_last = index + 1 == segments.len();
             let frames = WalRecovery::recover_segment(self.fs.clone(), &path, is_last)?;
             for frame in frames {

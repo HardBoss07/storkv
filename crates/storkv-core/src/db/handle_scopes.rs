@@ -77,10 +77,10 @@ impl Db {
         self.inner.run_compaction()
     }
 
-    /// Compact only the SSTables that overlap the half-open user-key range
+    /// Compact only the `SSTables` that overlap the half-open user-key range
     /// `[start, end)` in one scope.
     ///
-    /// `None` bounds are open. SSTables outside the range stay untouched.
+    /// `None` bounds are open. `SSTables` outside the range stay untouched.
     ///
     /// # Errors
     ///

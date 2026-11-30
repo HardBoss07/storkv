@@ -21,6 +21,10 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
     ///
     /// Returns `StorkvError::ScopeAlreadyExists` when the name is taken, or
     /// `StorkvError::InvalidOperation` when the scope count is at the limit.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "public API accepts an owned scope name for caller ergonomics"
+    )]
     pub fn create_scope(
         &self,
         name: String,
@@ -56,6 +60,8 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
         )?);
         scopes.insert(scope_id, scope);
         names.insert(name.clone(), scope_id);
+        drop(scopes);
+        drop(names);
 
         let manifest_edit = scope_creation_edit(scope_id, &name, &options);
         self.manifest_mgr.log_edit(manifest_edit)?;
@@ -81,12 +87,13 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
             .scope_names
             .read()
             .get(name)
-            .ok_or_else(|| StorkvError::ScopeNotFound(name.to_string()))?;
+            .ok_or_else(|| StorkvError::ScopeNotFound(name.to_owned()))?;
         let scopes = self.scopes.read();
         let scope = scopes
             .get(&scope_id)
-            .ok_or_else(|| StorkvError::ScopeNotFound(name.to_string()))?;
+            .ok_or_else(|| StorkvError::ScopeNotFound(name.to_owned()))?;
         scope.apply_guardrails(options);
+        drop(scopes);
         Ok(())
     }
 
@@ -143,7 +150,7 @@ fn remove_scope_name<FS: FileSystem>(db: &DbInner<FS>, name: &str) -> crate::Res
     let mut names = db.scope_names.write();
     names
         .remove(name)
-        .ok_or_else(|| StorkvError::ScopeNotFound(name.to_string()))
+        .ok_or_else(|| StorkvError::ScopeNotFound(name.to_owned()))
 }
 
 fn write_drop_scope_to_wal<FS: FileSystem>(
@@ -206,7 +213,7 @@ fn scope_creation_edit(scope_id: u32, name: &str, options: &crate::ScopeOptions)
             crate::StorageMode::InMemory => StorageModeMode::InMemory as u8,
             crate::StorageMode::InMemoryPersistent => StorageModeMode::InMemoryPersistent as u8,
         },
-        name: name.to_string(),
+        name: name.to_owned(),
     });
     edit
 }

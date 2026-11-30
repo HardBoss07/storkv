@@ -71,12 +71,9 @@ impl Db {
         let now_ms = crate::types::TimestampMs::now().get();
         let mutation = match val {
             Some(val) => {
-                let expires_at_ms = match ttl {
-                    Some(ttl) => {
-                        now_ms.saturating_add(u64::try_from(ttl.as_millis()).unwrap_or(u64::MAX))
-                    }
-                    None => 0,
-                };
+                let expires_at_ms = ttl.map_or(0, |ttl| {
+                    now_ms.saturating_add(u64::try_from(ttl.as_millis()).unwrap_or(u64::MAX))
+                });
                 self.scope_options(scope)?
                     .validate_expiry(expires_at_ms, now_ms)?;
                 crate::mvcc::TxMutation::Put {

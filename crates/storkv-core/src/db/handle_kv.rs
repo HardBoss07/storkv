@@ -133,6 +133,10 @@ impl Db {
     /// # Errors
     ///
     /// Returns an error when a storage read fails.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "public API accepts owned generic bounds for caller ergonomics"
+    )]
     pub fn scan_with<K: AsRef<[u8]>>(
         &self,
         scope: &ScopeHandle,
@@ -142,8 +146,8 @@ impl Db {
     ) -> crate::Result<Vec<(Bytes, Bytes)>> {
         self.inner.scan_with(
             scope.scope_id,
-            start_key.as_ref().map(|key| key.as_ref()),
-            end_key.as_ref().map(|key| key.as_ref()),
+            start_key.as_ref().map(AsRef::as_ref),
+            end_key.as_ref().map(AsRef::as_ref),
             self.inner.last_visible_seq.load(Ordering::Acquire),
             options,
         )

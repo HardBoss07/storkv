@@ -25,7 +25,7 @@ mod handle_streams;
 #[path = "ttl_worker.rs"]
 mod ttl_worker;
 
-pub use ttl_worker::TtlWorkerHandle;
+use ttl_worker::TtlWorkerHandle;
 
 /// Identifier and name of one scope.
 #[derive(Debug, Clone)]
@@ -38,7 +38,7 @@ pub struct ScopeHandle {
 
 impl ScopeHandle {
     /// Typed view of the scope identifier.
-    pub fn id(&self) -> crate::types::ScopeId {
+    pub const fn id(&self) -> crate::types::ScopeId {
         crate::types::ScopeId::new(self.scope_id)
     }
 }
@@ -75,6 +75,7 @@ impl Db {
             .read(true)
             .write(true)
             .create(true)
+            .truncate(false)
             .open(&lock_path)?;
 
         lock_file
@@ -134,7 +135,7 @@ impl Db {
     }
 
     /// Return the shared engine state.
-    pub fn inner(&self) -> &Arc<DbInner<AnyFs<PosixFs>>> {
+    pub const fn inner(&self) -> &Arc<DbInner<AnyFs<PosixFs>>> {
         &self.inner
     }
 

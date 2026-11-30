@@ -96,7 +96,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
         );
         self.log_range_tombstones(tombstones)?;
 
-        let touched = self.apply_write_set(transaction.write_set, batch_seq)?;
+        let touched = self.apply_write_set(transaction.write_set, batch_seq);
         self.replication_registry.broadcast(frame);
         Ok(touched)
     }

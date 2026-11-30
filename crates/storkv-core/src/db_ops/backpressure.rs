@@ -16,7 +16,7 @@ const STALL_POLL_INTERVAL: Duration = Duration::from_millis(10);
 const STALL_RELIEF_INTERVAL: Duration = Duration::from_secs(2);
 
 impl<FS: FileSystem + 'static> DbInner<FS> {
-    /// Add MemTable bytes to the un-flushed WAL estimate.
+    /// Add `MemTable` bytes to the un-flushed WAL estimate.
     pub(crate) fn record_unflushed_wal_bytes(&self, scope: &Scope<FS>, bytes: usize) {
         if scope.options.storage_mode != crate::StorageMode::InMemory {
             self.unflushed_wal_bytes
@@ -24,7 +24,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
         }
     }
 
-    /// Remove the bytes of a MemTable that a flush drained.
+    /// Remove the bytes of a `MemTable` that a flush drained.
     pub(crate) fn drain_unflushed_wal_bytes(&self, bytes: usize) {
         let bytes = bytes as u64;
         let mut current = self.unflushed_wal_bytes.load(Ordering::Acquire);
@@ -115,7 +115,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
         scope_ids
             .iter()
             .filter_map(|scope_id| scopes.get(scope_id))
-            .map(|scope| scope.sst_levels.read().get(&0).map(Vec::len).unwrap_or(0))
+            .map(|scope| scope.sst_levels.read().get(&0).map_or(0, Vec::len))
             .max()
             .unwrap_or(0)
     }

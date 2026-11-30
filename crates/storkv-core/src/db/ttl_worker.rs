@@ -11,19 +11,19 @@ use crate::db::DbInner;
 use crate::vfs::FileSystem;
 
 /// Background expiration runner that wakes periodically and expires due keys.
-pub struct TtlWorkerHandle {
+pub(super) struct TtlWorkerHandle {
     shutdown: Arc<AtomicBool>,
     worker: Mutex<Option<JoinHandle<()>>>,
 }
 
 impl TtlWorkerHandle {
     /// Start a worker loop running against the engine inner state.
-    pub fn start<FS: FileSystem + 'static>(inner: Arc<DbInner<FS>>) -> Self {
+    pub(crate) fn start<FS: FileSystem + 'static>(inner: Arc<DbInner<FS>>) -> Self {
         let shutdown = Arc::new(AtomicBool::new(false));
         let flag = shutdown.clone();
         let worker = std::thread::Builder::new()
             .name("storkv-ttl".into())
-            .spawn(move || run_ttl_worker(inner, flag))
+            .spawn(move || run_ttl_worker(&inner, &flag))
             .ok();
         Self {
             shutdown,
@@ -32,9 +32,10 @@ impl TtlWorkerHandle {
     }
 
     /// Signal the worker to stop and wait for it to finish.
-    pub fn stop(&self) {
+    pub(crate) fn stop(&self) {
         self.shutdown.store(true, Ordering::SeqCst);
-        if let Some(handle) = self.worker.lock().take() {
+        let handle = self.worker.lock().take();
+        if let Some(handle) = handle {
             let _ = handle.join();
         }
     }
@@ -46,7 +47,10 @@ impl Drop for TtlWorkerHandle {
     }
 }
 
-fn run_ttl_worker<FS: FileSystem + 'static>(inner: Arc<DbInner<FS>>, shutdown: Arc<AtomicBool>) {
+fn run_ttl_worker<FS: FileSystem + 'static>(
+    inner: &Arc<DbInner<FS>>,
+    shutdown: &Arc<AtomicBool>,
+) {
     while !shutdown.load(Ordering::SeqCst) {
         let _ = inner.expire_due_keys();
         std::thread::sleep(Duration::from_millis(25));

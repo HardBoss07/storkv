@@ -67,16 +67,14 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
         let mut replay = Vec::new();
         let mut replay_bytes = 0usize;
         for (index, &segment_number) in segments.iter().enumerate() {
-            let path = self.wal_dir.join(format!("{:016x}.wal", segment_number));
+            let path = self.wal_dir.join(format!("{segment_number:016x}.wal"));
             let is_last = index + 1 == segments.len();
             let frames = WalRecovery::recover_segment(self.fs.clone(), &path, is_last)?;
             for frame in frames {
                 oldest.get_or_insert(frame.batch_seq);
                 for (op_index, op) in frame.ops.into_iter().enumerate() {
                     let seq = frame.batch_seq + op_index as u64;
-                    let Some(event) = change_event(op, seq) else {
-                        continue;
-                    };
+                    let event = change_event(op, seq);
                     let in_scope = scope_id.is_none_or(|id| event.scope_id() == id);
                     if seq >= from_seq && in_scope {
                         replay_bytes = replay_bytes.saturating_add(event.payload_bytes());
@@ -95,24 +93,24 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
     }
 }
 
-fn change_event(op: WalOp, seq: u64) -> Option<ChangeEvent> {
+fn change_event(op: WalOp, seq: u64) -> ChangeEvent {
     match op {
         WalOp::Put {
             scope_id,
             key,
             val,
             expires_at_ms,
-        } => Some(ChangeEvent::Put {
+        } => ChangeEvent::Put {
             scope_id,
             key,
             value: val,
             seq,
             expires_at_ms,
-        }),
-        WalOp::Delete { scope_id, key } => Some(ChangeEvent::Delete { scope_id, key, seq }),
-        WalOp::DropScope { scope_id } => Some(ChangeEvent::DropScope { scope_id, seq }),
+        },
+        WalOp::Delete { scope_id, key } => ChangeEvent::Delete { scope_id, key, seq },
+        WalOp::DropScope { scope_id } => ChangeEvent::DropScope { scope_id, seq },
         WalOp::Merge { scope_id, .. } | WalOp::DeleteRange { scope_id, .. } => {
-            Some(ChangeEvent::InvalidateScope { scope_id, seq })
+            ChangeEvent::InvalidateScope { scope_id, seq }
         }
     }
 }

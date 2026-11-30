@@ -35,6 +35,7 @@ impl Db {
         }
         let handle = Arc::new(AutoBackupHandle::start(self.inner.clone(), config)?);
         *slot = Some(handle.clone());
+        drop(slot);
         Ok(handle)
     }
 

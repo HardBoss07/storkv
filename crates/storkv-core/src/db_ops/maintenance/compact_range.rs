@@ -5,7 +5,7 @@ use crate::types::{SequenceNumber, TimestampMs};
 use crate::vfs::FileSystem;
 
 impl<FS: FileSystem + 'static> DbInner<FS> {
-    /// Compact only the SSTables of `scope_name` that overlap `[start, end)`.
+    /// Compact only the `SSTables` of `scope_name` that overlap `[start, end)`.
     ///
     /// # Errors
     ///
@@ -29,7 +29,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
             .scope_names
             .read()
             .get(scope_name)
-            .ok_or_else(|| crate::StorkvError::ScopeNotFound(scope_name.to_string()))?;
+            .ok_or_else(|| crate::StorkvError::ScopeNotFound(scope_name.to_owned()))?;
         let scope = self
             .scopes
             .read()

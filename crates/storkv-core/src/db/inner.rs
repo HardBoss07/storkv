@@ -19,6 +19,10 @@ use std::sync::atomic::{AtomicBool, AtomicU64};
 pub const MAX_SCOPES: usize = 1024;
 
 /// Coordination state for foreground write backpressure.
+#[expect(
+    clippy::redundant_pub_crate,
+    reason = "the type is crate-visible but intentionally not part of the public API"
+)]
 pub(crate) struct WriteStall {
     pub(crate) shutdown: AtomicBool,
     pub(crate) state: Mutex<()>,
@@ -26,7 +30,7 @@ pub(crate) struct WriteStall {
 }
 
 impl WriteStall {
-    pub(crate) fn new() -> Self {
+    pub(crate) const fn new() -> Self {
         Self {
             shutdown: AtomicBool::new(false),
             state: Mutex::new(()),
@@ -67,7 +71,7 @@ pub struct DbInner<FS: FileSystem> {
     pub replication_registry: crate::ReplicationRegistry,
     /// Runtime counters.
     pub telemetry: Arc<Telemetry>,
-    /// Shared SSTable block cache.
+    /// Shared `SSTable` block cache.
     pub block_cache: Arc<BlockCache>,
     /// Read sequence numbers of open transactions.
     pub active_tx_readers: RwLock<Vec<u64>>,
@@ -77,7 +81,7 @@ pub struct DbInner<FS: FileSystem> {
     pub compaction_scheduler: Mutex<Option<CompactionScheduler<FS>>>,
     /// Rotation cursor that gives every scope a fair compaction turn.
     pub compaction_cursor: std::sync::atomic::AtomicUsize,
-    /// Approximate WAL bytes that no MemTable flush has drained yet.
+    /// Approximate WAL bytes that no `MemTable` flush has drained yet.
     pub(crate) unflushed_wal_bytes: AtomicU64,
     /// Release the blocking-lock ordering for compaction relief flushes.
     pub(crate) flush_relief: Mutex<()>,

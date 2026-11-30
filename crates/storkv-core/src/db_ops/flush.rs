@@ -1,4 +1,4 @@
-//! MemTable flush operations.
+//! `MemTable` flush operations.
 use crate::db::DbInner;
 use crate::format::{InternalKey, ValueType};
 use crate::manifest::{EditRecord, SstFileMeta, VersionEdit};
@@ -10,11 +10,11 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 impl<FS: FileSystem + 'static> DbInner<FS> {
-    /// Rotate the active memtable, write it to an L0 SSTable, and record it.
+    /// Rotate the active memtable, write it to an L0 `SSTable`, and record it.
     ///
     /// # Errors
     ///
-    /// Returns an error when the SSTable cannot be written or logged.
+    /// Returns an error when the `SSTable` cannot be written or logged.
     pub fn flush_scope_memtable(&self, scope: &Arc<Scope<FS>>) -> crate::Result<()> {
         if scope.options.storage_mode == crate::StorageMode::InMemory {
             return Ok(());
@@ -32,7 +32,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
         let memtable = scope.rotate_memtable();
 
         let file_num = self.next_file_num.fetch_add(1, Ordering::SeqCst);
-        let sst_meta = self.write_memtable_sstable(scope, &memtable, file_num)?;
+        let sst_meta = Self::write_memtable_sstable(scope, &memtable, file_num)?;
         log_sst_file(self, sst_meta.clone())?;
 
         scope
@@ -50,12 +50,11 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
     }
 
     fn write_memtable_sstable(
-        &self,
         scope: &Arc<Scope<FS>>,
         memtable: &MemTable,
         file_num: u64,
     ) -> crate::Result<SstFileMeta> {
-        let sst_path = scope.scope_dir.join(format!("{:016x}.sst", file_num));
+        let sst_path = scope.scope_dir.join(format!("{file_num:016x}.sst"));
         let mut file = scope.fs.create_file(&sst_path)?;
 
         let mut writer = SstWriter::new(
