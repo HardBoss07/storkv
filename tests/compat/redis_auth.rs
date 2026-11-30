@@ -229,6 +229,55 @@ async fn client_id_and_name_track_each_connection() {
 }
 
 #[tokio::test]
+async fn failed_reauthentication_revokes_the_session() {
+    let server = spawn_with_password("compat_redis_reauth", Some(PASSWORD)).await;
+    let mut client = RedisClient::connect(&server.redis_addr).await;
+
+    assert_eq!(
+        client.command(&[b"AUTH", PASSWORD.as_bytes()]).await,
+        Resp::Status("OK".into())
+    );
+    assert_eq!(
+        client.command(&[b"SET", b"key", b"value"]).await,
+        Resp::Status("OK".into())
+    );
+
+    match client.command(&[b"AUTH", b"wrong"]).await {
+        Resp::Error(message) => assert!(message.starts_with("WRONGPASS"), "{message}"),
+        other => panic!("bad re-AUTH must fail, got {other:?}"),
+    }
+    assert_eq!(
+        client.command(&[b"GET", b"key"]).await,
+        Resp::Error("NOAUTH Authentication required.".into()),
+        "a failed re-AUTH must drop the previous session privileges"
+    );
+}
+
+#[tokio::test]
+async fn client_setname_with_empty_string_clears_the_name() {
+    let server = spawn("compat_redis_setname_clear").await;
+    let mut client = RedisClient::connect(&server.redis_addr).await;
+
+    assert_eq!(
+        client.command(&[b"CLIENT", b"SETNAME", b"worker"]).await,
+        Resp::Status("OK".into())
+    );
+    assert_eq!(
+        client.command(&[b"CLIENT", b"GETNAME"]).await,
+        Resp::Bulk(Some(b"worker".to_vec()))
+    );
+    assert_eq!(
+        client.command(&[b"CLIENT", b"SETNAME", b""]).await,
+        Resp::Status("OK".into())
+    );
+    assert_eq!(
+        client.command(&[b"CLIENT", b"GETNAME"]).await,
+        Resp::Bulk(None),
+        "an empty SETNAME must clear the connection name"
+    );
+}
+
+#[tokio::test]
 async fn command_and_command_count_describe_supported_commands() {
     let server = spawn("compat_redis_command").await;
     let mut client = RedisClient::connect(&server.redis_addr).await;

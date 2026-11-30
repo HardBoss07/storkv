@@ -52,6 +52,8 @@ impl LeaseRegistry {
 
     /// Create a lease and return its identifier.
     pub(crate) fn grant(&self, ttl_ms: u64) -> u64 {
+        // Bound the registry: drop leases whose deadline already passed.
+        self.evict_expired(now_ms());
         let mut inner = self.lock();
         if inner.next_id == 0 {
             inner.next_id = 1;
