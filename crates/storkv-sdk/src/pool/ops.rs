@@ -90,6 +90,20 @@ impl PoolConnection {
         self.conn()?.get(&resolved, key.as_ref()).await
     }
 
+    /// Read one key and its absolute expiry in one round trip.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the scope is unknown or the read fails.
+    pub(crate) async fn get_with_meta<K: AsRef<[u8]>>(
+        &self,
+        scope: &Scope,
+        key: K,
+    ) -> Result<crate::backend::FetchedValue> {
+        let resolved = scope.resolve_via(self.conn()?).await?;
+        self.conn()?.get_with_meta(&resolved, key.as_ref()).await
+    }
+
     /// Fetch the visible-version metadata (absolute expiry and sequence) of a
     /// key. `None` means the key does not exist.
     ///

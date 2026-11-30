@@ -12,8 +12,8 @@ use super::super::{
     MergeRequest, PutRequest, ScanRequest, ScopeRef,
 };
 
-pub(super) fn get(message: &GetRequest) -> Request {
-    Request::Get {
+pub(super) fn get_with_meta(message: &GetRequest) -> Request {
+    Request::GetWithMeta {
         scope_id: message.scope_id,
         key: bytes::Bytes::from(message.key.clone()),
     }

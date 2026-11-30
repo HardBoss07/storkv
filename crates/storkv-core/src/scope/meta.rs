@@ -82,6 +82,7 @@ fn meta_from_memtable(
     read_seq: SequenceNumber,
     now_ms: TimestampMs,
 ) -> Option<Option<KeyMeta>> {
+    let mut operand_meta = None;
     for (encoded_key, _) in memtable.range_from(search_start.clone()) {
         let Some(internal_key) = InternalKey::decode(encoded_key) else {
             continue;
@@ -92,11 +93,16 @@ fn meta_from_memtable(
         if internal_key.seq > read_seq.get() || is_expired(&internal_key, now_ms) {
             continue;
         }
-        if internal_key.value_type != ValueType::MergeOperand {
-            return Some(visible_meta(&internal_key));
+        if internal_key.value_type == ValueType::MergeOperand {
+            operand_meta.get_or_insert(KeyMeta {
+                expires_at_ms: internal_key.expires_at_ms,
+                seq: internal_key.seq,
+            });
+            continue;
         }
+        return Some(visible_meta(&internal_key));
     }
-    None
+    operand_meta.map(Some)
 }
 
 fn meta_from_sst<FS: FileSystem>(
@@ -136,6 +142,7 @@ fn meta_from_sst<FS: FileSystem>(
     ) else {
         return None;
     };
+    let mut operand_meta = None;
     for (encoded_key, _) in entries {
         let Some(internal_key) = InternalKey::decode(encoded_key) else {
             continue;
@@ -146,11 +153,16 @@ fn meta_from_sst<FS: FileSystem>(
         {
             continue;
         }
-        if internal_key.value_type != ValueType::MergeOperand {
-            return Some(visible_meta(&internal_key));
+        if internal_key.value_type == ValueType::MergeOperand {
+            operand_meta.get_or_insert(KeyMeta {
+                expires_at_ms: internal_key.expires_at_ms,
+                seq: internal_key.seq,
+            });
+            continue;
         }
+        return Some(visible_meta(&internal_key));
     }
-    None
+    operand_meta.map(Some)
 }
 
 fn visible_meta(internal_key: &InternalKey) -> Option<KeyMeta> {

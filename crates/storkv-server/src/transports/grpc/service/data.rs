@@ -36,17 +36,17 @@ impl Storkv for GrpcService {
         &self,
         request: GrpcRequest<super::super::GetRequest>,
     ) -> Result<GrpcResponse<super::super::GetReply>, Status> {
-        let payload = build::get(request.get_ref());
+        let payload = build::get_with_meta(request.get_ref());
         match self.dispatch(request, payload)? {
-            Response::Value(value) => Ok(GrpcResponse::new(match value {
-                Some(value) => super::super::GetReply {
-                    found: true,
-                    value: value.to_vec(),
-                },
-                None => super::super::GetReply {
-                    found: false,
-                    value: Vec::new(),
-                },
+            Response::ValueWithMeta {
+                value,
+                expires_at_ms,
+                seq,
+            } => Ok(GrpcResponse::new(super::super::GetReply {
+                found: value.is_some(),
+                value: value.map(|value| value.to_vec()).unwrap_or_default(),
+                expires_at_ms,
+                seq,
             })),
             _ => Err(not_found()),
         }

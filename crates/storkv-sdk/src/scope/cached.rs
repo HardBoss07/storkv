@@ -117,16 +117,18 @@ impl Scope {
         ttl: Option<Duration>,
     ) -> Result<storkv_core::PutIfResult> {
         self.activate_cache().await?;
+        let cached = self
+            .cache
+            .enabled()
+            .then(|| Bytes::copy_from_slice(value.as_ref()));
         let connection = self.pool.acquire().await?;
         let result = connection
             .put_if(self, key.as_ref(), condition, value, ttl)
             .await?;
         if self.cache.enabled() {
-            match result {
-                storkv_core::PutIfResult::Applied { .. } => {
-                    self.cache.store(key.as_ref(), Some(Bytes::copy_from_slice(value.as_ref())));
-                }
-                storkv_core::PutIfResult::Conflict { .. } => self.cache.invalidate(key.as_ref()),
+            match &result {
+                storkv_core::PutIfResult::Applied { .. } => self.cache.store(key.as_ref(), cached),
+                _ => self.cache.invalidate(key.as_ref()),
             }
         }
         Ok(result)
