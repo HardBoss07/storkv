@@ -9,7 +9,7 @@
 pub fn is_unix_socket_addr(address: &str) -> bool {
     address.starts_with("unix:")
         || address.contains('/')
-        || address.ends_with(".sock")
+        || address.as_bytes().ends_with(b".sock")
         || address.contains('\\')
 }
 

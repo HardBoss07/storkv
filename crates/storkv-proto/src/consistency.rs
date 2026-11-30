@@ -27,11 +27,11 @@ pub enum Consistency {
 impl Consistency {
     /// Encode the level as a mode tag and a lag bound.
     #[must_use]
-    pub fn to_wire(self) -> (u8, u64) {
+    pub const fn to_wire(self) -> (u8, u64) {
         match self {
-            Consistency::Strong => (0, 0),
-            Consistency::BoundedStaleness { max_lag_ms } => (1, max_lag_ms),
-            Consistency::Eventual => (2, 0),
+            Self::Strong => (0, 0),
+            Self::BoundedStaleness { max_lag_ms } => (1, max_lag_ms),
+            Self::Eventual => (2, 0),
         }
     }
 
@@ -43,9 +43,9 @@ impl Consistency {
     /// unknown.
     pub fn from_wire(mode: u8, max_lag_ms: u64) -> Result<Self, crate::StorkvWireError> {
         match mode {
-            0 => Ok(Consistency::Strong),
-            1 => Ok(Consistency::BoundedStaleness { max_lag_ms }),
-            2 => Ok(Consistency::Eventual),
+            0 => Ok(Self::Strong),
+            1 => Ok(Self::BoundedStaleness { max_lag_ms }),
+            2 => Ok(Self::Eventual),
             other => Err(crate::StorkvWireError::Protocol(format!(
                 "Unknown consistency mode: {other}"
             ))),

@@ -87,5 +87,5 @@ pub(crate) fn get_opt_bytes(source: &mut BytesMut) -> Result<Option<Bytes>, Stor
 pub(crate) fn get_str(source: &mut BytesMut) -> Result<String, StorkvWireError> {
     let text_bytes = get_bytes(source)?;
     String::from_utf8(text_bytes.to_vec())
-        .map_err(|error| StorkvWireError::Protocol(format!("Invalid UTF-8: {}", error)))
+        .map_err(|error| StorkvWireError::Protocol(format!("Invalid UTF-8: {error}")))
 }

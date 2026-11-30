@@ -7,37 +7,37 @@ impl Request {
     ///
     /// The server honours these requests only on an admin connection when it
     /// runs in strict-admin mode.
-    pub fn is_admin_only(&self) -> bool {
+    pub const fn is_admin_only(&self) -> bool {
         matches!(
             self,
-            Request::Checkpoint { .. }
-                | Request::Compact
-                | Request::CompactRange { .. }
-                | Request::CreateSnapshot { .. }
-                | Request::UnpinSnapshot { .. }
-                | Request::DropScope { .. }
-                | Request::TriggerBackup { .. }
-                | Request::VerifyBackup { .. }
-                | Request::ListBackups
-                | Request::ReplicationStart { .. }
+            Self::Checkpoint { .. }
+                | Self::Compact
+                | Self::CompactRange { .. }
+                | Self::CreateSnapshot { .. }
+                | Self::UnpinSnapshot { .. }
+                | Self::DropScope { .. }
+                | Self::TriggerBackup { .. }
+                | Self::VerifyBackup { .. }
+                | Self::ListBackups
+                | Self::ReplicationStart { .. }
         )
     }
 
     /// Return true when the request mutates stored data or scope layout.
     ///
     /// Replicas reject these requests with [`crate::StorkvWireError::NotPrimary`].
-    pub fn is_write(&self) -> bool {
+    pub const fn is_write(&self) -> bool {
         matches!(
             self,
-            Request::Put { .. }
-                | Request::PutWithTtl { .. }
-                | Request::PutIf { .. }
-                | Request::Delete { .. }
-                | Request::DeleteRange { .. }
-                | Request::Merge { .. }
-                | Request::TxCommit { .. }
-                | Request::DropScope { .. }
-                | Request::CreateScope { .. }
+            Self::Put { .. }
+                | Self::PutWithTtl { .. }
+                | Self::PutIf { .. }
+                | Self::Delete { .. }
+                | Self::DeleteRange { .. }
+                | Self::Merge { .. }
+                | Self::TxCommit { .. }
+                | Self::DropScope { .. }
+                | Self::CreateScope { .. }
         )
     }
 }

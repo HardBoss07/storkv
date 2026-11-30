@@ -147,8 +147,7 @@ pub(crate) fn decode_error(source: &mut BytesMut) -> Result<StorkvWireError, Sto
             bytes: get_u32_le(source)? as usize,
         }),
         unknown_code => Err(StorkvWireError::Protocol(format!(
-            "Unknown error code: {}",
-            unknown_code
+            "Unknown error code: {unknown_code}"
         ))),
     }
 }
