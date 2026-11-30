@@ -79,6 +79,10 @@ pub(crate) fn decode_request(source: &mut BytesMut) -> Result<Request, StorkvWir
             start: get_opt_bytes(source)?,
             end: get_opt_bytes(source)?,
         }),
+        31 => Ok(Request::GetWithMeta {
+            scope_id: get_u32_le(source)?,
+            key: get_bytes(source)?,
+        }),
         other => Err(StorkvWireError::Protocol(format!(
             "Unknown request opcode: {}",
             other

@@ -19,6 +19,11 @@ pub(crate) fn encode_request(destination: &mut BytesMut, request: &Request) {
             destination.put_u32_le(*scope_id);
             put_bytes(destination, key);
         }
+        Request::GetWithMeta { scope_id, key } => {
+            destination.put_u8(31);
+            destination.put_u32_le(*scope_id);
+            put_bytes(destination, key);
+        }
         Request::Put { scope_id, key, val } => {
             destination.put_u8(2);
             destination.put_u32_le(*scope_id);

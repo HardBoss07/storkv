@@ -21,9 +21,16 @@ pub fn manifest_path_string(relative_path: &Path) -> String {
 /// Returns `StorkvError::BackupCorruption` when the path can escape the
 /// backup generation directory.
 pub fn manifest_relative_path(value: &str) -> Result<PathBuf> {
-    if value.is_empty() || value.starts_with('/') || value.starts_with('\\') || value.contains(':')
+    if value.is_empty()
+        || value.starts_with('/')
+        || value.starts_with('\\')
+        || value.contains(':')
+        || value.chars().any(char::is_control)
     {
-        return Err(invalid_path(value, "path is absolute or empty"));
+        return Err(invalid_path(
+            value,
+            "path is absolute, empty, or has control characters",
+        ));
     }
     let mut path = PathBuf::new();
     for segment in value.split(['/', '\\']) {
@@ -32,6 +39,9 @@ pub fn manifest_relative_path(value: &str) -> Result<PathBuf> {
         }
         if segment == ".." {
             return Err(invalid_path(value, "path contains a parent segment"));
+        }
+        if is_reserved_device_name(segment) {
+            return Err(invalid_path(value, "path contains a reserved device name"));
         }
         path.push(segment);
     }
@@ -70,15 +80,32 @@ pub fn staging_directory(root: &Path, generation_id: &str) -> Result<PathBuf> {
 pub(super) fn validate_generation_id(generation_id: &str) -> Result<()> {
     let unsafe_characters = generation_id
         .chars()
-        .any(|character| matches!(character, '/' | '\\' | ':'));
+        .any(|character| matches!(character, '/' | '\\' | ':') || character.is_control());
     if generation_id.is_empty()
         || generation_id == "."
         || generation_id == ".."
         || unsafe_characters
+        || is_reserved_device_name(generation_id)
     {
         return Err(invalid_path(generation_id, "invalid generation identifier"));
     }
     Ok(())
+}
+
+/// Return true for a Windows reserved device name such as `CON` or `COM1`.
+fn is_reserved_device_name(segment: &str) -> bool {
+    let stem = segment.split('.').next().unwrap_or("");
+    let stem = stem.trim_end_matches([' ', '.']);
+    let upper = stem.to_ascii_uppercase();
+    if matches!(upper.as_str(), "CON" | "PRN" | "AUX" | "NUL") {
+        return true;
+    }
+    if upper.len() == 4 {
+        let bytes = upper.as_bytes();
+        let reserved_prefix = &bytes[..3] == b"COM" || &bytes[..3] == b"LPT";
+        return reserved_prefix && (b'1'..=b'9').contains(&bytes[3]);
+    }
+    false
 }
 
 fn invalid_path(path: &str, detail: &str) -> StorkvError {

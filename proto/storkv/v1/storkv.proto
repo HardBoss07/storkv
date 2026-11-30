@@ -25,6 +25,8 @@ message GetRequest {
 message GetReply {
   bool found = 1;
   bytes value = 2;
+  uint64 expires_at_ms = 3;
+  uint64 seq = 4;
 }
 
 message PutRequest {

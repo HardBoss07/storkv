@@ -62,10 +62,19 @@ pub(crate) async fn put_key(
             "invalid base64 value",
         );
     };
-    let ttl = query
-        .get("ttl_ms")
-        .and_then(|raw| raw.parse::<u64>().ok())
-        .filter(|ttl| *ttl > 0);
+    let ttl = match query.get("ttl_ms") {
+        None => None,
+        Some(raw) => match raw.parse::<u64>() {
+            Ok(ttl) if ttl > 0 => Some(ttl),
+            _ => {
+                return json_error(
+                    StatusCode::BAD_REQUEST,
+                    "invalid_query",
+                    "ttl_ms must be a positive integer",
+                );
+            }
+        },
+    };
     let request = match ttl {
         Some(ttl) => Request::PutWithTtl {
             scope_id,
@@ -112,7 +121,12 @@ pub(crate) async fn merge(
     let Some(key) = key_from(&key, &query) else {
         return json_error(StatusCode::BAD_REQUEST, "invalid_key", "invalid base64 key");
     };
-    let parsed = serde_json::from_slice::<Value>(&body).unwrap_or(Value::Null);
+    let parsed = match serde_json::from_slice::<Value>(&body) {
+        Ok(parsed) => parsed,
+        Err(_) => {
+            return json_error(StatusCode::BAD_REQUEST, "invalid_body", "invalid JSON body");
+        }
+    };
     let op = match parsed.get("op").and_then(Value::as_str) {
         Some("custom") => match parsed.get("operand_b64").and_then(Value::as_str) {
             Some(encoded) => match decode_base64(encoded) {
@@ -195,7 +209,25 @@ pub(crate) async fn merge(
                 );
             }
         },
-        _ => WireMergeOp::CounterAdd(parsed.get("delta").and_then(Value::as_i64).unwrap_or(1)),
+        Some("counter_add" | "counter" | "add") => {
+            match parsed.get("delta").and_then(Value::as_i64) {
+                Some(delta) => WireMergeOp::CounterAdd(delta),
+                None => {
+                    return json_error(
+                        StatusCode::BAD_REQUEST,
+                        "invalid_body",
+                        "missing or invalid delta",
+                    );
+                }
+            }
+        }
+        _ => {
+            return json_error(
+                StatusCode::BAD_REQUEST,
+                "invalid_body",
+                "missing or unrecognized op",
+            );
+        }
     };
     response_payload(state.dispatch(Request::Merge { scope_id, key, op }, &headers))
 }

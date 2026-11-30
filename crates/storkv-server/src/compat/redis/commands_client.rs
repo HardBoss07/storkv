@@ -25,7 +25,10 @@ impl RedisSession {
                 self.authenticated = true;
                 Resp::simple("OK")
             }
-            Err(response) => response,
+            Err(response) => {
+                self.authenticated = false;
+                response
+            }
         }
     }
 
@@ -39,7 +42,10 @@ impl RedisSession {
             return Err(Resp::error(NO_PASSWORD));
         };
         let username_ok = username.is_none_or(|name| name.as_ref() == b"default");
-        if username_ok && password_matches(configured, password) {
+        // Evaluate both checks before the branch so the reply time does not
+        // reveal which part failed.
+        let password_ok = password_matches(configured, password);
+        if username_ok & password_ok {
             Ok(())
         } else {
             Err(Resp::error(WRONG_PASS))
@@ -61,7 +67,11 @@ impl RedisSession {
                 if let Err(response) = validate_client_name(name) {
                     return response;
                 }
-                self.client_name = Some(String::from_utf8_lossy(name).into_owned());
+                self.client_name = if name.is_empty() {
+                    None
+                } else {
+                    Some(String::from_utf8_lossy(name).into_owned())
+                };
                 Resp::simple("OK")
             }
             "ID" | "GETNAME" | "SETNAME" => wrong_arity("client"),

@@ -16,6 +16,7 @@ struct Lease {
 struct RegistryInner {
     next_id: u64,
     leases: HashMap<u64, Lease>,
+    key_index: HashMap<Bytes, u64>,
 }
 
 /// In-memory lease table shared by every HTTP connection of one server.
@@ -29,8 +30,18 @@ impl Default for LeaseRegistry {
             inner: Mutex::new(RegistryInner {
                 next_id: 1,
                 leases: HashMap::new(),
+                key_index: HashMap::new(),
             }),
         }
+    }
+}
+
+fn detach_key(inner: &mut RegistryInner, key: &[u8]) {
+    let Some(previous) = inner.key_index.remove(key) else {
+        return;
+    };
+    if let Some(lease) = inner.leases.get_mut(&previous) {
+        lease.keys.retain(|owned| owned.as_ref() != key);
     }
 }
 
@@ -41,9 +52,14 @@ impl LeaseRegistry {
 
     /// Create a lease and return its identifier.
     pub(crate) fn grant(&self, ttl_ms: u64) -> u64 {
+        // Bound the registry: drop leases whose deadline already passed.
+        self.evict_expired(now_ms());
         let mut inner = self.lock();
+        if inner.next_id == 0 {
+            inner.next_id = 1;
+        }
         let id = inner.next_id;
-        inner.next_id = inner.next_id.saturating_add(1);
+        inner.next_id = inner.next_id.checked_add(1).unwrap_or(1);
         inner.leases.insert(
             id,
             Lease {
@@ -61,41 +77,69 @@ impl LeaseRegistry {
         match inner.leases.get(&id) {
             Some(lease) if lease.deadline_ms > now_ms => Some(lease.deadline_ms),
             Some(_) => {
-                inner.leases.remove(&id);
+                remove_lease(&mut inner, id);
                 None
             }
             None => None,
         }
     }
 
-    /// Return the lease that owns a key, or `0` when no lease owns it.
+    /// Return the lease that owns a key, or `0` when no live lease owns it.
     pub(crate) fn lease_for(&self, key: &[u8]) -> u64 {
-        let inner = self.lock();
-        inner
+        let mut inner = self.lock();
+        let Some(id) = inner.key_index.get(key).copied() else {
+            return 0;
+        };
+        match inner.leases.get(&id) {
+            Some(lease) if lease.deadline_ms > now_ms() => id,
+            Some(_) => {
+                remove_lease(&mut inner, id);
+                0
+            }
+            None => {
+                inner.key_index.remove(key);
+                0
+            }
+        }
+    }
+
+    /// Return true when a lease exists and has not reached its deadline.
+    pub(crate) fn is_live(&self, id: u64) -> bool {
+        if id == 0 {
+            return true;
+        }
+        self.lock()
             .leases
-            .iter()
-            .find(|(_, lease)| lease.keys.iter().any(|owned| owned.as_ref() == key))
-            .map(|(id, _)| *id)
-            .unwrap_or(0)
+            .get(&id)
+            .is_some_and(|lease| lease.deadline_ms > now_ms())
     }
 
     /// Attach a key to a lease. A `0` identifier detaches the key.
-    pub(crate) fn set_key_lease(&self, key: &[u8], id: u64) {
+    ///
+    /// Returns false when a non-zero identifier is missing or expired.
+    pub(crate) fn set_key_lease(&self, key: &[u8], id: u64) -> bool {
         let mut inner = self.lock();
-        for lease in inner.leases.values_mut() {
-            lease.keys.retain(|owned| owned.as_ref() != key);
+        detach_key(&mut inner, key);
+        if id == 0 {
+            return true;
         }
-        if let Some(lease) = inner.leases.get_mut(&id) {
-            lease.keys.push(Bytes::copy_from_slice(key));
+        match inner.leases.get_mut(&id) {
+            Some(lease) if lease.deadline_ms > now_ms() => {
+                lease.keys.push(Bytes::copy_from_slice(key));
+                inner.key_index.insert(Bytes::copy_from_slice(key), id);
+                true
+            }
+            Some(_) => {
+                remove_lease(&mut inner, id);
+                false
+            }
+            None => false,
         }
     }
 
     /// Remove a key from every lease.
     pub(crate) fn detach(&self, key: &[u8]) {
-        let mut inner = self.lock();
-        for lease in inner.leases.values_mut() {
-            lease.keys.retain(|owned| owned.as_ref() != key);
-        }
+        detach_key(&mut self.lock(), key);
     }
 
     /// Return the granted lifetime and keys of a live lease.
@@ -106,7 +150,7 @@ impl LeaseRegistry {
                 Some((lease.granted_ttl_ms, lease.keys.clone()))
             }
             Some(_) => {
-                inner.leases.remove(&id);
+                remove_lease(&mut inner, id);
                 None
             }
             None => None,
@@ -114,15 +158,31 @@ impl LeaseRegistry {
     }
 
     /// Move a live lease deadline forward after a keepalive.
-    pub(crate) fn refresh(&self, id: u64, deadline_ms: u64) {
-        if let Some(lease) = self.lock().leases.get_mut(&id) {
-            lease.deadline_ms = deadline_ms;
+    ///
+    /// Returns false when the lease is missing or already expired.
+    pub(crate) fn refresh(&self, id: u64, deadline_ms: u64) -> bool {
+        let mut inner = self.lock();
+        match inner.leases.get_mut(&id) {
+            Some(lease) if lease.deadline_ms > now_ms() => {
+                lease.deadline_ms = deadline_ms;
+                true
+            }
+            Some(_) => {
+                remove_lease(&mut inner, id);
+                false
+            }
+            None => false,
         }
     }
 
     /// Remove a lease and return its attached keys.
     pub(crate) fn take(&self, id: u64) -> Option<Vec<Bytes>> {
-        self.lock().leases.remove(&id).map(|lease| lease.keys)
+        let mut inner = self.lock();
+        let lease = inner.leases.remove(&id)?;
+        for key in &lease.keys {
+            inner.key_index.remove(key);
+        }
+        Some(lease.keys)
     }
 
     /// Return deadline, granted lifetime, and keys of a live lease.
@@ -133,10 +193,39 @@ impl LeaseRegistry {
                 Some((lease.deadline_ms, lease.granted_ttl_ms, lease.keys.clone()))
             }
             Some(_) => {
-                inner.leases.remove(&id);
+                remove_lease(&mut inner, id);
                 None
             }
             None => None,
+        }
+    }
+
+    /// Remove every lease whose deadline passed. Returns the removed keys.
+    pub(crate) fn evict_expired(&self, now_ms: u64) -> Vec<Bytes> {
+        let mut inner = self.lock();
+        let expired: Vec<u64> = inner
+            .leases
+            .iter()
+            .filter(|(_, lease)| lease.deadline_ms <= now_ms)
+            .map(|(id, _)| *id)
+            .collect();
+        let mut detached = Vec::new();
+        for id in expired {
+            if let Some(lease) = inner.leases.remove(&id) {
+                for key in &lease.keys {
+                    inner.key_index.remove(key);
+                }
+                detached.extend(lease.keys);
+            }
+        }
+        detached
+    }
+}
+
+fn remove_lease(inner: &mut RegistryInner, id: u64) {
+    if let Some(lease) = inner.leases.remove(&id) {
+        for key in &lease.keys {
+            inner.key_index.remove(key);
         }
     }
 }

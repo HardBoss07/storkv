@@ -27,6 +27,21 @@ pub(super) async fn get(
         .map_err(SdkError::from)
 }
 
+pub(super) async fn get_with_meta(
+    client: &AsyncClient,
+    scope: &ResolvedScope,
+    key: &[u8],
+) -> Result<super::FetchedValue> {
+    let fetched = client
+        .get_with_meta(&scope.client_handle(), key)
+        .await
+        .map_err(SdkError::from)?;
+    Ok(super::FetchedValue {
+        value: fetched.as_ref().map(|meta| meta.value.clone()),
+        expires_at_ms: fetched.as_ref().map_or(0, |meta| meta.expires_at_ms),
+    })
+}
+
 pub(super) async fn key_meta(
     client: &AsyncClient,
     scope: &ResolvedScope,
@@ -126,25 +141,32 @@ pub(super) async fn merge(
         .map_err(SdkError::from)
 }
 
-pub(super) async fn scan_prefix(
+pub(super) async fn scan_prefix_with_options(
     client: &AsyncClient,
     scope: &ResolvedScope,
     prefix: &[u8],
+    options: storkv_client::ScanOptions,
 ) -> Result<Vec<(Bytes, Bytes)>> {
     client
-        .scan_prefix(&scope.client_handle(), prefix)
+        .scan_prefix_with_options(&scope.client_handle(), prefix, options)
         .await
         .map_err(SdkError::from)
 }
 
-pub(super) async fn scan_range(
+pub(super) async fn scan_range_with_options(
     client: &AsyncClient,
     scope: &ResolvedScope,
     start: Option<Bytes>,
     end: Option<Bytes>,
+    options: storkv_client::ScanOptions,
 ) -> Result<Vec<(Bytes, Bytes)>> {
     client
-        .scan(&scope.client_handle(), start, end)
+        .scan_with_options(
+            &scope.client_handle(),
+            start.as_deref(),
+            end.as_deref(),
+            options,
+        )
         .await
         .map_err(SdkError::from)
 }

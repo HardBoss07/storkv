@@ -125,6 +125,27 @@ async fn etcd_lease_expires_attached_keys() {
 }
 
 #[tokio::test]
+async fn expired_lease_cannot_be_revived_or_attached() {
+    let server = spawn("compat_etcd_expired_lease").await;
+    let id = grant(&server, 1).await;
+    tokio::time::sleep(std::time::Duration::from_millis(1100)).await;
+
+    let (status, _) = post(&server, "/v3/lease/keepalive", json!({"ID": id})).await;
+    assert_eq!(status, 404, "an expired lease must not be refreshed");
+
+    let (status, reply) = post(
+        &server,
+        "/v3/kv/put",
+        json!({"key": encode(b"late"), "value": encode(b"x"), "lease": id}),
+    )
+    .await;
+    assert_eq!(status, 400, "reply: {reply}");
+
+    let (_, reply) = post(&server, "/v3/kv/range", json!({"key": encode(b"late")})).await;
+    assert_eq!(reply["count"], "0");
+}
+
+#[tokio::test]
 async fn etcd_txn_compares_and_branches() {
     let server = spawn("compat_etcd_txn").await;
     let (status, _) = post(

@@ -25,20 +25,19 @@ impl Scope {
             }
         }
         let connection = self.pool.acquire().await?;
-        let value = connection.get(self, key).await?;
+        let fetched = connection.get_with_meta(self, key).await?;
         if self.cache.enabled() {
-            if value.is_some() {
-                if let Some(meta) = connection.key_meta(self, key).await? {
-                    self.cache
-                        .store_with_expires_at_ms(key, value.clone(), meta.expires_at_ms);
-                    return Ok(value);
-                }
+            if fetched.value.is_some() {
+                self.cache.store_with_expires_at_ms(
+                    key,
+                    fetched.value.clone(),
+                    fetched.expires_at_ms,
+                );
+            } else {
                 self.cache.store(key, None);
-                return Ok(None);
             }
-            self.cache.store(key, None);
         }
-        Ok(value)
+        Ok(fetched.value)
     }
 
     async fn activate_cache(&self) -> Result<()> {
@@ -118,11 +117,20 @@ impl Scope {
         ttl: Option<Duration>,
     ) -> Result<storkv_core::PutIfResult> {
         self.activate_cache().await?;
+        let cached = self
+            .cache
+            .enabled()
+            .then(|| Bytes::copy_from_slice(value.as_ref()));
         let connection = self.pool.acquire().await?;
         let result = connection
             .put_if(self, key.as_ref(), condition, value, ttl)
             .await?;
-        self.cache.invalidate(key.as_ref());
+        if self.cache.enabled() {
+            match &result {
+                storkv_core::PutIfResult::Applied { .. } => self.cache.store(key.as_ref(), cached),
+                _ => self.cache.invalidate(key.as_ref()),
+            }
+        }
         Ok(result)
     }
 

@@ -95,6 +95,7 @@ impl Server {
                 result_to_empty(self.db.checkpoint(Path::new(&dest_dir)))
             }
             Request::Get { scope_id, key } => self.handle_get(scope_id, key),
+            Request::GetWithMeta { scope_id, key } => self.handle_get_with_meta(scope_id, key),
             Request::Put { scope_id, key, val } => self.handle_put(scope_id, key, val),
             Request::PutWithTtl {
                 scope_id,
@@ -170,6 +171,7 @@ fn is_data_read(request: &Request) -> bool {
     matches!(
         request,
         Request::Get { .. }
+            | Request::GetWithMeta { .. }
             | Request::Scan { .. }
             | Request::ScanPrefix { .. }
             | Request::KeyMeta { .. }

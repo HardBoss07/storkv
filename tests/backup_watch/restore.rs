@@ -210,3 +210,21 @@ fn restore_rejects_non_empty_target() {
     assert!(matches!(error, StorkvError::RestoreTargetNotEmpty(_)));
     assert_eq!(fs::read(target.join("keep.txt")).unwrap(), b"user data");
 }
+
+#[cfg(unix)]
+#[test]
+fn restore_rejects_symlink_target_without_following_it() {
+    use std::os::unix::fs::symlink;
+
+    let (mut temp, root, _scope_id, _base_seq) = prepare("restore_symlink_target");
+    temp.close();
+
+    let real = temp.path.join("real-target");
+    fs::create_dir_all(&real).unwrap();
+    let target = temp.path.join("linked-target");
+    symlink(&real, &target).expect("create target symlink");
+
+    let error = Db::restore_from_backup(&root, &target, None).unwrap_err();
+    assert!(matches!(error, StorkvError::RestoreTargetNotEmpty(_)));
+    assert!(real.exists(), "a symlink target must not be followed");
+}

@@ -1,12 +1,14 @@
 //! Connection URI parsing and transport selection.
 use crate::transport::{ClientError, ClientResult};
 
-/// Connection transport selected from a `storkv://`, `unix://`, `http://`,
-/// `ws://`, or `grpc://` URI.
+/// Connection transport selected from a `storkv://`, `storkvs://`, `unix://`,
+/// `http://`, `ws://`, or `grpc://` URI.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TransportKind {
     /// Native protocol over TCP.
     NativeTcp,
+    /// Native protocol over TLS.
+    NativeTls,
     /// Native protocol over a Unix-domain socket.
     NativeUnix,
     /// HTTP/JSON transport.
@@ -31,6 +33,9 @@ impl TransportKind {
         let trimmed = uri.trim();
         if trimmed.is_empty() {
             return Err(ClientError::Protocol("empty connection URI".into()));
+        }
+        if let Some(rest) = trimmed.strip_prefix("storkvs://") {
+            return Ok((Self::NativeTls, require_target(rest, uri)?));
         }
         if let Some(rest) = trimmed.strip_prefix("storkv://") {
             return Ok((Self::NativeTcp, require_target(rest, uri)?));

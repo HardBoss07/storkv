@@ -30,6 +30,21 @@ impl GrpcBackend {
                     .into_inner();
                 Response::Value(reply.found.then(|| Bytes::from(reply.value)))
             }
+            Request::GetWithMeta { scope_id, key } => {
+                let reply = self
+                    .client
+                    .get(GetRequest {
+                        scope_id,
+                        key: key.to_vec(),
+                    })
+                    .await?
+                    .into_inner();
+                Response::ValueWithMeta {
+                    value: reply.found.then(|| Bytes::from(reply.value)),
+                    expires_at_ms: reply.expires_at_ms,
+                    seq: reply.seq,
+                }
+            }
             Request::Put { scope_id, key, val } => {
                 self.put(scope_id, key, val, 0).await?;
                 Response::Empty

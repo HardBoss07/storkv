@@ -5,6 +5,7 @@ pub(super) use super::rest_admin::{
     trigger_backup, unpin_snapshot, verify_backup,
 };
 pub(super) use super::rest_data::{
-    delete_key, delete_range, get_key, merge, put_key, scan, tx_begin, tx_commit,
+    delete_key, delete_range, get_and_touch, get_key, key_meta, merge, put_if, put_key, scan,
+    tx_begin, tx_commit,
 };
 pub(super) use super::rest_scopes::{create_scope, drop_scope};

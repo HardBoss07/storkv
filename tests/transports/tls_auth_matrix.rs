@@ -10,7 +10,9 @@ use std::time::Duration;
 
 use bytes::{Bytes, BytesMut};
 use futures_util::{SinkExt, StreamExt};
-use storkv_proto::{Message, MessagePayload, Request, Response, StorkvWireError};
+use storkv_proto::{
+    Message, MessagePayload, Request, Response, StorkvWireError, WireDurability, WireRetention,
+};
 use storkv_server::tls::{rustls, tokio_rustls};
 use storkv_server::transports::TransportOptions;
 use storkv_server::{Server, transports};
@@ -373,6 +375,36 @@ async fn websocket_admin_token_matrix() {
         ws_admin_compact(&address, Some(TOKEN)).await,
         Response::Empty
     );
+}
+
+#[tokio::test]
+async fn storkvs_uri_connects_to_the_tls_listener() {
+    let (_running, client_addr, _admin, pki) = spawn_native_tls("tls_client_uri", false).await;
+    // SAFETY: no other test in this binary reads `STORKV_CA_FILE`, and the
+    // variable is set before the client connects.
+    unsafe { std::env::set_var("STORKV_CA_FILE", &pki.certificate_path) };
+
+    let authority = client_addr.replace("127.0.0.1", "localhost");
+    let client = storkv_client::AsyncClient::connect_uri(&format!("storkvs://{authority}"))
+        .await
+        .expect("connect over storkvs");
+    let scope = client
+        .create_scope(
+            "tls_uri_scope",
+            WireDurability::StrictFsync,
+            WireRetention::Permanent,
+            None,
+        )
+        .await
+        .expect("create scope");
+    client.put(&scope, b"key", b"value").await.expect("put");
+    assert_eq!(
+        client.get(&scope, b"key").await.expect("get"),
+        Some(Bytes::from_static(b"value"))
+    );
+
+    // SAFETY: the connection is closed and no other test reads the variable.
+    unsafe { std::env::remove_var("STORKV_CA_FILE") };
 }
 
 #[tokio::test]

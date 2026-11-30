@@ -18,6 +18,20 @@ impl Server {
         }
     }
 
+    pub(super) fn handle_get_with_meta(&self, scope_id: u32, user_key: Bytes) -> Response {
+        match self.db.inner().get_with_meta(scope_id, &user_key) {
+            Ok((value, meta)) => {
+                self.stats.record_read(scope_id);
+                Response::ValueWithMeta {
+                    value,
+                    expires_at_ms: meta.map_or(0, |meta| meta.expires_at_ms),
+                    seq: meta.map_or(0, |meta| meta.seq),
+                }
+            }
+            Err(error) => Response::Error(core_error_to_wire(error)),
+        }
+    }
+
     pub(super) fn handle_put(
         &self,
         scope_id: u32,

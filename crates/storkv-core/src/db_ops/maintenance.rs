@@ -113,15 +113,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
 
         let due_scopes: Vec<_> = scopes
             .into_iter()
-            .filter(|scope| {
-                scope
-                    .sst_levels
-                    .read()
-                    .get(&0)
-                    .map(|files| files.len())
-                    .unwrap_or(0)
-                    >= trigger
-            })
+            .filter(|scope| Compactor::needs_compaction(scope, trigger))
             .take(max)
             .collect();
 

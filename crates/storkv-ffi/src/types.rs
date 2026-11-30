@@ -85,6 +85,52 @@ impl StorkvSlice {
 
     /// Borrow the slice as bytes.
     ///
+    /// # Errors
+    ///
+    /// Returns [`StorkvStatus::InvalidArgument`] when the pointer is null with a
+    /// non-zero length, is misaligned, or the length exceeds `isize::MAX`.
+    ///
+    /// # Safety
+    ///
+    /// The pointer must reference `len` initialised bytes for the lifetime of
+    /// the returned slice.
+    pub unsafe fn try_as_bytes(&self) -> Result<&[u8], StorkvStatus> {
+        if self.len == 0 {
+            return Ok(&[]);
+        }
+        if self.data.is_null() || !self.data.is_aligned() || self.len > isize::MAX as usize {
+            return Err(StorkvStatus::InvalidArgument);
+        }
+        // SAFETY: The caller guarantees that the pointer references `len`
+        // initialised bytes.
+        Ok(unsafe { std::slice::from_raw_parts(self.data, self.len) })
+    }
+
+    /// Borrow an optional range bound as bytes. A null pointer with zero length
+    /// is an open bound.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StorkvStatus::InvalidArgument`] when the slice is malformed.
+    ///
+    /// # Safety
+    ///
+    /// The pointer must reference `len` initialised bytes for the lifetime of
+    /// the returned slice.
+    pub unsafe fn try_bound(&self) -> Result<Option<&[u8]>, StorkvStatus> {
+        if self.data.is_null() {
+            return if self.len == 0 {
+                Ok(None)
+            } else {
+                Err(StorkvStatus::InvalidArgument)
+            };
+        }
+        // SAFETY: Forwarded to the caller.
+        unsafe { self.try_as_bytes() }.map(Some)
+    }
+
+    /// Borrow the slice as bytes.
+    ///
     /// # Safety
     ///
     /// The pointer must reference `len` initialised bytes for the lifetime of
@@ -93,6 +139,7 @@ impl StorkvSlice {
         if self.data.is_null() || self.len == 0 {
             return &[];
         }
+        // SAFETY: Forwarded to the caller.
         unsafe { std::slice::from_raw_parts(self.data, self.len) }
     }
 

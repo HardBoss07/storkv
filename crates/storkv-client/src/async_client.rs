@@ -19,6 +19,7 @@ mod put_if;
 mod scope_ops;
 mod streams;
 
+pub use data_ops::{KeyWithMeta, ScanOptions};
 pub use streams::{ReplicationStream, WatchStream};
 
 /// Asynchronous client for the StorKV protocol.
@@ -58,8 +59,9 @@ impl AsyncClient {
         }
     }
 
-    /// Connect using any supported scheme: `storkv://`, `unix://`, `http://`,
-    /// `ws://`, or `grpc://`. A bare `host:port` remains native TCP.
+    /// Connect using any supported scheme: `storkv://`, `storkvs://`,
+    /// `unix://`, `http://`, `ws://`, or `grpc://`. A bare `host:port`
+    /// remains native TCP.
     ///
     /// # Errors
     ///

@@ -4,6 +4,7 @@ use storkv_client::TransportKind;
 fn parses_every_supported_scheme() {
     let cases = [
         ("storkv://127.0.0.1:7878", TransportKind::NativeTcp),
+        ("storkvs://127.0.0.1:7878", TransportKind::NativeTls),
         ("tcp://127.0.0.1:7878", TransportKind::NativeTcp),
         ("127.0.0.1:7878", TransportKind::NativeTcp),
         ("unix:///tmp/storkv.sock", TransportKind::NativeUnix),

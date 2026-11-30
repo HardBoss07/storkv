@@ -26,6 +26,7 @@ impl Backend {
     pub(crate) async fn connect(kind: TransportKind, target: &str) -> ClientResult<Self> {
         match kind {
             TransportKind::NativeTcp => Ok(Self::Native(NativeBackend::connect_tcp(target).await?)),
+            TransportKind::NativeTls => Ok(Self::Native(NativeBackend::connect_tls(target).await?)),
             TransportKind::NativeUnix => {
                 Ok(Self::Native(NativeBackend::connect_unix(target).await?))
             }

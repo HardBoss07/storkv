@@ -70,6 +70,9 @@ pub fn router(server: Arc<Server>, options: TransportOptions) -> Router {
                 .delete(rest::delete_key),
         )
         .route("/v1/scopes/{scope}/merge/{key}", post(rest::merge))
+        .route("/v1/scopes/{scope}/meta/{key}", get(rest::key_meta))
+        .route("/v1/scopes/{scope}/put-if/{key}", post(rest::put_if))
+        .route("/v1/scopes/{scope}/touch/{key}", post(rest::get_and_touch))
         .route("/v1/scopes/{scope}/delete-range", post(rest::delete_range))
         .route("/v1/scopes/{scope}/scan", get(rest::scan))
         .route("/v1/tx/begin", post(rest::tx_begin))

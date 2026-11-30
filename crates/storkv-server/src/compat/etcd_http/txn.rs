@@ -57,7 +57,7 @@ pub(crate) async fn txn(State(state): State<HttpState>, Json(body): Json<Value>)
         match tx.commit() {
             Ok(()) => {
                 for (key, lease) in attachments {
-                    state.server.etcd_leases.set_key_lease(&key, lease);
+                    let _ = state.server.etcd_leases.set_key_lease(&key, lease);
                 }
                 return revision(
                     &state,

@@ -48,14 +48,22 @@ impl StorkvPutIfResult {
 }
 
 impl StorkvPutCondition {
-    pub(crate) fn to_core(self) -> Option<storkv_sdk::PutCondition> {
+    /// Convert the condition to its SDK form.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`crate::StorkvStatus::InvalidArgument`] when the expected value
+    /// slice is malformed.
+    pub(crate) fn to_core(self) -> Result<storkv_sdk::PutCondition, crate::StorkvStatus> {
         use storkv_sdk::PutCondition;
-        Some(match self.kind {
+        Ok(match self.kind {
             StorkvPutConditionKind::Absent => PutCondition::Absent,
             StorkvPutConditionKind::Present => PutCondition::Present,
             StorkvPutConditionKind::ExpectedSeq => PutCondition::ExpectedSeq(self.expected_seq),
             StorkvPutConditionKind::ExpectedValue => {
-                let bytes = unsafe { self.expected_value.as_bytes() };
+                // SAFETY: The caller of `storkv_put_if` guarantees that the
+                // expected value slice references readable memory.
+                let bytes = unsafe { self.expected_value.try_as_bytes() }?;
                 PutCondition::ExpectedValue(Bytes::copy_from_slice(bytes))
             }
         })

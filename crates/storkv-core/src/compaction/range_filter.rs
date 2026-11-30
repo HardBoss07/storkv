@@ -131,7 +131,7 @@ pub(super) fn filter_entries<FS: FileSystem>(
         if internal_key.value_type == ValueType::RangeTombstone {
             continue;
         }
-        if is_expired(&internal_key, now_ms) {
+        if is_expired(&internal_key, now_ms) && internal_key.seq < gc_safe_seq.get() {
             continue;
         }
         if current_user_key.as_ref() != Some(&internal_key.user_key) {

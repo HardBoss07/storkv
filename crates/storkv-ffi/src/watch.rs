@@ -14,14 +14,11 @@ use crate::types::{
     StorkvWatchHandle,
 };
 
-fn slice_bytes(slice: StorkvSlice) -> Option<&'static [u8]> {
-    if slice.data.is_null() {
-        if slice.len == 0 {
-            return Some(&[]);
-        }
-        return None;
-    }
-    Some(unsafe { std::slice::from_raw_parts(slice.data, slice.len) })
+type WatchItem = Option<Result<storkv_sdk::WatchEvent, storkv_sdk::SdkError>>;
+
+enum NextOutcome {
+    Ready(Option<WatchItem>),
+    Closed,
 }
 
 fn empty_event() -> StorkvWatchEvent {
@@ -47,15 +44,18 @@ pub unsafe extern "C" fn storkv_watch_prefix(
     out_watch: *mut *mut StorkvWatchHandle,
 ) -> StorkvStatus {
     guard_status(|| {
-        if out_watch.is_null() {
-            return failure(StorkvStatus::NullPointer, "out watch handle is null");
+        if out_watch.is_null() || !out_watch.is_aligned() {
+            return failure(StorkvStatus::NullPointer, "out watch handle is invalid");
         }
         unsafe { *out_watch = std::ptr::null_mut() };
         if scope.is_null() {
             return failure(StorkvStatus::NullPointer, "scope handle is null");
         }
-        let Some(prefix) = slice_bytes(prefix) else {
-            return failure(StorkvStatus::InvalidArgument, "prefix pointer is null");
+        // SAFETY: The caller guarantees that the prefix references readable
+        // bytes.
+        let prefix = match unsafe { prefix.try_as_bytes() } {
+            Ok(prefix) => prefix,
+            Err(status) => return failure(status, "prefix slice is invalid"),
         };
         let Some(handle) = scope_from_raw(scope) else {
             return failure(StorkvStatus::NullPointer, "scope handle is null");
@@ -67,6 +67,7 @@ pub unsafe extern "C" fn storkv_watch_prefix(
                     *out_watch = watch_into_raw(WatchHandle {
                         runtime: handle.runtime.clone(),
                         stream: tokio::sync::Mutex::new(stream),
+                        cancel: tokio::sync::Notify::new(),
                     })
                 };
                 StorkvStatus::Ok
@@ -95,28 +96,17 @@ pub unsafe extern "C" fn storkv_watch_next(
         if watch.is_null() {
             return failure(StorkvStatus::NullPointer, "watch handle is null");
         }
-        if out_event.is_null() {
-            return failure(StorkvStatus::NullPointer, "out_event is null");
+        if out_event.is_null() || !out_event.is_aligned() {
+            return failure(StorkvStatus::NullPointer, "out_event is invalid");
         }
         unsafe { *out_event = empty_event() };
         let Some(handle) = watch_from_raw(watch) else {
-            return failure(StorkvStatus::NullPointer, "watch handle is null");
+            return failure(StorkvStatus::Watch, "watch handle is closed");
         };
-        let future = async {
-            let mut guard = handle.stream.lock().await;
-            guard.next().await
-        };
-        let timed = async {
-            if timeout_ms == 0 {
-                Some(future.await)
-            } else {
-                tokio::time::timeout(Duration::from_millis(timeout_ms), future)
-                    .await
-                    .ok()
-            }
-        };
+        let timed = next_with_timeout(&handle, timeout_ms);
         match exec(&handle.runtime, timed) {
-            Some(Some(Ok(event))) => {
+            NextOutcome::Closed => failure(StorkvStatus::Watch, "watch handle is closed"),
+            NextOutcome::Ready(Some(Some(Ok(event)))) => {
                 clear_error();
                 let kind = match event.kind {
                     WatchEventKind::Put => StorkvEventKind::Put,
@@ -135,11 +125,31 @@ pub unsafe extern "C" fn storkv_watch_next(
                 };
                 StorkvStatus::Ok
             }
-            Some(Some(Err(error))) => fail_with(error),
-            Some(None) => failure(StorkvStatus::Watch, "watch stream ended"),
-            None => failure(StorkvStatus::Timeout, "watch timed out"),
+            NextOutcome::Ready(Some(Some(Err(error)))) => fail_with(error),
+            NextOutcome::Ready(Some(None)) => failure(StorkvStatus::Watch, "watch stream ended"),
+            NextOutcome::Ready(None) => failure(StorkvStatus::Timeout, "watch timed out"),
         }
     })
+}
+
+async fn next_with_timeout(handle: &WatchHandle, timeout_ms: u64) -> NextOutcome {
+    let wait = async {
+        let mut guard = handle.stream.lock().await;
+        guard.next().await
+    };
+    let deadline = async {
+        if timeout_ms == 0 {
+            Some(wait.await)
+        } else {
+            tokio::time::timeout(Duration::from_millis(timeout_ms), wait)
+                .await
+                .ok()
+        }
+    };
+    tokio::select! {
+        () = handle.cancel.notified() => NextOutcome::Closed,
+        value = deadline => NextOutcome::Ready(value),
+    }
 }
 
 /// Close a watch handle.
