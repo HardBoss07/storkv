@@ -1,4 +1,4 @@
-//! StorKV wire protocol: length-prefixed frames carrying typed requests,
+//! `StorKV` wire protocol: length-prefixed frames carrying typed requests,
 //! responses, telemetry, and errors over TCP or Unix-domain sockets.
 //!
 //! The codec has no I/O and no runtime dependency. Callers feed a
@@ -34,6 +34,10 @@
 //! ```
 
 #![warn(missing_docs)]
+#![expect(
+    clippy::redundant_pub_crate,
+    reason = "Private codec modules re-export crate-wide helpers; pub(crate) is required while unreachable_pub is enabled."
+)]
 
 mod consistency;
 mod endpoint;

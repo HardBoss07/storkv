@@ -58,7 +58,7 @@ pub enum MessagePayload {
 
 impl Message {
     /// Build a request message with the given correlation identifier.
-    pub fn new_request(request_id: u64, request: Request) -> Self {
+    pub const fn new_request(request_id: u64, request: Request) -> Self {
         Self {
             request_id,
             payload: MessagePayload::Request(request),
@@ -66,7 +66,7 @@ impl Message {
     }
 
     /// Build a response message with the given correlation identifier.
-    pub fn new_response(request_id: u64, response: Response) -> Self {
+    pub const fn new_response(request_id: u64, response: Response) -> Self {
         Self {
             request_id,
             payload: MessagePayload::Response(response),
@@ -74,7 +74,7 @@ impl Message {
     }
 
     /// Encode into length-prefixed bytes:
-    /// [length: u32 BE][magic: 8B][version: 2B BE][request_id: 8B LE][payload_type: 1B][payload bytes]
+    /// [length: u32 BE][magic: 8B][version: 2B BE][request_id: 8B LE][`payload_type`: 1B][payload bytes]
     pub fn encode(&self) -> Bytes {
         let mut frame_body = BytesMut::new();
         write_frame_header(&mut frame_body, self.request_id, payload_tag(&self.payload));
@@ -113,7 +113,7 @@ impl Message {
     }
 }
 
-fn payload_tag(payload: &MessagePayload) -> u8 {
+const fn payload_tag(payload: &MessagePayload) -> u8 {
     match payload {
         MessagePayload::Request(_) => REQUEST_PAYLOAD_TAG,
         MessagePayload::Response(_) => RESPONSE_PAYLOAD_TAG,
@@ -127,8 +127,7 @@ fn read_frame_length(source: &BytesMut) -> Result<Option<usize>, StorkvWireError
     let frame_length = u32::from_be_bytes([source[0], source[1], source[2], source[3]]) as usize;
     if frame_length > MAX_FRAME_SIZE {
         return Err(StorkvWireError::Protocol(format!(
-            "Frame size {} exceeds maximum allowed {}",
-            frame_length, MAX_FRAME_SIZE
+            "Frame size {frame_length} exceeds maximum allowed {MAX_FRAME_SIZE}"
         )));
     }
     Ok(Some(frame_length))
@@ -144,7 +143,7 @@ fn write_frame_header(destination: &mut BytesMut, request_id: u64, payload_tag: 
 fn decode_frame_body(frame_bytes: &mut BytesMut) -> Result<Message, StorkvWireError> {
     if frame_bytes.len() < FRAME_HEADER_SIZE {
         return Err(StorkvWireError::Protocol(
-            "Frame header too short".to_string(),
+            "Frame header too short".to_owned(),
         ));
     }
 
@@ -152,15 +151,14 @@ fn decode_frame_body(frame_bytes: &mut BytesMut) -> Result<Message, StorkvWireEr
     frame_bytes.copy_to_slice(&mut magic);
     if &magic != PROTOCOL_MAGIC {
         return Err(StorkvWireError::Protocol(
-            "Invalid protocol magic".to_string(),
+            "Invalid protocol magic".to_owned(),
         ));
     }
 
     let version = frame_bytes.get_u16();
     if version != PROTOCOL_VERSION {
         return Err(StorkvWireError::Protocol(format!(
-            "Unsupported protocol version: {}",
-            version
+            "Unsupported protocol version: {version}"
         )));
     }
 
@@ -181,8 +179,7 @@ fn decode_payload(
         REQUEST_PAYLOAD_TAG => Ok(MessagePayload::Request(decode_request(frame_bytes)?)),
         RESPONSE_PAYLOAD_TAG => Ok(MessagePayload::Response(decode_response(frame_bytes)?)),
         other => Err(StorkvWireError::Protocol(format!(
-            "Unknown payload type: {}",
-            other
+            "Unknown payload type: {other}"
         ))),
     }
 }

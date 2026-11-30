@@ -95,7 +95,7 @@ pub struct WireBackupVerifyReport {
 
 impl WireBackupVerifyReport {
     /// Return true when the report contains no errors.
-    pub fn is_ok(&self) -> bool {
+    pub const fn is_ok(&self) -> bool {
         self.errors.is_empty()
     }
 }
@@ -131,16 +131,16 @@ pub struct WireBackupEntry {
     pub kind: WireBackupKind,
 }
 
-const _: () = assert!(std::mem::size_of::<WireBackupEntry>() <= 96);
+const _: () = assert!(size_of::<WireBackupEntry>() <= 96);
 
-/// Per-level SSTable statistics for the admin dashboard.
+/// Per-level `SSTable` statistics for the admin dashboard.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct WireLevelStat {
     /// Level number from L0 through L6.
     pub level: u8,
-    /// Number of SSTable files in the level.
+    /// Number of `SSTable` files in the level.
     pub file_count: u32,
-    /// Total bytes of SSTable files in the level.
+    /// Total bytes of `SSTable` files in the level.
     pub size_bytes: u64,
 }
 
@@ -149,7 +149,7 @@ pub struct WireLevelStat {
 pub struct WireScopeStat {
     /// Identifier of the scope.
     pub scope_id: u32,
-    /// Number of SSTable files that hold scope data.
+    /// Number of `SSTable` files that hold scope data.
     pub sst_files: u32,
     /// Total writes to the scope.
     pub writes_total: u64,
@@ -173,7 +173,7 @@ pub struct WireTransportStat {
     pub requests_total: u64,
 }
 
-/// Rich admin statistics: L0..L6 SSTable distribution, per-scope metrics, and
+/// Rich admin statistics: L0..L6 `SSTable` distribution, per-scope metrics, and
 /// the observed WAL commit (fsync) latency percentile.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct WireAdminStats {
@@ -191,7 +191,7 @@ pub struct WireAdminStats {
     pub last_backup_seq: u64,
     /// Total WAL segments sent to the backup sink.
     pub wal_segments_shipped_total: u64,
-    /// Per-level SSTable distribution.
+    /// Per-level `SSTable` distribution.
     pub levels: Vec<WireLevelStat>,
     /// Per-scope activity counters.
     pub scopes: Vec<WireScopeStat>,

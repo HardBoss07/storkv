@@ -97,7 +97,7 @@ pub enum WirePutIfResult {
     },
 }
 
-/// Response message in the StorKV native protocol.
+/// Response message in the `StorKV` native protocol.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Response {

@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use super::{WireMergeOp, WireScopeOptions, WireTxMutation};
 
-/// Request message in the StorKV native protocol.
+/// Request message in the `StorKV` native protocol.
 ///
 /// Each variant maps to one opcode on the wire. The opcode table is in
 /// `docs/crates/storkv-proto/wire_abi.md`.
@@ -154,7 +154,7 @@ pub enum Request {
     },
     /// Run compaction immediately.
     Compact,
-    /// Compact only the SSTables that overlap a half-open user-key range.
+    /// Compact only the `SSTables` that overlap a half-open user-key range.
     CompactRange {
         /// Name of the scope to compact.
         scope: String,
