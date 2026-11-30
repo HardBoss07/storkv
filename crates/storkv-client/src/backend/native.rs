@@ -1,5 +1,10 @@
 //! Native STORKPRT transport backend.
+use std::sync::Arc;
+
 use bytes::BytesMut;
+use rustls::{ClientConfig, RootCertStore};
+use rustls_pki_types::pem::PemObject;
+use rustls_pki_types::{CertificateDer, ServerName};
 use storkv_proto::{Message, MessagePayload, Request, Response, WireChangeEvent};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
@@ -18,6 +23,20 @@ impl NativeBackend {
     pub(crate) async fn connect_tcp(address: &str) -> ClientResult<Self> {
         let stream = tokio::net::TcpStream::connect(address).await?;
         Ok(Self::new(ClientStream::Tcp(stream)))
+    }
+
+    /// Connect with TLS. The trust store uses the operating-system roots when
+    /// available and falls back to the bundled `webpki-roots` bundle. Set
+    /// `STORKV_CA_FILE` to a PEM file to trust a private or self-signed CA.
+    /// Minimal or distroless containers without system CA bundles rely on the
+    /// bundled roots for public CAs and must pass a custom CA path for private
+    /// CAs.
+    pub(crate) async fn connect_tls(address: &str) -> ClientResult<Self> {
+        let server_name = Self::server_name(address)?;
+        let tcp = tokio::net::TcpStream::connect(address).await?;
+        let connector = tokio_rustls::TlsConnector::from(Self::trust_config()?);
+        let stream = connector.connect(server_name, tcp).await?;
+        Ok(Self::new(ClientStream::Tls(Box::new(stream))))
     }
 
     pub(crate) async fn connect_unix(path: &str) -> ClientResult<Self> {
@@ -79,6 +98,57 @@ impl NativeBackend {
             }
             self.read_buf.extend_from_slice(&chunk[..bytes_read]);
         }
+    }
+
+    /// Build the TLS client configuration once per connection.
+    fn trust_config() -> ClientResult<Arc<ClientConfig>> {
+        let mut roots = RootCertStore::empty();
+        match std::env::var_os("STORKV_CA_FILE") {
+            Some(path) => {
+                let certificates = CertificateDer::pem_file_iter(path).map_err(|error| {
+                    ClientError::Protocol(format!("TLS CA file cannot be read: {error}"))
+                })?;
+                for certificate in certificates {
+                    let certificate = certificate.map_err(|error| {
+                        ClientError::Protocol(format!("TLS CA file is invalid: {error}"))
+                    })?;
+                    roots.add(certificate).map_err(|error| {
+                        ClientError::Protocol(format!("TLS root certificate: {error}"))
+                    })?;
+                }
+            }
+            None => {
+                let native = rustls_native_certs::load_native_certs();
+                for certificate in native.certs {
+                    roots.add(certificate).map_err(|error| {
+                        ClientError::Protocol(format!("TLS root certificate: {error}"))
+                    })?;
+                }
+                if roots.is_empty() {
+                    roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+                }
+            }
+        }
+        let config = ClientConfig::builder()
+            .with_root_certificates(roots)
+            .with_no_client_auth();
+        Ok(Arc::new(config))
+    }
+
+    fn server_name(address: &str) -> ClientResult<ServerName<'static>> {
+        let host = if let Some(rest) = address.strip_prefix('[') {
+            rest.split_once(']').map(|(host, _)| host).unwrap_or(rest)
+        } else {
+            address
+                .rsplit_once(':')
+                .map(|(host, _)| host)
+                .unwrap_or(address)
+        };
+        ServerName::try_from(host.to_owned()).map_err(|_| {
+            ClientError::Protocol(format!(
+                "TLS endpoint has an invalid server name: {address}"
+            ))
+        })
     }
 
     pub(crate) async fn next_replication(&mut self) -> ClientResult<Option<Response>> {

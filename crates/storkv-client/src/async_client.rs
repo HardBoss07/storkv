@@ -59,8 +59,9 @@ impl AsyncClient {
         }
     }
 
-    /// Connect using any supported scheme: `storkv://`, `unix://`, `http://`,
-    /// `ws://`, or `grpc://`. A bare `host:port` remains native TCP.
+    /// Connect using any supported scheme: `storkv://`, `storkvs://`,
+    /// `unix://`, `http://`, `ws://`, or `grpc://`. A bare `host:port`
+    /// remains native TCP.
     ///
     /// # Errors
     ///

@@ -11,6 +11,8 @@ use tokio::net::TcpStream;
 pub enum ClientStream {
     /// TCP connection.
     Tcp(TcpStream),
+    /// TCP connection protected by TLS.
+    Tls(Box<tokio_rustls::client::TlsStream<TcpStream>>),
     /// Unix-domain socket connection.
     #[cfg(unix)]
     Unix(tokio::net::UnixStream),
@@ -24,6 +26,7 @@ impl AsyncRead for ClientStream {
     ) -> Poll<std::io::Result<()>> {
         match self.get_mut() {
             ClientStream::Tcp(stream) => Pin::new(stream).poll_read(context, read_buffer),
+            ClientStream::Tls(stream) => Pin::new(stream).poll_read(context, read_buffer),
             #[cfg(unix)]
             ClientStream::Unix(stream) => Pin::new(stream).poll_read(context, read_buffer),
         }
@@ -38,6 +41,7 @@ impl AsyncWrite for ClientStream {
     ) -> Poll<std::io::Result<usize>> {
         match self.get_mut() {
             ClientStream::Tcp(stream) => Pin::new(stream).poll_write(context, write_buffer),
+            ClientStream::Tls(stream) => Pin::new(stream).poll_write(context, write_buffer),
             #[cfg(unix)]
             ClientStream::Unix(stream) => Pin::new(stream).poll_write(context, write_buffer),
         }
@@ -46,6 +50,7 @@ impl AsyncWrite for ClientStream {
     fn poll_flush(self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<std::io::Result<()>> {
         match self.get_mut() {
             ClientStream::Tcp(stream) => Pin::new(stream).poll_flush(context),
+            ClientStream::Tls(stream) => Pin::new(stream).poll_flush(context),
             #[cfg(unix)]
             ClientStream::Unix(stream) => Pin::new(stream).poll_flush(context),
         }
@@ -54,6 +59,7 @@ impl AsyncWrite for ClientStream {
     fn poll_shutdown(self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<std::io::Result<()>> {
         match self.get_mut() {
             ClientStream::Tcp(stream) => Pin::new(stream).poll_shutdown(context),
+            ClientStream::Tls(stream) => Pin::new(stream).poll_shutdown(context),
             #[cfg(unix)]
             ClientStream::Unix(stream) => Pin::new(stream).poll_shutdown(context),
         }

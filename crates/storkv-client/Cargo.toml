@@ -49,6 +49,18 @@ tokio-tungstenite.workspace = true
 tonic.workspace = true
 tonic-prost.workspace = true
 thiserror.workspace = true
+rustls = { version = "0.23", default-features = false, features = [
+    "ring",
+    "std",
+    "tls12",
+] }
+tokio-rustls = { version = "0.26", default-features = false, features = [
+    "ring",
+    "tls12",
+] }
+rustls-native-certs = "0.8"
+rustls-pki-types = { version = "1", features = ["std"] }
+webpki-roots = "1"
 
 [dev-dependencies]
 rcgen.workspace = true
