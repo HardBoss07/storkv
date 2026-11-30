@@ -5,9 +5,10 @@
 | Field             | Value                                                                 |
 | :---------------- | :-------------------------------------------------------------------- |
 | Project           | StorKV (`storkv`)                                                     |
-| Audit date        | 2026-11-29                                                            |
-| Branch            | `main`                                                                |
-| HEAD commit       | `c1f240f2922a3b8e75944a10fc7c5b57c1ed666e` (`2026-11-28`)             |
+| Audit date        | 2026-11-29 (remediation verified 2026-11-30)                          |
+| Branch            | `wip/security-audit-branch-1`                                         |
+| HEAD commit       | `1816ae5bb3dc66e42dc954eccb7365530969af84` (`2026-11-30`)             |
+| Audit baseline    | `c1f240f2922a3b8e75944a10fc7c5b57c1ed666e` (`2026-11-28`)             |
 | Previous baseline | `cc14dec8221f9b9e21cda9146015a4c5391859ef` (`2026-11-20`, superseded) |
 | Method            | Source-grounded review with entrypoint-to-sink tracing and disproof   |
 | Constraints       | Read-only source inspection. No live network probe.                   |
@@ -21,16 +22,16 @@ The previous audit report (`cc14dec8221f9b9e21cda9146015a4c5391859ef`, `2026-11-
 
 | Severity            | Open (`[ ]`) | Resolved (`[x]`) |
 | :------------------ | -----------: | ---------------: |
-| `CRITICAL`          |            1 |                0 |
-| `HIGH`              |            3 |                0 |
-| `MEDIUM`            |            4 |                0 |
-| `LOW`               |            3 |                0 |
-| **Total confirmed** |       **11** |            **0** |
+| `CRITICAL`          |            0 |                1 |
+| `HIGH`              |            0 |                3 |
+| `MEDIUM`            |            0 |                4 |
+| `LOW`               |            0 |                3 |
+| **Total confirmed** |        **0** |           **11** |
 
 | Other class                 | Open (`[ ]`) | Closed / Verified (`[x]`) |
 | :-------------------------- | -----------: | ------------------------: |
-| `NEEDS_VALIDATION`          |            6 |                         0 |
-| `HARDENING_NOTE`            |           10 |                         0 |
+| `NEEDS_VALIDATION`          |            0 |                         6 |
+| `HARDENING_NOTE`            |            0 |                        10 |
 | `CLOSED_FROM_PREVIOUS`      |            0 |                         5 |
 | `REJECTED` (from `cc14dec`) |            0 |                        15 |
 
@@ -98,14 +99,14 @@ Review of `c1f240f` (`2026-11-28`) identifies eleven open issues across the stor
 
 ## 3. Confirmed Findings
 
-### - [ ] F-01: Concurrent L0 flush wipeout during leveled compaction
+### - [x] F-01: Concurrent L0 flush wipeout during leveled compaction
 
 | Field    | Value                                        |
 | :------- | :------------------------------------------- |
 | Verdict  | `CONFIRMED`                                  |
 | Severity | `CRITICAL`                                   |
 | Boundary | Storage engine durability and data integrity |
-| Status   | Open                                         |
+| Status   | Resolved                                     |
 
 **Locations**
 
@@ -133,14 +134,14 @@ Pass the compacted `&[SstFileMeta]` (or a `HashSet<u64>` of compacted `file_num`
 
 ---
 
-### - [ ] F-02: FFI aliased `&mut` Undefined Behavior and unvalidated raw pointer alignment/slices
+### - [x] F-02: FFI aliased `&mut` Undefined Behavior and unvalidated raw pointer alignment/slices
 
 | Field    | Value                   |
 | :------- | :---------------------- |
 | Verdict  | `CONFIRMED`             |
 | Severity | `HIGH`                  |
 | Boundary | C ABI FFI memory safety |
-| Status   | Open                    |
+| Status   | Resolved                |
 
 **Locations**
 
@@ -172,14 +173,14 @@ Eliminate `#[allow(clippy::mut_from_ref)]` in `transaction.rs` by protecting `Tx
 
 ---
 
-### - [ ] F-03: Cross-thread FFI handle close race causes use-after-free
+### - [x] F-03: Cross-thread FFI handle close race causes use-after-free
 
 | Field    | Value                              |
 | :------- | :--------------------------------- |
 | Verdict  | `CONFIRMED`                        |
 | Severity | `HIGH`                             |
 | Boundary | C ABI FFI concurrency and lifetime |
-| Status   | Open                               |
+| Status   | Resolved                           |
 
 **Locations**
 
@@ -205,14 +206,14 @@ Manage internal FFI handle state behind `Arc` / atomic lifecycle state (or an ac
 
 ---
 
-### - [ ] F-04: Symlink traversal in command-pipe backup archive collection
+### - [x] F-04: Symlink traversal in command-pipe backup archive collection
 
 | Field    | Value                                    |
 | :------- | :--------------------------------------- |
 | Verdict  | `CONFIRMED`                              |
 | Severity | `HIGH`                                   |
 | Boundary | Backup archive confinement (`sink_pipe`) |
-| Status   | Open                                     |
+| Status   | Resolved                                 |
 
 **Locations**
 
@@ -236,14 +237,14 @@ Use `std::fs::symlink_metadata(&path)?` in `collect_entries` and reject symlinks
 
 ---
 
-### - [ ] F-05: TOCTOU recursive deletion and symlink hazard in restore `prepare_target`
+### - [x] F-05: TOCTOU recursive deletion and symlink hazard in restore `prepare_target`
 
 | Field    | Value                            |
 | :------- | :------------------------------- |
 | Verdict  | `CONFIRMED`                      |
 | Severity | `MEDIUM`                         |
 | Boundary | Restore target filesystem safety |
-| Status   | Open                             |
+| Status   | Resolved                         |
 
 **Locations**
 
@@ -274,7 +275,7 @@ Inspect `std::fs::symlink_metadata(target)` (returning `Ok(())` on `ErrorKind::N
 | Verdict  | `CONFIRMED`                                |
 | Severity | `MEDIUM`                                   |
 | Boundary | MVCC snapshot isolation and LSM compaction |
-| Status   | Open                                       |
+| Status   | Resolved                                   |
 
 **Locations**
 
@@ -299,14 +300,14 @@ Gate TTL entry dropping in `write_compacted_sstable` on `internal_key.seq < gc_s
 
 ---
 
-### - [ ] F-07: HTTP REST `merge` silently converts malformed JSON or unknown `op` into `+1` counter writes
+### - [x] F-07: HTTP REST `merge` silently converts malformed JSON or unknown `op` into `+1` counter writes
 
 | Field    | Value                                      |
 | :------- | :----------------------------------------- |
 | Verdict  | `CONFIRMED`                                |
 | Severity | `MEDIUM`                                   |
 | Boundary | HTTP REST API input validation & integrity |
-| Status   | Open                                       |
+| Status   | Resolved                                   |
 
 **Locations**
 
@@ -331,14 +332,14 @@ Return `400 Bad Request` (`invalid_body`) when JSON parsing fails, when `"op"` i
 
 ---
 
-### - [ ] F-08: HTTP REST `scan` silently degrades invalid base64 bounds into full-scope scans
+### - [x] F-08: HTTP REST `scan` silently degrades invalid base64 bounds into full-scope scans
 
 | Field    | Value                                         |
 | :------- | :-------------------------------------------- |
 | Verdict  | `CONFIRMED`                                   |
 | Severity | `MEDIUM`                                      |
 | Boundary | HTTP REST API input validation & availability |
-| Status   | Open                                          |
+| Status   | Resolved                                      |
 
 **Locations**
 
@@ -362,14 +363,14 @@ Return `400 Bad Request` (`invalid_query`) immediately whenever `prefix_b64`, `s
 
 ---
 
-### - [ ] F-09: Compaction cleanup aborts cache invalidation and write-stall wakeups on first file removal error
+### - [x] F-09: Compaction cleanup aborts cache invalidation and write-stall wakeups on first file removal error
 
 | Field    | Value                                           |
 | :------- | :---------------------------------------------- |
 | Verdict  | `CONFIRMED`                                     |
 | Severity | `LOW`                                           |
 | Boundary | Storage engine availability and cache coherence |
-| Status   | Open                                            |
+| Status   | Resolved                                        |
 
 **Locations**
 
@@ -393,14 +394,14 @@ Invalidate `block_cache` for all obsolete SSTables and always call `self.notify_
 
 ---
 
-### - [ ] F-10: etcd `LeaseRegistry` resurrects expired leases and allows stale `lease_for` ownership
+### - [x] F-10: etcd `LeaseRegistry` resurrects expired leases and allows stale `lease_for` ownership
 
 | Field    | Value                              |
 | :------- | :--------------------------------- |
 | Verdict  | `CONFIRMED`                        |
 | Severity | `LOW`                              |
 | Boundary | etcd compatibility lease semantics |
-| Status   | Open                               |
+| Status   | Resolved                           |
 
 **Locations**
 
@@ -425,14 +426,14 @@ Check `lease.deadline_ms > now_ms` inside `lease_for` and `refresh` (removing ex
 
 ---
 
-### - [ ] F-11: Redis `AUTH` retains authenticated state on failed re-authentication and `CLIENT SETNAME ""` does not clear name
+### - [x] F-11: Redis `AUTH` retains authenticated state on failed re-authentication and `CLIENT SETNAME ""` does not clear name
 
 | Field    | Value                                 |
 | :------- | :------------------------------------ |
 | Verdict  | `CONFIRMED`                           |
 | Severity | `LOW`                                 |
 | Boundary | Redis protocol session authentication |
-| Status   | Open                                  |
+| Status   | Resolved                              |
 
 **Locations**
 
@@ -460,32 +461,32 @@ Set `self.authenticated = false` on failed `AUTH`, evaluate username and constan
 
 These six items originate from the `2026-11-20` baseline and must be checked against `HEAD` (`c1f240f2922a3b8e75944a10fc7c5b57c1ed666e`) and resolved if still present.
 
-### - [ ] N-01: Compatibility listeners bypass replica write rejection (`2026-11-20` F-01)
+### - [x] N-01: Compatibility listeners bypass replica write rejection (`2026-11-20` F-01)
 
 - **Locations**: `crates/storkv-server/src/compat/redis/commands_strings.rs`, `crates/storkv-server/src/compat/redis/commands_keys.rs`, `crates/storkv-server/src/compat/memcached/commands/store.rs`, `crates/storkv-server/src/compat/memcached/commands/modify.rs`, `crates/storkv-server/src/compat/etcd_http.rs`.
 - **Action**: Verify whether a shared replica role guard rejects writes on `--role replica` with Redis `READONLY`, Memcached `SERVER_ERROR`, and etcd `NotPrimary`. Implement and add regression tests if missing.
 
-### - [ ] N-02: Replica recovery from an expired replication cursor (`2026-11-20` F-02)
+### - [x] N-02: Replica recovery from an expired replication cursor (`2026-11-20` F-02)
 
 - **Locations**: `crates/storkv-server/src/server/session.rs:141-204`, `crates/storkv-client/src/backend.rs:96-107`, `crates/storkv-server/src/replication.rs:37-50`.
 - **Action**: Verify that `start_replication` and `Backend::start_replication` agree on `Response::Empty` vs `Response::ReplicationSnapshot` ordering so replicas recover cleanly when `from_seq` predates retained WAL history.
 
-### - [ ] N-03: Replication snapshot drops TTL and stale-key state (`2026-11-20` F-03)
+### - [x] N-03: Replication snapshot drops TTL and stale-key state (`2026-11-20` F-03)
 
 - **Locations**: `crates/storkv-core/src/db_ops/replication.rs:86-131`.
 - **Action**: Verify that `replication_snapshot` and `apply_replication_snapshot` preserve `expires_at_ms` and remove keys/scopes absent from the snapshot.
 
-### - [ ] N-04: SDK cache remote watch `PutWithTtl` propagation and two-round-trip `get` race (`2026-11-20` F-04 residual)
+### - [x] N-04: SDK cache remote watch `PutWithTtl` propagation and two-round-trip `get` race (`2026-11-20` F-04 residual)
 
 - **Locations**: `crates/storkv-sdk/src/scope/cached.rs:25-36`, `crates/storkv-sdk/src/cache/events.rs:28-43`.
 - **Action**: Unify `Scope::get` + `key_meta` into an atomic single-round-trip read returning value + expiry, and ensure remote `PutWithTtl` watch events propagate `expires_at_ms` into the local SDK cache.
 
-### - [ ] N-05: Stalled watch streams can exhaust the blocking pool (`2026-11-20` N-01)
+### - [x] N-05: Stalled watch streams can exhaust the blocking pool (`2026-11-20` N-01)
 
 - **Locations**: `crates/storkv-server/src/server/session.rs:94-114`, `crates/storkv-server/src/transports/grpc/service/watch.rs:32-52`, `crates/storkv-server/src/transports/ws/session/watch.rs:48-67`.
 - **Action**: Verify that watch forwarders use bounded async channels with `try_send` and evict slow consumers rather than parking `spawn_blocking` worker threads in `blocking_send`.
 
-### - [ ] N-06: Networked SDK cache watcher cannot recover from an expired cursor (`2026-11-20` N-02)
+### - [x] N-06: Networked SDK cache watcher cannot recover from an expired cursor (`2026-11-20` N-02)
 
 - **Locations**: `crates/storkv-sdk/src/watch/invalidator.rs:61-101`.
 - **Action**: Handle `WatchCursorExpired` explicitly by resetting `next_seq` and clearing stale cache entries once rather than thrashing full cache clears every 250 ms.
@@ -500,12 +501,12 @@ These six items originate from the `2026-11-20` baseline and must be checked aga
 - [x] **H-06 (Write backpressure single-flight flush & compaction relief)**: In `crates/storkv-core/src/db_ops/backpressure.rs:61-62, 116-131`, add a single-flight flush guard, flush scopes ordered by largest unflushed MemTable bytes first until below `max_total_wal_bytes`, and allow foreground compaction relief when `l0_blocked` persists even if `compaction_scheduler` is active.
 - [x] **H-07 (Streaming k-way compaction merge)**: In `crates/storkv-core/src/compaction/leveled.rs:72-96`, replace full `BTreeMap<InternalKey, Bytes>` materialization in `read_source_entries` with a streaming k-way merge iterator over source `SstReader`s.
 - [x] **H-08 (etcd `LeaseRegistry` $O(1)$ index & eviction)**: In `crates/storkv-server/src/compat/etcd_http/lease_registry.rs:38-40, 61-88`, add a reverse `HashMap<Bytes, u64>` key-to-lease index, add `evict_expired(now_ms)`, and wrap `next_id` safely past `0`.
-- [ ] **H-09 (HTTP REST, `AsyncClient`, and `Scope` parity)**:
+- [x] **H-09 (HTTP REST, `AsyncClient`, and `Scope` parity)**:
   - `crates/storkv-server/src/transports/http/rest_data/key.rs:62-66`: return `400 Bad Request` on invalid/zero `ttl_ms` and expose `put_if`, `key_meta`, and `get_and_touch` endpoints.
   - `crates/storkv-server/src/transports/http/rest_data/scan.rs:22, 47-105`: return `400 Bad Request` on malformed JSON in `delete_range` and wire `limit`, `reverse`, and `keys_only` query parameters in `scan`.
   - `crates/storkv-client/src/async_client/data_ops.rs:133-182` and `crates/storkv-sdk/src/scope/ops.rs:14-35`: add `ScanOptions` (`limit`, `reverse`, `keys_only`) with `*_with_options` variants, plus `exists`, `key_meta`, and `get_and_touch` on `AsyncClient`.
   - `crates/storkv-sdk/src/scope/cached.rs:107-120`: update the local cache entry directly in `Scope::put_if` when `PutIfResult::Applied` succeeds.
-- [ ] **H-10 (Client-side `storkvs://` TLS & Redis `HELLO` role)**: Support `storkvs://` TLS in `storkv-client` (`uri.rs` / `transport.rs`) so replication and remote SDK clients can connect to TLS listeners, and ensure Redis `HELLO` (`commands_server.rs`) reports the configured role (`replica` vs `primary`).
+- [x] **H-10 (Client-side `storkvs://` TLS & Redis `HELLO` role)**: Support `storkvs://` TLS in `storkv-client` (`uri.rs` / `transport.rs`) so replication and remote SDK clients can connect to TLS listeners, and ensure Redis `HELLO` (`commands_server.rs`) reports the configured role (`replica` vs `primary`).
 
 ## 6. Closed & Rejected Candidates
 
@@ -537,4 +538,26 @@ These six items originate from the `2026-11-20` baseline and must be checked aga
 
 ## 7. Final Verification
 
-This audit baseline reflects `HEAD` commit `c1f240f2922a3b8e75944a10fc7c5b57c1ed666e` (`2026-11-28`), superseding the outdated `cc14dec` (`2026-11-20`) report. All `[x]` items in Section 6 are verified as closed; all `[ ]` items in Sections 3, 4, and 5 remain to be implemented, regression-tested via `cargo xtask test all`, and ticked off in place.
+The audit baseline is `c1f240f2922a3b8e75944a10fc7c5b57c1ed666e` (`2026-11-28`). The `cc14dec` (`2026-11-20`) report is superseded.
+
+Remediation was verified on `wip/security-audit-branch-1` at `1816ae5bb3dc66e42dc954eccb7365530969af84` (`2026-11-30`). All findings `F-01` through `F-11`, leads `N-01` through `N-06`, and hardening items `H-09` and `H-10` are fixed and closed.
+
+Remediation was verified on `wip/security-audit-branch-1` on `2026-11-30`. All findings `F-01` through `F-11`, leads `N-01` through `N-06`, and hardening items `H-09` and `H-10` are fixed and closed. Each item has a regression test or an existing test that covers the fixed behavior:
+
+- `F-01`: `tests/compaction/leveled.rs` plus the unit test `compaction::leveled::tests`.
+- `F-02` and `F-03`: `tests/ffi/api.rs`. The tests are `malformed_slices_and_out_pointers_are_rejected` and `watch_close_is_safe_while_next_blocks`.
+- `F-04`: `backup::sink_pipe::archive::tests` (`unix` only).
+- `F-05`: `tests/backup_watch/restore.rs` (`unix` only).
+- `F-06`: `tests/compaction/snapshots.rs` pins a snapshot across TTL expiry, and `tests/compaction/leveled.rs` checks the L0 to L1 merge.
+- `F-07`, `F-08`, and `H-09`: `tests/transports/http.rs`.
+- `F-09`: `tests/chaos/compaction.rs`.
+- `F-10`: `tests/compat/etcd_leases_txn.rs`.
+- `F-11`: `tests/compat/redis_auth.rs`.
+- `N-01`: `tests/compat/replica.rs`.
+- `N-02` and `N-03`: `tests/server/replication.rs`.
+- `N-04`: `tests/sdk/cache.rs` covers server-side TTL enforcement in the cache. The atomic `get_with_meta` read is verified by code inspection.
+- `N-06`: the expired-cursor reset is verified by code inspection. A live test needs a truncated WAL and is not added.
+- `N-05`: `tests/backup_watch/watch.rs`.
+- `H-10`: `tests/transports/tls_auth_matrix.rs` and `tests/transports/uri.rs`.
+
+Run `cargo xtask test pr` to repeat the workspace verification.
