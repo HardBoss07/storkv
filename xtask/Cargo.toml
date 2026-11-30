@@ -15,5 +15,5 @@ name = "xtask"
 path = "src/main.rs"
 
 [dependencies]
-ctrlc = "3"
+ctrlc.workspace = true
 rcgen.workspace = true

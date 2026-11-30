@@ -29,7 +29,7 @@ thiserror.workspace = true
 tokio = { workspace = true, features = ["rt", "sync", "time"] }
 serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
-postcard = { version = "1", optional = true, features = ["alloc"] }
+postcard = { workspace = true, optional = true }
 
 [features]
 default = ["json"]
