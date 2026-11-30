@@ -162,8 +162,16 @@ fn apply_compaction_result<FS: FileSystem>(
     sources: &[(u8, SstFileMeta)],
     new_metadata: Option<SstFileMeta>,
 ) {
+    apply_to_levels(&scope.sst_levels, sources, new_metadata);
+}
+
+fn apply_to_levels(
+    levels: &parking_lot::RwLock<std::collections::BTreeMap<u8, Vec<SstFileMeta>>>,
+    sources: &[(u8, SstFileMeta)],
+    new_metadata: Option<SstFileMeta>,
+) {
     let compacted: HashSet<u64> = sources.iter().map(|(_, meta)| meta.file_num).collect();
-    let mut levels = scope.sst_levels.write();
+    let mut levels = levels.write();
     for files in levels.values_mut() {
         files.retain(|file| !compacted.contains(&file.file_num));
     }
@@ -174,4 +182,41 @@ fn apply_compaction_result<FS: FileSystem>(
 
 fn is_expired(internal_key: &InternalKey, now_ms: TimestampMs) -> bool {
     internal_key.expires_at_ms != 0 && internal_key.expires_at_ms <= now_ms.get()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use parking_lot::RwLock;
+    use std::collections::BTreeMap;
+
+    fn file(level: u8, file_num: u64) -> SstFileMeta {
+        SstFileMeta {
+            level,
+            scope_id: 7,
+            file_num,
+            file_size: 1,
+            min_seq: 1,
+            max_seq: 1,
+            max_expires_at_ms: 0,
+            min_key: Bytes::from_static(b"a"),
+            max_key: Bytes::from_static(b"z"),
+        }
+    }
+
+    #[test]
+    fn compaction_keeps_l0_files_appended_after_source_selection() {
+        let levels = RwLock::new(BTreeMap::from([
+            (0, vec![file(0, 1), file(0, 2)]),
+            (1, vec![file(1, 3)]),
+        ]));
+        let sources = vec![(0, file(0, 1))];
+        apply_to_levels(&levels, &sources, Some(file(1, 4)));
+
+        let levels = levels.read();
+        let l0: Vec<u64> = levels[&0].iter().map(|file| file.file_num).collect();
+        assert_eq!(l0, vec![2], "a concurrent L0 flush must survive");
+        let l1: Vec<u64> = levels[&1].iter().map(|file| file.file_num).collect();
+        assert_eq!(l1, vec![3, 4]);
+    }
 }

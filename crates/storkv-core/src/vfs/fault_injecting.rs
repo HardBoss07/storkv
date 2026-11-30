@@ -13,6 +13,7 @@ pub struct FaultInjectingFs<FS: FileSystem> {
     inner: FS,
     fail_writes: Arc<AtomicBool>,
     fail_syncs: Arc<AtomicBool>,
+    fail_removes: Arc<AtomicBool>,
     write_byte_limit: AtomicUsize,
 }
 
@@ -23,6 +24,7 @@ impl<FS: FileSystem> FaultInjectingFs<FS> {
             inner,
             fail_writes: Arc::new(AtomicBool::new(false)),
             fail_syncs: Arc::new(AtomicBool::new(false)),
+            fail_removes: Arc::new(AtomicBool::new(false)),
             write_byte_limit: AtomicUsize::new(usize::MAX),
         }
     }
@@ -35,6 +37,11 @@ impl<FS: FileSystem> FaultInjectingFs<FS> {
     /// Make every subsequent sync fail when enabled.
     pub fn set_fail_syncs(&self, fail: bool) {
         self.fail_syncs.store(fail, Ordering::SeqCst);
+    }
+
+    /// Make every subsequent file removal fail when enabled.
+    pub fn set_fail_removes(&self, fail: bool) {
+        self.fail_removes.store(fail, Ordering::SeqCst);
     }
 
     /// Make writes fail after the given number of bytes.
@@ -151,6 +158,11 @@ impl<FS: FileSystem> FileSystem for Arc<FaultInjectingFs<FS>> {
     }
 
     fn remove_file(&self, path: &Path) -> Result<()> {
+        if self.fail_removes.load(Ordering::SeqCst) {
+            return Err(StorkvError::Io(std::io::Error::other(
+                "Injected remove_file failure",
+            )));
+        }
         self.inner.remove_file(path)
     }
 
