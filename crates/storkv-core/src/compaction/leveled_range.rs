@@ -18,7 +18,7 @@ use super::{Compactor, RateLimiter};
 const TARGET_MIN_LEVEL: u8 = 1;
 
 impl Compactor {
-    /// Merge the SSTables that overlap `[start, end)` into the highest
+    /// Merge the `SSTables` that overlap `[start, end)` into the highest
     /// selected level. Files outside the range stay untouched.
     pub(crate) fn compact_range<FS: FileSystem>(
         scope: &Arc<Scope<FS>>,
@@ -115,7 +115,7 @@ fn write_range_sstable<FS: FileSystem>(
     entries: Vec<(InternalKey, Bytes)>,
     rate_limiter: Option<&RateLimiter>,
 ) -> Result<SstFileMeta> {
-    let new_sst_path = scope.scope_dir.join(format!("{:016x}.sst", new_file_num));
+    let new_sst_path = scope.scope_dir.join(format!("{new_file_num:016x}.sst"));
     let mut new_file = scope.fs.create_file(&new_sst_path)?;
     let mut writer = SstWriter::new(
         &mut new_file,

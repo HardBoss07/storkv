@@ -1,4 +1,4 @@
-//! Streaming k-way merge over compaction source SSTables.
+//! Streaming k-way merge over compaction source `SSTables`.
 //!
 //! Each source is read one data block at a time. The merge keeps one buffered
 //! entry per source plus a binary heap of those entries, so peak memory is one
@@ -49,7 +49,7 @@ impl Cursor {
     }
 }
 
-/// Merge every source SSTable in key order and call `emit` for each entry.
+/// Merge every source `SSTable` in key order and call `emit` for each entry.
 ///
 /// The callback runs once per unique internal key. Identical keys from more
 /// than one source are emitted once.

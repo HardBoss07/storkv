@@ -63,7 +63,7 @@ fn write_compacted_sstable<FS: FileSystem>(
     now_ms: TimestampMs,
     rate_limiter: Option<&RateLimiter>,
 ) -> Result<Option<SstFileMeta>> {
-    let new_sst_path = scope.scope_dir.join(format!("{:016x}.sst", new_file_num));
+    let new_sst_path = scope.scope_dir.join(format!("{new_file_num:016x}.sst"));
     let mut new_file = scope.fs.create_file(&new_sst_path)?;
     let mut writer = SstWriter::new(
         &mut new_file,
@@ -155,7 +155,7 @@ fn write_compacted_sstable<FS: FileSystem>(
 
 /// Remove only the compacted inputs and add the new file.
 ///
-/// L0 SSTables that a concurrent flush appended during compaction stay in
+/// L0 `SSTables` that a concurrent flush appended during compaction stay in
 /// place. Their file numbers are not in `sources`.
 fn apply_compaction_result<FS: FileSystem>(
     scope: &Arc<Scope<FS>>,
@@ -180,7 +180,7 @@ fn apply_to_levels(
     }
 }
 
-fn is_expired(internal_key: &InternalKey, now_ms: TimestampMs) -> bool {
+const fn is_expired(internal_key: &InternalKey, now_ms: TimestampMs) -> bool {
     internal_key.expires_at_ms != 0 && internal_key.expires_at_ms <= now_ms.get()
 }
 

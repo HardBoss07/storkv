@@ -23,7 +23,7 @@ use std::time::{Duration, Instant};
 pub struct Compactor;
 
 impl Compactor {
-    /// Run Leveled or FIFO compaction on a scope respecting gc_safe_seq
+    /// Run Leveled or FIFO compaction on a scope respecting `gc_safe_seq`
     ///
     /// # Errors
     ///
@@ -43,7 +43,7 @@ impl Compactor {
             Retention::Ttl {
                 compaction_style: CompactionStyle::Fifo,
                 ..
-            } => Self::compact_fifo(scope, now_ms),
+            } => Ok(Self::compact_fifo(scope, now_ms)),
             _ => Self::compact_leveled(scope, gc_safe_seq, next_file_num, now_ms, rate_limiter),
         }
     }
@@ -55,7 +55,7 @@ impl Compactor {
     }
 }
 
-/// Token-bucket limiter for compaction SSTable writes.
+/// Token-bucket limiter for compaction `SSTable` writes.
 #[derive(Clone)]
 pub struct RateLimiter {
     bucket: Arc<Mutex<Bucket>>,
@@ -90,7 +90,7 @@ impl RateLimiter {
             let mut bucket = self.bucket.lock();
             let elapsed = bucket.last_refill.elapsed().as_secs_f64();
             bucket.last_refill = Instant::now();
-            bucket.tokens = (bucket.tokens + elapsed * self.bytes_per_sec).min(self.bytes_per_sec);
+            bucket.tokens = elapsed.mul_add(self.bytes_per_sec, bucket.tokens).min(self.bytes_per_sec);
             bucket.tokens -= bytes;
             if bucket.tokens >= 0.0 {
                 return;
@@ -113,10 +113,10 @@ struct SchedulerSignal {
 
 /// Autonomous background compaction scheduler.
 ///
-/// A dedicated thread wakes when a MemTable flush notifies it. It compacts at
+/// A dedicated thread wakes when a `MemTable` flush notifies it. It compacts at
 /// most `max_background_compactions` scopes per wake, and only when a scope has
-/// at least `l0_compaction_trigger` L0 SSTables. The optional rate limiter paces
-/// the new SSTable writes. The thread stops on [`Db::close`](crate::Db) or drop.
+/// at least `l0_compaction_trigger` L0 `SSTables`. The optional rate limiter paces
+/// the new `SSTable` writes. The thread stops on [`Db::close`](crate::Db) or drop.
 pub struct CompactionScheduler<FS: FileSystem> {
     signal: Arc<SchedulerSignal>,
     worker: Mutex<Option<std::thread::JoinHandle<()>>>,
@@ -129,7 +129,7 @@ impl<FS: FileSystem + 'static> CompactionScheduler<FS> {
     /// # Errors
     ///
     /// Returns an error when the worker thread cannot start.
-    pub fn start(options: &DbOptions, inner: &Arc<DbInner<FS>>) -> crate::Result<Self> {
+    pub fn start(options: &DbOptions, inner: &Arc<DbInner<FS>>) -> Result<Self> {
         let signal = Arc::new(SchedulerSignal {
             state: Mutex::new(SignalState {
                 pending: false,
@@ -180,7 +180,7 @@ impl<FS: FileSystem + 'static> CompactionScheduler<FS> {
 }
 
 impl<FS: FileSystem> CompactionScheduler<FS> {
-    /// Wake the worker after a MemTable flush.
+    /// Wake the worker after a `MemTable` flush.
     pub fn notify(&self) {
         self.signal.state.lock().pending = true;
         self.signal.wake.notify_one();
@@ -193,7 +193,8 @@ impl<FS: FileSystem> CompactionScheduler<FS> {
         state.shutdown = true;
         self.signal.wake.notify_all();
         drop(state);
-        if let Some(worker) = self.worker.lock().take() {
+        let worker = self.worker.lock().take();
+        if let Some(worker) = worker {
             let _ = worker.join();
         }
     }

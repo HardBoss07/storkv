@@ -1,5 +1,4 @@
 //! FIFO expiry compaction policy.
-use crate::error::Result;
 use crate::manifest::{EditRecord, VersionEdit};
 use crate::scope::Scope;
 use crate::types::TimestampMs;
@@ -9,19 +8,19 @@ use std::sync::Arc;
 use super::Compactor;
 
 impl Compactor {
-    /// FIFO / Time-Window Compaction: Drop expired SSTables in O(1)
+    /// FIFO / Time-Window Compaction: Drop expired `SSTables` in O(1)
     pub(super) fn compact_fifo<FS: FileSystem>(
         scope: &Arc<Scope<FS>>,
         now_ms: TimestampMs,
-    ) -> Result<Option<VersionEdit>> {
+    ) -> Option<VersionEdit> {
         let expired_files = collect_expired_files(scope, now_ms);
         if expired_files.is_empty() {
-            return Ok(None);
+            return None;
         }
 
         let edit = delete_sst_edits(scope.scope_id, &expired_files);
         drop_expired_from_levels(scope, &expired_files);
-        Ok(Some(edit))
+        Some(edit)
     }
 }
 
@@ -38,6 +37,7 @@ fn collect_expired_files<FS: FileSystem>(
             }
         }
     }
+    drop(levels);
     expired_files
 }
 

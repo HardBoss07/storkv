@@ -8,7 +8,7 @@ use bytes::Bytes;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-/// Collect every SSTable whose key bounds overlap the half-open range.
+/// Collect every `SSTable` whose key bounds overlap the half-open range.
 ///
 /// The compacted output is one file at the highest selected level and spans the
 /// union of the selected bounds. A file inside that span must join the
@@ -18,8 +18,9 @@ pub(super) fn select_overlapping<FS: FileSystem>(
     start: Option<&[u8]>,
     end: Option<&[u8]>,
 ) -> Vec<(u8, SstFileMeta)> {
-    let levels = scope.sst_levels.read();
-    let all: Vec<(u8, SstFileMeta)> = levels
+    let all: Vec<(u8, SstFileMeta)> = scope
+        .sst_levels
+        .read()
         .iter()
         .flat_map(|(level, files)| files.iter().map(move |file| (*level, file.clone())))
         .collect();
@@ -160,6 +161,6 @@ pub(super) fn filter_entries<FS: FileSystem>(
     kept
 }
 
-fn is_expired(internal_key: &InternalKey, now_ms: TimestampMs) -> bool {
+const fn is_expired(internal_key: &InternalKey, now_ms: TimestampMs) -> bool {
     internal_key.expires_at_ms != 0 && internal_key.expires_at_ms <= now_ms.get()
 }
