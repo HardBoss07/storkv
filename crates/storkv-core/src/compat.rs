@@ -16,7 +16,7 @@ use crate::transaction::Transaction;
 pub trait KvEngine {
     /// Open (creating if necessary) a named tree.
     fn open_tree(&self, name: &str) -> Result<Tree>;
-    /// Flush pending writes. StorKV commits are already WAL-durable.
+    /// Flush pending writes. `StorKV` commits are already WAL-durable.
     fn flush(&self) -> Result<()>;
 }
 
@@ -44,7 +44,7 @@ impl Db {
                 db: self.clone(),
                 scope: ScopeHandle {
                     scope_id,
-                    name: name.to_string(),
+                    name: name.to_owned(),
                 },
             });
         }
@@ -65,7 +65,7 @@ pub struct Tree {
 
 impl Tree {
     /// Scope identifier backing this tree.
-    pub fn scope_id(&self) -> u32 {
+    pub const fn scope_id(&self) -> u32 {
         self.scope.scope_id
     }
 
@@ -206,9 +206,9 @@ impl Tree {
     ///
     /// # Errors
     ///
-    /// Never returns an error. StorKV commits are durable when they return. The signature matches the adapter trait.
-    /// Commit pending writes. StorKV writes are already durable.
-    pub fn flush(&self) -> Result<()> {
+    /// Never returns an error. `StorKV` commits are durable when they return. The signature matches the adapter trait.
+    /// Commit pending writes. `StorKV` writes are already durable.
+    pub const fn flush(&self) -> Result<()> {
         Ok(())
     }
 }

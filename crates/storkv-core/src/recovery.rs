@@ -1,6 +1,6 @@
 //! Database open recovery: scope reconstruction from the manifest.
 //!
-//! Scope options and SSTable levels are rebuilt from manifest metadata. WAL
+//! Scope options and `SSTable` levels are rebuilt from manifest metadata. WAL
 //! replay lives in the `replay` child module.
 
 use crate::manifest::{
@@ -18,15 +18,15 @@ use std::time::Duration;
 
 mod replay;
 
-pub(crate) use replay::{apply_wal_op, replay_wal, scan_wal_segments};
+pub use replay::{apply_wal_op, replay_wal, scan_wal_segments};
 
-pub(crate) struct LoadedScopes<FS: FileSystem> {
+pub struct LoadedScopes<FS: FileSystem> {
     pub scopes: HashMap<u32, Arc<Scope<FS>>>,
     pub scope_names: HashMap<String, u32>,
     pub created_default: bool,
 }
 
-pub(crate) fn load_scopes<FS: FileSystem + 'static>(
+pub fn load_scopes<FS: FileSystem + 'static>(
     fs: Arc<FS>,
     scopes_dir: &Path,
     manifest_scopes: &HashMap<u32, ScopeMeta>,
@@ -65,14 +65,14 @@ pub(crate) fn load_scopes<FS: FileSystem + 'static>(
     } else {
         let default_scope = Arc::new(Scope::new(
             0,
-            "default".to_string(),
+            "default".to_owned(),
             ScopeOptions::default(),
             fs,
             scopes_dir,
             block_cache,
         )?);
         scopes.insert(0, default_scope);
-        scope_names.insert("default".to_string(), 0);
+        scope_names.insert("default".to_owned(), 0);
         true
     };
 
@@ -100,7 +100,7 @@ fn scope_options_from_meta(meta: &ScopeMeta) -> ScopeOptions {
     let durability = match meta.durability {
         DurabilityMode::StrictFsync => Durability::StrictFsync,
         DurabilityMode::Buffered => Durability::Buffered {
-            sync_interval: Duration::from_millis(meta.sync_ms as u64),
+            sync_interval: Duration::from_millis(u64::from(meta.sync_ms)),
         },
     };
     let retention = match meta.retention {
@@ -125,7 +125,7 @@ fn scope_options_from_meta(meta: &ScopeMeta) -> ScopeOptions {
     }
 }
 
-fn storage_mode_from_meta(mode: StorageModeMode) -> StorageMode {
+const fn storage_mode_from_meta(mode: StorageModeMode) -> StorageMode {
     match mode {
         StorageModeMode::InMemory => StorageMode::InMemory,
         StorageModeMode::InMemoryPersistent => StorageMode::InMemoryPersistent,

@@ -17,7 +17,7 @@ fn main() -> Result<()> {
                 sync_interval: Duration::from_millis(100),
             },
             retention: Retention::Ttl {
-                default_ttl: Duration::from_secs(900),
+                default_ttl: Duration::from_mins(15),
                 compaction_style: CompactionStyle::Fifo,
             },
             prefix_bloom_len: Some(8),
@@ -43,7 +43,7 @@ fn main() -> Result<()> {
         &sessions,
         b"sess:abc987",
         b"user:42",
-        Duration::from_secs(1800),
+        Duration::from_mins(30),
     )?;
     tx.commit()?;
 

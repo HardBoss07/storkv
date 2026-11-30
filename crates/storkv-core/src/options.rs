@@ -2,13 +2,13 @@
 use crate::scope::{DEFAULT_MAX_WAL_PIN_AGE, DEFAULT_MAX_WAL_PIN_BYTES};
 use std::time::Duration;
 
-/// Default SSTable block cache budget in bytes (64 MiB).
+/// Default `SSTable` block cache budget in bytes (64 MiB).
 pub const DEFAULT_BLOCK_CACHE_BYTES: usize = 64 * 1024 * 1024;
 /// Default maximum un-flushed WAL bytes (256 MiB).
 pub const DEFAULT_MAX_TOTAL_WAL_BYTES: u64 = 256 * 1024 * 1024;
-/// Default L0 SSTable count that starts progressive write slowdown.
+/// Default L0 `SSTable` count that starts progressive write slowdown.
 pub const DEFAULT_L0_SLOWDOWN_WRITES_TRIGGER: usize = 8;
-/// Default L0 SSTable count that stops foreground writes.
+/// Default L0 `SSTable` count that stops foreground writes.
 pub const DEFAULT_L0_STOP_WRITES_TRIGGER: usize = 12;
 
 /// Per-write behaviour options.
@@ -28,22 +28,22 @@ pub struct DbOptions {
     pub max_wal_pin_age: Duration,
     /// Enable autonomous background compaction.
     pub enable_background_compaction: bool,
-    /// L0 SSTable count trigger that wakes the compaction scheduler.
+    /// L0 `SSTable` count trigger that wakes the compaction scheduler.
     pub l0_compaction_trigger: usize,
     /// Maximum number of concurrent background compactions.
     pub max_background_compactions: usize,
-    /// Optional rate limit for SSTable writes during compaction (bytes/sec).
+    /// Optional rate limit for `SSTable` writes during compaction (bytes/sec).
     /// `None` means no rate limiting.
     pub compaction_rate_limit_bytes_per_sec: Option<u64>,
-    /// Total byte budget of the shared SSTable block cache.
+    /// Total byte budget of the shared `SSTable` block cache.
     pub block_cache_bytes: usize,
     /// Maximum total un-flushed WAL bytes. `0` disables the watermark.
     pub max_total_wal_bytes: u64,
-    /// L0 SSTable count that starts progressive write slowdown.
+    /// L0 `SSTable` count that starts progressive write slowdown.
     ///
     /// `0` disables the slowdown delay.
     pub l0_slowdown_writes_trigger: usize,
-    /// L0 SSTable count that stops foreground writes. `0` disables the stop.
+    /// L0 `SSTable` count that stops foreground writes. `0` disables the stop.
     pub l0_stop_writes_trigger: usize,
 }
 

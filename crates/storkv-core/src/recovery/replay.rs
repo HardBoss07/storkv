@@ -12,14 +12,14 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
-pub(crate) fn replay_wal<FS: FileSystem + 'static>(
+pub fn replay_wal<FS: FileSystem + 'static>(
     fs: Arc<FS>,
     wal_dir: &Path,
     scopes: &HashMap<u32, Arc<Scope<FS>>>,
     mut max_seq: u64,
 ) -> u64 {
     let mut segment_numbers = scan_wal_segments(&*fs, wal_dir);
-    segment_numbers.sort();
+    segment_numbers.sort_unstable();
 
     for (index, &segment_number) in segment_numbers.iter().enumerate() {
         let segment_path = wal_dir.join(format!("{:016x}.wal", segment_number));
@@ -38,7 +38,7 @@ pub(crate) fn replay_wal<FS: FileSystem + 'static>(
     max_seq
 }
 
-pub(crate) fn scan_wal_segments<FS: FileSystem>(fs: &FS, wal_dir: &Path) -> Vec<u64> {
+pub fn scan_wal_segments<FS: FileSystem>(fs: &FS, wal_dir: &Path) -> Vec<u64> {
     fs.read_dir(wal_dir)
         .unwrap_or_default()
         .into_iter()
@@ -50,7 +50,7 @@ pub(crate) fn scan_wal_segments<FS: FileSystem>(fs: &FS, wal_dir: &Path) -> Vec<
         .collect()
 }
 
-pub(crate) fn apply_wal_op<FS: FileSystem>(
+pub fn apply_wal_op<FS: FileSystem>(
     scopes: &HashMap<u32, Arc<Scope<FS>>>,
     op: WalOp,
     op_seq: u64,
@@ -106,7 +106,7 @@ pub(crate) fn apply_wal_op<FS: FileSystem>(
     }
 }
 
-fn scope_id_of(op: &WalOp) -> u32 {
+const fn scope_id_of(op: &WalOp) -> u32 {
     match op {
         WalOp::Put { scope_id, .. }
         | WalOp::Delete { scope_id, .. }

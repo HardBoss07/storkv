@@ -26,13 +26,13 @@ pub struct Telemetry {
     pub last_backup_seq: AtomicU64,
     /// Total WAL segments sent to the backup sink.
     pub wal_segments_shipped_total: AtomicU64,
-    /// Total SSTable block cache hits.
+    /// Total `SSTable` block cache hits.
     pub block_cache_hits_total: AtomicU64,
-    /// Total SSTable block cache misses.
+    /// Total `SSTable` block cache misses.
     pub block_cache_misses_total: AtomicU64,
 }
 
-const _: () = assert!(std::mem::size_of::<Telemetry>() == 13 * std::mem::size_of::<u64>());
+const _: () = assert!(size_of::<Telemetry>() == 13 * size_of::<u64>());
 
 impl Telemetry {
     /// Create a counter set with all values at zero.

@@ -5,13 +5,13 @@ use crossbeam_channel::{Receiver, Sender, TrySendError};
 use parking_lot::RwLock;
 
 /// Maximum number of queued replication frames for one subscriber.
-pub const REPLICATION_CHANNEL_CAPACITY: usize = 1024;
+pub(crate) const REPLICATION_CHANNEL_CAPACITY: usize = 1024;
 /// Maximum number of concurrent replication subscribers.
-pub const MAX_REPLICATION_SUBSCRIBERS: usize = 1024;
+pub(crate) const MAX_REPLICATION_SUBSCRIBERS: usize = 1024;
 /// Maximum number of frames replayed for one resume request.
-pub const MAX_REPLICATION_REPLAY_EVENTS: usize = 1024;
+pub(crate) const MAX_REPLICATION_REPLAY_EVENTS: usize = 1024;
 /// Maximum total payload bytes replayed for one resume request.
-pub const MAX_REPLICATION_REPLAY_BYTES: usize = 16 * 1024 * 1024;
+pub(crate) const MAX_REPLICATION_REPLAY_BYTES: usize = 16 * 1024 * 1024;
 
 /// Registry of replication frame subscribers.
 ///
@@ -30,7 +30,7 @@ impl Default for ReplicationRegistry {
 
 impl ReplicationRegistry {
     /// Create an empty registry.
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self {
             subscribers: RwLock::new(Vec::new()),
         }
@@ -89,16 +89,16 @@ impl ReplicationRegistry {
         let mut subscribers = self.subscribers.write();
         subscribers.retain(|sender| match sender.try_send(frame.clone()) {
             Ok(()) => true,
-            Err(TrySendError::Full(_)) | Err(TrySendError::Disconnected(_)) => false,
+            Err(TrySendError::Full(_) | TrySendError::Disconnected(_)) => false,
         });
     }
 }
 
-pub(crate) fn frame_payload_bytes(frame: &WalBatchFrame) -> usize {
+pub fn frame_payload_bytes(frame: &WalBatchFrame) -> usize {
     frame.ops.iter().map(wal_op_payload_bytes).sum()
 }
 
-fn wal_op_payload_bytes(op: &WalOp) -> usize {
+const fn wal_op_payload_bytes(op: &WalOp) -> usize {
     match op {
         WalOp::Put { key, val, .. } => key.len() + val.len(),
         WalOp::Delete { key, .. } => key.len(),

@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-pub(crate) const SNAPSHOT_MAGIC: &[u8; 9] = b"STORKSNAP";
-pub(crate) const SNAPSHOT_VERSION: u16 = 1;
+pub const SNAPSHOT_MAGIC: &[u8; 9] = b"STORKSNAP";
+pub const SNAPSHOT_VERSION: u16 = 1;
 const SNAPSHOT_DIR: &str = "snapshots";
 /// Size of the fixed-width fields that follow the magic bytes: version,
 /// sequence number, and entry count.
@@ -24,7 +24,7 @@ const U32_SIZE: usize = 4;
 const U64_SIZE: usize = 8;
 
 /// Path of the recovery snapshot for one scope.
-pub(crate) fn snapshot_path(db_root: &Path, scope_id: u32) -> PathBuf {
+pub fn snapshot_path(db_root: &Path, scope_id: u32) -> PathBuf {
     db_root
         .join(SNAPSHOT_DIR)
         .join(format!("{:08x}.snapshot", scope_id))
@@ -91,7 +91,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
 /// # Errors
 ///
 /// Returns an error when the snapshot is present but malformed.
-pub(crate) fn load_scope_snapshot<FS: FileSystem>(
+pub fn load_scope_snapshot<FS: FileSystem>(
     fs: &FS,
     db_root: &Path,
     scope: &Arc<Scope<FS>>,

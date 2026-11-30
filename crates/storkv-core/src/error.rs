@@ -2,10 +2,10 @@
 use std::path::PathBuf;
 use thiserror::Error;
 
-/// Result alias for StorKV operations.
+/// Result alias for `StorKV` operations.
 pub type Result<T> = std::result::Result<T, StorkvError>;
 
-/// Error type for all StorKV operations.
+/// Error type for all `StorKV` operations.
 #[derive(Error, Debug)]
 #[non_exhaustive]
 pub enum StorkvError {

@@ -82,9 +82,9 @@ impl TimestampMs {
 }
 
 // Identifiers are layout-transparent and must never grow padding.
-const _: () = assert!(std::mem::size_of::<ScopeId>() == std::mem::size_of::<u32>());
-const _: () = assert!(std::mem::size_of::<SequenceNumber>() == std::mem::size_of::<u64>());
-const _: () = assert!(std::mem::size_of::<FileNumber>() == std::mem::size_of::<u64>());
-const _: () = assert!(std::mem::size_of::<TimestampMs>() == std::mem::size_of::<u64>());
-const _: () = assert!(std::mem::align_of::<ScopeId>() == std::mem::align_of::<u32>());
-const _: () = assert!(std::mem::align_of::<SequenceNumber>() == std::mem::align_of::<u64>());
+const _: () = assert!(size_of::<ScopeId>() == size_of::<u32>());
+const _: () = assert!(size_of::<SequenceNumber>() == size_of::<u64>());
+const _: () = assert!(size_of::<FileNumber>() == size_of::<u64>());
+const _: () = assert!(size_of::<TimestampMs>() == size_of::<u64>());
+const _: () = assert!(align_of::<ScopeId>() == align_of::<u32>());
+const _: () = assert!(align_of::<SequenceNumber>() == align_of::<u64>());

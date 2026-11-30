@@ -67,38 +67,38 @@ pub enum ChangeEvent {
     },
 }
 
-const _: () = assert!(std::mem::size_of::<ChangeEvent>() <= 96);
+const _: () = assert!(size_of::<ChangeEvent>() <= 96);
 
 impl ChangeEvent {
     /// Return the commit sequence number of the event.
-    pub fn seq(&self) -> u64 {
+    pub const fn seq(&self) -> u64 {
         match self {
-            ChangeEvent::Put { seq, .. } => *seq,
-            ChangeEvent::Delete { seq, .. } => *seq,
-            ChangeEvent::DropScope { seq, .. } => *seq,
-            ChangeEvent::InvalidateScope { seq, .. } => *seq,
-            ChangeEvent::Expired { seq, .. } => *seq,
+            Self::Put { seq, .. } => *seq,
+            Self::Delete { seq, .. } => *seq,
+            Self::DropScope { seq, .. } => *seq,
+            Self::InvalidateScope { seq, .. } => *seq,
+            Self::Expired { seq, .. } => *seq,
         }
     }
 
     /// Return the identifier of the changed scope.
-    pub fn scope_id(&self) -> u32 {
+    pub const fn scope_id(&self) -> u32 {
         match self {
-            ChangeEvent::Put { scope_id, .. } => *scope_id,
-            ChangeEvent::Delete { scope_id, .. } => *scope_id,
-            ChangeEvent::DropScope { scope_id, .. } => *scope_id,
-            ChangeEvent::InvalidateScope { scope_id, .. } => *scope_id,
-            ChangeEvent::Expired { scope_id, .. } => *scope_id,
+            Self::Put { scope_id, .. } => *scope_id,
+            Self::Delete { scope_id, .. } => *scope_id,
+            Self::DropScope { scope_id, .. } => *scope_id,
+            Self::InvalidateScope { scope_id, .. } => *scope_id,
+            Self::Expired { scope_id, .. } => *scope_id,
         }
     }
 
-    pub(crate) fn payload_bytes(&self) -> usize {
+    pub(crate) const fn payload_bytes(&self) -> usize {
         match self {
-            ChangeEvent::Put { key, value, .. } => key.len() + value.len(),
-            ChangeEvent::Delete { key, .. } => key.len(),
-            ChangeEvent::DropScope { .. } => 0,
-            ChangeEvent::InvalidateScope { .. } => 0,
-            ChangeEvent::Expired { key, .. } => key.len(),
+            Self::Put { key, value, .. } => key.len() + value.len(),
+            Self::Delete { key, .. } => key.len(),
+            Self::DropScope { .. } => 0,
+            Self::InvalidateScope { .. } => 0,
+            Self::Expired { key, .. } => key.len(),
         }
     }
 }
@@ -116,7 +116,7 @@ impl Default for WatchRegistry {
 
 impl WatchRegistry {
     /// Create an empty registry.
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self {
             subscribers: RwLock::new(Vec::new()),
         }
@@ -180,7 +180,7 @@ impl WatchRegistry {
         let mut subscribers = self.subscribers.write();
         subscribers.retain(|sender| match sender.try_send(event.clone()) {
             Ok(()) => true,
-            Err(TrySendError::Full(_)) | Err(TrySendError::Disconnected(_)) => false,
+            Err(TrySendError::Full(_) | TrySendError::Disconnected(_)) => false,
         });
     }
 }

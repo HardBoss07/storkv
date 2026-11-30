@@ -1,4 +1,4 @@
-//! StorKV embedded storage engine.
+//! `StorKV` embedded storage engine.
 //!
 //! `storkv-core` implements an LSM-tree key/value store with MVCC snapshot
 //! isolation, scoped isolation, TTL retention, prefix Bloom filters, merge

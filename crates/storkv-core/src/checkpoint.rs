@@ -63,8 +63,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
         destination_file.sync_all()?;
 
         let manifest_name = String::from_utf8_lossy(&current_contents)
-            .trim()
-            .to_string();
+            .trim().to_owned();
         let manifest_source = self.db_root.join(&manifest_name);
         let manifest_destination = dest_dir.join(&manifest_name);
         let Ok(mut manifest_file) = self.fs.open_file(&manifest_source) else {

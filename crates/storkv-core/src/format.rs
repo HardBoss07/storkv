@@ -6,8 +6,8 @@ pub const MAX_KEY_LEN: usize = 65_535;
 /// Maximum value length in bytes (256 MiB).
 pub const MAX_VAL_LEN: usize = 268_435_456; // 256 MiB
 
-const INTERNAL_KEY_TAG_LEN: usize = std::mem::size_of::<u64>();
-const INTERNAL_KEY_EXPIRY_LEN: usize = std::mem::size_of::<u64>();
+const INTERNAL_KEY_TAG_LEN: usize = size_of::<u64>();
+const INTERNAL_KEY_EXPIRY_LEN: usize = size_of::<u64>();
 const INTERNAL_KEY_OVERHEAD: usize = INTERNAL_KEY_TAG_LEN + INTERNAL_KEY_EXPIRY_LEN;
 
 /// Kind of an internal key entry.
@@ -26,12 +26,12 @@ pub enum ValueType {
 
 impl ValueType {
     /// Decode a value type byte.
-    pub fn from_u8(v: u8) -> Option<Self> {
+    pub const fn from_u8(v: u8) -> Option<Self> {
         match v {
-            0x01 => Some(ValueType::Value),
-            0x02 => Some(ValueType::Tombstone),
-            0x03 => Some(ValueType::MergeOperand),
-            0x04 => Some(ValueType::RangeTombstone),
+            0x01 => Some(Self::Value),
+            0x02 => Some(Self::Tombstone),
+            0x03 => Some(Self::MergeOperand),
+            0x04 => Some(Self::RangeTombstone),
             _ => None,
         }
     }
@@ -39,11 +39,11 @@ impl ValueType {
 
 /// Internal Key encoding:
 /// +-----------------------+------------------------+-------------------------+
-/// | user_key ([u8; N])    | inverted_tag (u64 BE)  | expires_at_ms (u64 LE)  |
+/// | `user_key` ([u8; N])    | `inverted_tag` (u64 BE)  | `expires_at_ms` (u64 LE)  |
 /// +-----------------------+------------------------+-------------------------+
 /// |<------ N bytes ------>|<------- 8 bytes ------>|<------- 8 bytes ------->|
 ///
-/// inverted_tag = !((seq << 8) | (value_type as u64)) serialized in Big-Endian.
+/// `inverted_tag` = !((seq << 8) | (`value_type` as u64)) serialized in Big-Endian.
 /// Internal key: user key, commit sequence, value type, and expiry time.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct InternalKey {
@@ -83,12 +83,12 @@ impl PartialOrd for InternalKey {
 
 impl InternalKey {
     /// Build an internal key.
-    pub fn new(user_key: Bytes, seq: u64, value_type: ValueType, expires_at_ms: u64) -> Self {
+    pub const fn new(user_key: Bytes, seq: u64, value_type: ValueType, expires_at_ms: u64) -> Self {
         Self {
-            user_key,
             seq,
-            value_type,
             expires_at_ms,
+            user_key,
+            value_type,
         }
     }
 
@@ -124,10 +124,10 @@ impl InternalKey {
         let expires_at_ms = u64::from_le_bytes(exp_bytes);
 
         Some(Self {
-            user_key,
             seq,
-            value_type,
             expires_at_ms,
+            user_key,
+            value_type,
         })
     }
 }
