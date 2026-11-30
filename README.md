@@ -43,7 +43,7 @@ On Unix, the admin socket uses mode `0600` in a directory with mode `0700`. Use 
 
 ## Requirements
 
-- Rust 1.87 or later.
+- Rust 1.100 or later.
 - Rust 2024 edition.
 
 ## Build
