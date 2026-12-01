@@ -1,3 +1,17 @@
+//! CLI integration tests.
+
+#![allow(
+    missing_docs,
+    unreachable_pub,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic_in_result_fn,
+    clippy::tests_outside_test_module,
+    clippy::redundant_pub_crate,
+    clippy::used_underscore_binding,
+    reason = "integration test binaries assert via panics and define top-level #[test] functions"
+)]
+
 use std::io::Write;
 use std::sync::Arc;
 use storkv_cli::CliRunner;
@@ -87,8 +101,8 @@ fn test_cli_doctor_healthy_and_corrupt() {
 
     // Put enough entries to flush an SSTable
     for i in 0..100 {
-        let k = format!("doctor_k_{:04}", i);
-        let v = format!("doctor_v_{:04}", i);
+        let k = format!("doctor_k_{i:04}");
+        let v = format!("doctor_v_{i:04}");
         db.put(&default_scope, k.as_bytes(), v.as_bytes()).unwrap();
     }
     // Force a flush
@@ -192,8 +206,8 @@ async fn test_backup_under_live_writes_produces_openable_snapshot() {
         client
             .put(
                 &scope,
-                format!("live:{:04}", index).as_bytes(),
-                format!("value:{:04}", index).as_bytes(),
+                format!("live:{index:04}").as_bytes(),
+                format!("value:{index:04}").as_bytes(),
             )
             .await
             .unwrap();
@@ -206,8 +220,8 @@ async fn test_backup_under_live_writes_produces_openable_snapshot() {
             writer_client
                 .put(
                     &writer_scope,
-                    format!("live:{:04}", index).as_bytes(),
-                    format!("updated:{:04}", index).as_bytes(),
+                    format!("live:{index:04}").as_bytes(),
+                    format!("updated:{index:04}").as_bytes(),
                 )
                 .await
                 .unwrap();
