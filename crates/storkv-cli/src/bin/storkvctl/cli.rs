@@ -17,7 +17,7 @@ pub(crate) enum Commands {
         #[arg(long, default_value = "127.0.0.1:7878")]
         sock: String,
     },
-    /// Inspect offline data directory integrity (SSTables, MANIFEST)
+    /// Inspect offline data directory integrity (`SSTables`, MANIFEST)
     Doctor {
         #[arg(long, default_value = "./data/storkv")]
         data_dir: PathBuf,

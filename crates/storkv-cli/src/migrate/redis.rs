@@ -14,9 +14,13 @@ enum Reply {
     Error(String),
     Integer(i64),
     Bulk(Option<Vec<u8>>),
-    Array(Option<Vec<Reply>>),
+    Array(Option<Vec<Self>>),
 }
 
+#[expect(
+    clippy::future_not_send,
+    reason = "the migration reader runs on a single task"
+)]
 pub(super) async fn read_redis(url: &str) -> Result<Vec<Record>, Box<dyn Error>> {
     let address = redis_address(url);
     let stream = TcpStream::connect(&address).await?;
@@ -38,13 +42,11 @@ pub(super) async fn read_redis(url: &str) -> Result<Vec<Record>, Box<dyn Error>>
             return Err("redis SCAN returned an unexpected reply".into());
         };
         let mut parts = parts.into_iter();
-        let next_cursor = match parts.next() {
-            Some(Reply::Bulk(Some(cursor))) => cursor,
-            _ => return Err("redis SCAN returned an invalid cursor".into()),
+        let Some(Reply::Bulk(Some(next_cursor))) = parts.next() else {
+            return Err("redis SCAN returned an invalid cursor".into());
         };
-        let keys = match parts.next() {
-            Some(Reply::Array(Some(keys))) => keys,
-            _ => return Err("redis SCAN returned an invalid key list".into()),
+        let Some(Reply::Array(Some(keys))) = parts.next() else {
+            return Err("redis SCAN returned an invalid key list".into());
         };
         cursor = next_cursor;
         for key in keys {
@@ -67,12 +69,16 @@ fn redis_address(url: &str) -> String {
     let address = url.strip_prefix("redis://").unwrap_or(url);
     let address = address.split('/').next().unwrap_or(address);
     if address.contains(':') {
-        address.to_string()
+        address.to_owned()
     } else {
         format!("{address}:6379")
     }
 }
 
+#[expect(
+    clippy::future_not_send,
+    reason = "the migration reader runs on a single task"
+)]
 async fn fetch_record<W, R>(
     writer: &mut W,
     reader: &mut R,
@@ -124,10 +130,14 @@ async fn send_command<W: AsyncWriteExt + Unpin>(
 
 type ReplyFuture<'a> = Pin<Box<dyn Future<Output = Result<Reply, Box<dyn Error>>> + 'a>>;
 
-fn read_reply<'a, R: AsyncBufRead + Unpin>(reader: &'a mut R) -> ReplyFuture<'a> {
+fn read_reply<R: AsyncBufRead + Unpin>(reader: &mut R) -> ReplyFuture<'_> {
     Box::pin(read_reply_inner(reader))
 }
 
+#[expect(
+    clippy::future_not_send,
+    reason = "the migration reader runs on a single task"
+)]
 async fn read_reply_inner<R: AsyncBufRead + Unpin>(
     reader: &mut R,
 ) -> Result<Reply, Box<dyn Error>> {
@@ -166,6 +176,10 @@ async fn read_bulk<R: AsyncBufRead + Unpin>(
     Ok(Reply::Bulk(Some(data)))
 }
 
+#[expect(
+    clippy::future_not_send,
+    reason = "the migration reader runs on a single task"
+)]
 async fn read_array<R: AsyncBufRead + Unpin>(
     reader: &mut R,
     count: &[u8],

@@ -16,7 +16,7 @@ use crate::CliRunner;
 /// Result of an offline database verification run.
 #[derive(Debug)]
 pub struct DoctorReport {
-    /// Number of SSTable files checked.
+    /// Number of `SSTable` files checked.
     pub sstables_checked: usize,
     /// Number of manifest files checked.
     pub manifests_checked: usize,
@@ -25,7 +25,7 @@ pub struct DoctorReport {
 }
 
 impl CliRunner {
-    /// Verify the manifest and every SSTable in an offline data directory.
+    /// Verify the manifest and every `SSTable` in an offline data directory.
     pub fn doctor<P: AsRef<Path>>(data_dir: P) -> DoctorReport {
         let root = data_dir.as_ref();
         let mut report = DoctorReport {
@@ -52,7 +52,7 @@ fn verify_current_manifest(root: &Path, report: &mut DoctorReport) {
         Err(error) => {
             report
                 .errors
-                .push(format!("Cannot read CURRENT file: {}", error));
+                .push(format!("Cannot read CURRENT file: {error}"));
             return;
         }
     };
@@ -61,8 +61,7 @@ fn verify_current_manifest(root: &Path, report: &mut DoctorReport) {
     let manifest_path = root.join(manifest_name);
     if !manifest_path.exists() {
         report.errors.push(format!(
-            "Active manifest `{}` referenced by CURRENT not found",
-            manifest_name
+            "Active manifest `{manifest_name}` referenced by CURRENT not found"
         ));
         return;
     }
@@ -72,7 +71,7 @@ fn verify_current_manifest(root: &Path, report: &mut DoctorReport) {
     if let Err(error) = ManifestManager::open(file_system, root) {
         report
             .errors
-            .push(format!("Corrupt manifest file: {}", error));
+            .push(format!("Corrupt manifest file: {error}"));
     }
 }
 
@@ -118,10 +117,10 @@ fn verify_sst_entry(sst_path: &Path, report: &mut DoctorReport) {
 }
 
 fn verify_sstable(path: &Path) -> Result<(), String> {
-    let mut file = File::open(path).map_err(|error| format!("Open error: {}", error))?;
+    let mut file = File::open(path).map_err(|error| format!("Open error: {error}"))?;
     let file_len = file
         .metadata()
-        .map_err(|error| format!("Meta error: {}", error))?
+        .map_err(|error| format!("Meta error: {error}"))?
         .len();
     if file_len < FOOTER_SIZE as u64 {
         return Err("File smaller than SSTable footer size".into());
@@ -129,17 +128,17 @@ fn verify_sstable(path: &Path) -> Result<(), String> {
 
     let footer = read_footer(&mut file)?;
     let meta_bytes = verify_block_raw(&mut file, &footer.meta_handle, "Meta")?;
-    MetaBlock::decode(&meta_bytes).map_err(|error| format!("Corrupt MetaBlock: {}", error))?;
+    MetaBlock::decode(&meta_bytes).map_err(|error| format!("Corrupt MetaBlock: {error}"))?;
 
     let filter_bytes = verify_block_raw(&mut file, &footer.filter_handle, "Filter")?;
     BloomFilterReader::new(bytes::Bytes::from(filter_bytes))
-        .map_err(|error| format!("Corrupt BloomFilter: {}", error))?;
+        .map_err(|error| format!("Corrupt BloomFilter: {error}"))?;
 
     let index_bytes = verify_block_raw(&mut file, &footer.index_handle, "Index")?;
     let index = IndexBlockReader::decode(&index_bytes)
-        .map_err(|error| format!("Corrupt IndexBlock: {}", error))?;
+        .map_err(|error| format!("Corrupt IndexBlock: {error}"))?;
     for (index_position, entry) in index.entries.iter().enumerate() {
-        let block_name = format!("Data[{}]", index_position);
+        let block_name = format!("Data[{index_position}]");
         verify_block_raw(&mut file, &entry.handle, &block_name)?;
     }
 
@@ -147,23 +146,25 @@ fn verify_sstable(path: &Path) -> Result<(), String> {
 }
 
 fn read_footer(file: &mut File) -> Result<Footer, String> {
-    file.seek(SeekFrom::End(-(FOOTER_SIZE as i64)))
-        .map_err(|error| format!("Seek error: {}", error))?;
+    file.seek(SeekFrom::End(
+        -i64::try_from(FOOTER_SIZE).unwrap_or(i64::MAX),
+    ))
+    .map_err(|error| format!("Seek error: {error}"))?;
     let mut footer_bytes = [0u8; FOOTER_SIZE];
     file.read_exact(&mut footer_bytes)
-        .map_err(|error| format!("Read footer error: {}", error))?;
-    Footer::decode(&footer_bytes).map_err(|error| format!("Invalid SSTable footer: {}", error))
+        .map_err(|error| format!("Read footer error: {error}"))?;
+    Footer::decode(&footer_bytes).map_err(|error| format!("Invalid SSTable footer: {error}"))
 }
 
 fn verify_block_raw(file: &mut File, handle: &BlockHandle, name: &str) -> Result<Vec<u8>, String> {
     file.seek(SeekFrom::Start(handle.offset))
-        .map_err(|error| format!("Seek {} block error: {}", name, error))?;
+        .map_err(|error| format!("Seek {name} block error: {error}"))?;
 
     let full_length = handle.size as usize + BLOCK_TRAILER_SIZE;
     let mut block_bytes = vec![0u8; full_length];
     file.read_exact(&mut block_bytes)
-        .map_err(|error| format!("Read {} payload error: {}", name, error))?;
+        .map_err(|error| format!("Read {name} payload error: {error}"))?;
 
     decompress_and_verify_block(&block_bytes)
-        .map_err(|error| format!("{} block checksum failure: {}", name, error))
+        .map_err(|error| format!("{name} block checksum failure: {error}"))
 }

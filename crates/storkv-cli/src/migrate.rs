@@ -55,7 +55,7 @@ impl CliRunner {
             let record = Record {
                 key_b64: encode(key),
                 value_b64: encode(value),
-                expires_at_ms: meta.map(|meta| meta.expires_at_ms).unwrap_or(0),
+                expires_at_ms: meta.map_or(0, |meta| meta.expires_at_ms),
             };
             encoded.push_str(&serde_json::to_string(&record)?);
             encoded.push('\n');
@@ -84,7 +84,11 @@ impl CliRunner {
     ///
     /// Returns a protocol error when the Redis server replies with invalid data.
     /// Returns a client or core error when a write fails.
-    /// Copy every key from a Redis-compatible server into StorKV.
+    /// Copy every key from a Redis-compatible server into `StorKV`.
+    #[expect(
+        clippy::future_not_send,
+        reason = "the migration task runs on a single future"
+    )]
     pub async fn migrate_from_redis(
         redis_url: &str,
         target: MigrateTarget<'_>,

@@ -1,13 +1,17 @@
 //! Command line entry point and subcommand dispatch.
 
 #[path = "storkvctl/cli.rs"]
-mod cli;
+pub mod cli;
 
 use clap::Parser;
 use storkv_cli::{CliRunner, MigrateTarget};
 
 use cli::{Cli, Commands};
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one match dispatches every subcommand"
+)]
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cli = Cli::parse();
@@ -28,14 +32,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             } else {
                 eprintln!("Integrity errors detected ({}):", report.errors.len());
                 for err in report.errors {
-                    eprintln!(" - {}", err);
+                    eprintln!(" - {err}");
                 }
                 std::process::exit(1);
             }
         }
         Commands::Backup { sock, out } => {
             CliRunner::backup(&sock, &out).await?;
-            println!("Backup successfully created at {}", out);
+            println!("Backup successfully created at {out}");
         }
         Commands::BackupStatus { sock } => {
             let status = CliRunner::backup_status(&sock).await?;
@@ -95,8 +99,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             CliRunner::compact(
                 &sock,
                 scope.as_deref(),
-                start.as_deref().map(|start| start.as_bytes()),
-                end.as_deref().map(|end| end.as_bytes()),
+                start.as_deref().map(str::as_bytes),
+                end.as_deref().map(str::as_bytes),
             )
             .await?;
             println!("Compaction finished");

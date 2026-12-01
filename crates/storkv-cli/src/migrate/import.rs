@@ -16,15 +16,10 @@ pub(super) async fn apply_records(
     records: &[Record],
 ) -> Result<usize, Box<dyn Error>> {
     match target {
-        MigrateTarget::DataDir(directory) => {
-            apply_offline(directory, scope_name, records)?;
-            Ok(records.len())
-        }
-        MigrateTarget::Daemon(socket) => {
-            apply_online(socket, scope_name, records).await?;
-            Ok(records.len())
-        }
+        MigrateTarget::DataDir(directory) => apply_offline(directory, scope_name, records)?,
+        MigrateTarget::Daemon(socket) => apply_online(socket, scope_name, records).await?,
     }
+    Ok(records.len())
 }
 
 fn apply_offline(
@@ -83,16 +78,16 @@ pub(super) async fn open_online_scope(
     if name == "default" {
         return Ok(ScopeHandle {
             scope_id: 0,
-            name: name.to_string(),
+            name: name.to_owned(),
         });
     }
-    if let Ok(stats) = client.admin_stats().await {
-        if let Some(scope) = stats.scopes.iter().find(|scope| scope.name == name) {
-            return Ok(ScopeHandle {
-                scope_id: scope.scope_id,
-                name: scope.name.clone(),
-            });
-        }
+    if let Ok(stats) = client.admin_stats().await
+        && let Some(scope) = stats.scopes.iter().find(|scope| scope.name == name)
+    {
+        return Ok(ScopeHandle {
+            scope_id: scope.scope_id,
+            name: scope.name.clone(),
+        });
     }
     let scope = client
         .create_scope(
@@ -106,10 +101,11 @@ pub(super) async fn open_online_scope(
 }
 
 fn open_offline_scope(db: &Db, name: &str) -> Result<storkv_core::ScopeHandle, StorkvError> {
-    if let Some(scope_id) = db.inner().scope_names.read().get(name).copied() {
+    let existing = db.inner().scope_names.read().get(name).copied();
+    if let Some(scope_id) = existing {
         return Ok(storkv_core::ScopeHandle {
             scope_id,
-            name: name.to_string(),
+            name: name.to_owned(),
         });
     }
     db.create_scope(

@@ -46,7 +46,7 @@ impl CliRunner {
         let elapsed = start_time.elapsed();
 
         Ok(YcsbSummary {
-            workload: workload.to_string(),
+            workload: workload.to_owned(),
             total_ops: record_count + operation_count,
             elapsed_ms: elapsed.as_millis() as u64,
             ops_per_sec: (record_count + operation_count) as f64 / elapsed.as_secs_f64(),
@@ -60,7 +60,7 @@ async fn load_records(
     record_count: usize,
 ) -> Result<(), ClientError> {
     for index in 0..record_count {
-        let key = format!("user{index:0width$}", width = KEY_INDEX_WIDTH);
+        let key = format!("user{index:0KEY_INDEX_WIDTH$}");
         let value = format!("val_{}_{}", index, "payload_padding_data_for_ycsb");
         client.put(scope, key.as_bytes(), value.as_bytes()).await?;
     }
@@ -108,10 +108,10 @@ async fn execute_workload_b(
     target_key: &str,
     index: usize,
 ) -> Result<(), ClientError> {
-    if !index.is_multiple_of(YCSB_B_UPDATE_INTERVAL) {
-        read_one(client, scope, target_key).await
-    } else {
+    if index.is_multiple_of(YCSB_B_UPDATE_INTERVAL) {
         update_one(client, scope, target_key, index).await
+    } else {
+        read_one(client, scope, target_key).await
     }
 }
 
@@ -126,7 +126,7 @@ async fn update_one(
     key: &str,
     index: usize,
 ) -> Result<(), ClientError> {
-    let new_value = format!("updated_val_{}", index);
+    let new_value = format!("updated_val_{index}");
     client
         .put(scope, key.as_bytes(), new_value.as_bytes())
         .await
