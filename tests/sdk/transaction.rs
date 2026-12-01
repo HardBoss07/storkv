@@ -7,9 +7,8 @@ use storkv_sdk::{RetryPolicy, ScopeDefinition, SdkError};
 
 use crate::support;
 
-fn counter_value(bytes: Option<bytes::Bytes>) -> u64 {
+fn counter_value(bytes: Option<&Bytes>) -> u64 {
     bytes
-        .as_deref()
         .and_then(|raw| std::str::from_utf8(raw).ok())
         .and_then(|text| text.parse::<u64>().ok())
         .unwrap_or(0)
@@ -39,7 +38,8 @@ async fn occ_contention_is_retried() {
                 pool.transaction_with(policy, move |transaction| {
                     let scope = scope.clone();
                     Box::pin(async move {
-                        let current = counter_value(transaction.get(&scope, "counter").await?);
+                        let current =
+                            counter_value(transaction.get(&scope, "counter").await?.as_ref());
                         tokio::time::sleep(Duration::from_millis(2)).await;
                         transaction
                             .put(&scope, "counter", (current + 1).to_string())
@@ -55,7 +55,10 @@ async fn occ_contention_is_retried() {
             task.await.unwrap();
         }
 
-        assert_eq!(counter_value(counters.get("counter").await.unwrap()), 8);
+        assert_eq!(
+            counter_value(counters.get("counter").await.unwrap().as_ref()),
+            8
+        );
     }
 }
 
@@ -74,7 +77,7 @@ async fn explicit_transaction_commits_and_rolls_back() {
         transaction.commit().await.unwrap();
         assert_eq!(
             scope.get("committed").await.unwrap(),
-            Some(bytes::Bytes::from_static(b"yes"))
+            Some(Bytes::from_static(b"yes"))
         );
 
         let connection = pool.acquire().await.unwrap();

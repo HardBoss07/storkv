@@ -10,12 +10,12 @@ use tokio::task::JoinHandle;
 
 static TEMP_COUNTER: AtomicU64 = AtomicU64::new(1);
 
-pub struct TempDir {
+pub(crate) struct TempDir {
     path: PathBuf,
 }
 
 impl TempDir {
-    pub fn new(prefix: &str) -> Self {
+    pub(crate) fn new(prefix: &str) -> Self {
         let count = TEMP_COUNTER.fetch_add(1, Ordering::SeqCst);
         let path = std::env::temp_dir().join(format!(
             "storkv_sdk_test_{}_{}_{}",
@@ -28,7 +28,7 @@ impl TempDir {
         Self { path }
     }
 
-    pub fn path(&self) -> &Path {
+    pub(crate) fn path(&self) -> &Path {
         &self.path
     }
 }
@@ -39,7 +39,7 @@ impl Drop for TempDir {
     }
 }
 
-pub struct TestContext {
+pub(crate) struct TestContext {
     pub pool: StorkvPool,
     pub uri: String,
     _server: Option<Arc<Server>>,
@@ -49,7 +49,7 @@ pub struct TestContext {
 }
 
 impl TestContext {
-    pub async fn embedded(prefix: &str, options: StorkvPoolOptions) -> Self {
+    pub(crate) async fn embedded(prefix: &str, options: StorkvPoolOptions) -> Self {
         let dir = TempDir::new(prefix);
         let uri = format!("file://{}", dir.path().display());
         let pool = options
@@ -66,7 +66,7 @@ impl TestContext {
         }
     }
 
-    pub async fn networked(prefix: &str, options: StorkvPoolOptions) -> Self {
+    pub(crate) async fn networked(prefix: &str, options: StorkvPoolOptions) -> Self {
         let mut temp = crate::common::TempDb::new(prefix);
         let db = temp.db.take().expect("test db");
         let server = Arc::new(Server::with_db(Arc::new(db)));
@@ -103,7 +103,7 @@ impl Drop for TestContext {
     }
 }
 
-pub async fn contexts(prefix: &str) -> Vec<TestContext> {
+pub(crate) async fn contexts(prefix: &str) -> Vec<TestContext> {
     vec![
         TestContext::embedded(prefix, StorkvPoolOptions::default()).await,
         TestContext::networked(prefix, StorkvPoolOptions::default()).await,

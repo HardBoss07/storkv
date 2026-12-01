@@ -13,7 +13,7 @@ struct User {
 
 fn user(name: &str, age: u32) -> User {
     User {
-        name: name.to_string(),
+        name: name.to_owned(),
         age,
     }
 }
