@@ -102,13 +102,12 @@ fn encode_map(pairs: &[(Resp, Resp)], version: u8, destination: &mut BytesMut) {
     if version >= RESP3_VERSION {
         destination.extend_from_slice(b"%");
         destination.extend_from_slice(pairs.len().to_string().as_bytes());
-        destination.extend_from_slice(b"\r\n");
     } else {
         destination.extend_from_slice(b"*");
         let fields = pairs.len() * RESP2_MAP_FIELDS_PER_PAIR;
         destination.extend_from_slice(fields.to_string().as_bytes());
-        destination.extend_from_slice(b"\r\n");
     }
+    destination.extend_from_slice(b"\r\n");
     for (key, value) in pairs {
         encode(key, version, destination);
         encode(value, version, destination);

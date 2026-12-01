@@ -13,7 +13,7 @@ pub(crate) struct ConnectionConsistency {
 
 impl ConnectionConsistency {
     /// Create the state from a consistency level.
-    pub(crate) fn new(consistency: storkv_proto::Consistency) -> Self {
+    pub(crate) const fn new(consistency: storkv_proto::Consistency) -> Self {
         let (mode, max_lag_ms) = consistency.to_wire();
         Self {
             mode: AtomicU8::new(mode),

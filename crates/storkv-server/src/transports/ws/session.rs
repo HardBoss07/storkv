@@ -13,8 +13,8 @@ use super::json_rpc;
 use crate::server::ConnectionConsistency;
 use crate::transports::http::HttpState;
 
-mod routing;
-mod watch;
+pub mod routing;
+pub mod watch;
 
 use watch::{send_watch_error, start_watcher};
 

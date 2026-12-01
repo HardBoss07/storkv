@@ -33,13 +33,12 @@ pub(crate) fn glob_match(pattern: &[u8], text: &[u8]) -> bool {
                 b'[' => {
                     if let Some((matched, after)) =
                         match_class(&pattern[pattern_index..], &text[text_index..])
+                        && matched
                     {
-                        if matched {
-                            let consumed = pattern.len() - pattern_index - after.len();
-                            pattern_index += consumed;
-                            text_index += 1;
-                            continue;
-                        }
+                        let consumed = pattern.len() - pattern_index - after.len();
+                        pattern_index += consumed;
+                        text_index += 1;
+                        continue;
                     }
                 }
                 b'\\' => {
@@ -100,14 +99,14 @@ fn match_class<'a>(pattern: &'a [u8], text: &[u8]) -> Option<(bool, &'a [u8])> {
             index += 1;
             break;
         }
-        if pattern.get(index + 1) == Some(&b'-') {
-            if let Some(end) = pattern.get(index + 2) {
-                if target >= byte && target <= *end {
-                    matched = true;
-                }
-                index += 3;
-                continue;
+        if pattern.get(index + 1) == Some(&b'-')
+            && let Some(end) = pattern.get(index + 2)
+        {
+            if target >= byte && target <= *end {
+                matched = true;
             }
+            index += 3;
+            continue;
         }
         if target == byte {
             matched = true;

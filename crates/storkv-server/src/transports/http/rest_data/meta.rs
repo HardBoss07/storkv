@@ -60,8 +60,9 @@ pub(crate) async fn get_and_touch(
         Response::Value(value) => value,
         other => return response_payload(other),
     };
-    match value {
-        Some(value) => {
+    value.map_or_else(
+        || response_payload(Response::Value(None)),
+        |value| {
             let request = Request::PutWithTtl {
                 scope_id,
                 key,
@@ -72,9 +73,8 @@ pub(crate) async fn get_and_touch(
                 Response::Empty => response_payload(Response::Value(Some(value))),
                 other => response_payload(other),
             }
-        }
-        None => response_payload(Response::Value(None)),
-    }
+        },
+    )
 }
 
 pub(crate) async fn put_if(
@@ -91,11 +91,8 @@ pub(crate) async fn put_if(
     let Some(key) = key_from(&key, &query) else {
         return json_error(StatusCode::BAD_REQUEST, "invalid_key", "invalid base64 key");
     };
-    let parsed = match serde_json::from_slice::<Value>(&body) {
-        Ok(parsed) => parsed,
-        Err(_) => {
-            return json_error(StatusCode::BAD_REQUEST, "invalid_body", "invalid JSON body");
-        }
+    let Ok(parsed) = serde_json::from_slice::<Value>(&body) else {
+        return json_error(StatusCode::BAD_REQUEST, "invalid_body", "invalid JSON body");
     };
     let Some(value) = parsed
         .get("value_b64")
@@ -158,8 +155,7 @@ fn condition_from(parsed: &Value) -> Result<WirePutCondition, &'static str> {
 }
 
 fn positive_ttl(query: &std::collections::HashMap<String, String>) -> Option<u64> {
-    match query.get("ttl_ms") {
-        Some(raw) => raw.parse::<u64>().ok().filter(|ttl| *ttl > 0),
-        None => None,
-    }
+    query
+        .get("ttl_ms")
+        .and_then(|raw| raw.parse::<u64>().ok().filter(|ttl| *ttl > 0))
 }

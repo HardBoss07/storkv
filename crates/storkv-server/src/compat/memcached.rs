@@ -9,8 +9,8 @@ use tokio::net::{TcpListener, TcpStream};
 use crate::server::Server;
 use crate::transports::{ConnectionGuard, TransportKind};
 
-mod commands;
-mod parser;
+pub mod commands;
+pub mod parser;
 
 use commands::MemcachedSession;
 
@@ -25,7 +25,7 @@ pub(crate) async fn serve(server: Arc<Server>, listener: TcpListener) -> std::io
                 let (stream, _) = accepted?;
                 let session_server = server.clone();
                 tokio::spawn(async move {
-                    let _ = run_session(session_server, stream).await;
+                    let _ = Box::pin(run_session(session_server, stream)).await;
                 });
             }
             _ = shutdown.recv() => break,
@@ -51,15 +51,12 @@ async fn run_session(server: Arc<Server>, stream: TcpStream) -> std::io::Result<
 
         loop {
             let (command, data) = if let Some(command) = pending.take() {
-                let length = match command.data_len() {
-                    Some(length) => length,
-                    None => {
-                        let response = session.execute(command, None);
-                        if !response.is_empty() {
-                            writer.write_all(&response).await?;
-                        }
-                        continue;
+                let Some(length) = command.data_len() else {
+                    let response = session.execute(command, None);
+                    if !response.is_empty() {
+                        writer.write_all(&response).await?;
                     }
+                    continue;
                 };
                 if buffer.len() < length + 2 {
                     pending = Some(command);
@@ -113,7 +110,7 @@ async fn run_session(server: Arc<Server>, stream: TcpStream) -> std::io::Result<
     }
 }
 
-fn find_crlf(buffer: &[u8]) -> Option<usize> {
+const fn find_crlf(buffer: &[u8]) -> Option<usize> {
     let mut index = 0;
     while index + 1 < buffer.len() {
         if buffer[index] == b'\r' && buffer[index + 1] == b'\n' {

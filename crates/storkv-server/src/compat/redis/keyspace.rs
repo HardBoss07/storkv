@@ -22,7 +22,7 @@ pub(crate) struct Atomic<'a> {
     context: TransactionContext,
 }
 
-impl<'a> Atomic<'a> {
+impl Atomic<'_> {
     pub(crate) fn get(
         &mut self,
         scope: &ScopeHandle,
@@ -67,7 +67,7 @@ impl<'a> Atomic<'a> {
     }
 
     pub(crate) fn scan_prefix(
-        &mut self,
+        &self,
         scope: &ScopeHandle,
         prefix: &[u8],
     ) -> storkv_core::Result<Vec<(Bytes, Bytes)>> {
@@ -118,7 +118,7 @@ where
             Outcome::Reply(value) => return Ok(value),
             Outcome::Commit(value) => match db.inner().commit_tx(atomic.context) {
                 Ok(()) => return Ok(value),
-                Err(StorkvError::WriteConflict { .. }) => continue,
+                Err(StorkvError::WriteConflict { .. }) => {}
                 Err(error) => return Err(error),
             },
         }
@@ -145,12 +145,11 @@ pub(crate) fn put_absolute(
 
 /// Absolute expiry from a relative duration; `None` means permanent.
 pub(crate) fn expiry_from_ttl(ttl: Option<Duration>) -> u64 {
-    match ttl {
-        Some(ttl) => TimestampMs::now()
+    ttl.map_or(0, |ttl| {
+        TimestampMs::now()
             .get()
-            .saturating_add(u64::try_from(ttl.as_millis()).unwrap_or(u64::MAX)),
-        None => 0,
-    }
+            .saturating_add(u64::try_from(ttl.as_millis()).unwrap_or(u64::MAX))
+    })
 }
 
 pub(crate) fn remaining_ms(

@@ -1,7 +1,7 @@
 //! Drop-in wire compatibility front ends: Redis RESP, Memcached ASCII, and the
 //! etcd v3 JSON gateway.
 //!
-//! Every front end maps onto ordinary StorKV scopes, so data written through a
+//! Every front end maps onto ordinary `StorKV` scopes, so data written through a
 //! compatibility listener is visible to native clients, participates in MVCC,
 //! and is covered by autonomous backups.
 
@@ -25,7 +25,7 @@ pub(crate) const ETCD_SCOPE: &str = "etcd";
 /// Redis logical database name. `SELECT 0` maps to the default scope.
 pub(crate) fn redis_scope_name(database: u32) -> String {
     if database == 0 {
-        REDIS_DEFAULT_SCOPE.to_string()
+        REDIS_DEFAULT_SCOPE.to_owned()
     } else {
         format!("redis_db_{database}")
     }
@@ -41,16 +41,17 @@ pub(crate) fn ensure_scope(
     name: &str,
     options: ScopeOptions,
 ) -> storkv_core::Result<ScopeHandle> {
-    if let Some(scope_id) = db.inner().scope_names.read().get(name).copied() {
+    let existing = db.inner().scope_names.read().get(name).copied();
+    if let Some(scope_id) = existing {
         return Ok(ScopeHandle {
             scope_id,
-            name: name.to_string(),
+            name: name.to_owned(),
         });
     }
     if !allow_create {
-        return Err(storkv_core::StorkvError::ScopeNotFound(name.to_string()));
+        return Err(storkv_core::StorkvError::ScopeNotFound(name.to_owned()));
     }
-    match db.create_scope(name.to_string(), options) {
+    match db.create_scope(name.to_owned(), options) {
         Ok(scope) => Ok(scope),
         Err(storkv_core::StorkvError::ScopeAlreadyExists(_)) => {
             let scope_id = db
@@ -59,10 +60,10 @@ pub(crate) fn ensure_scope(
                 .read()
                 .get(name)
                 .copied()
-                .ok_or_else(|| storkv_core::StorkvError::ScopeNotFound(name.to_string()))?;
+                .ok_or_else(|| storkv_core::StorkvError::ScopeNotFound(name.to_owned()))?;
             Ok(ScopeHandle {
                 scope_id,
-                name: name.to_string(),
+                name: name.to_owned(),
             })
         }
         Err(error) => Err(error),
@@ -154,11 +155,9 @@ pub(crate) fn flush_redis_scopes(db: &Db) -> storkv_core::Result<()> {
         .cloned()
         .collect();
     for name in names {
-        if let Some(scope_id) = db.inner().scope_names.read().get(&name).copied() {
-            let scope = ScopeHandle {
-                scope_id,
-                name: name.clone(),
-            };
+        let existing = db.inner().scope_names.read().get(&name).copied();
+        if let Some(scope_id) = existing {
+            let scope = ScopeHandle { scope_id, name };
             flush_scope(db, &scope)?;
         }
     }

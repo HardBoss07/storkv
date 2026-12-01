@@ -15,10 +15,10 @@ use crate::compat;
 use crate::transports::http::HttpState;
 use crate::transports::http::json::{decode_base64, encode_base64};
 
-mod kv;
-mod lease;
-mod lease_registry;
-mod txn;
+pub mod kv;
+pub mod lease;
+pub mod lease_registry;
+pub mod txn;
 
 pub(crate) use kv::{delete_range, put, range};
 pub(crate) use lease::{
@@ -83,13 +83,10 @@ fn scan_range(
 ) -> storkv_core::Result<Vec<(Bytes, Bytes)>> {
     let db = state.server.db();
     if range_end.is_empty() {
-        return Ok(db
-            .get(scope, key)?
-            .map(|value| {
-                let value = if keys_only { Bytes::new() } else { value };
-                vec![(Bytes::copy_from_slice(key), value)]
-            })
-            .unwrap_or_default());
+        return Ok(db.get(scope, key)?.map_or_default(|value| {
+            let value = if keys_only { Bytes::new() } else { value };
+            vec![(Bytes::copy_from_slice(key), value)]
+        }));
     }
     let end = if range_end == RANGE_END_TO_LAST_KEY {
         None

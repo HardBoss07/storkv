@@ -15,10 +15,10 @@ use tonic::{Request as GrpcRequest, Response as GrpcResponse, Status};
 use crate::server::Server;
 use crate::transports::{ConnectionGuard, TransportKind, TransportOptions};
 
-mod admin;
-mod conversions;
-mod generated;
-mod service;
+pub mod admin;
+pub mod conversions;
+pub mod generated;
+pub mod service;
 
 use generated::storkv_admin_server::StorkvAdminServer;
 use generated::storkv_server::StorkvServer;
@@ -86,6 +86,10 @@ impl GrpcService {
         self.options.grants_admin(header_token.or(bearer_token))
     }
 
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "the tonic handler owns the request"
+    )]
     fn dispatch<T>(&self, request: GrpcRequest<T>, payload: Request) -> Result<Response, Status> {
         let is_admin = self.is_admin(&request);
         self.server
@@ -96,7 +100,7 @@ impl GrpcService {
             .server
             .dispatch_request(payload, is_admin, &consistency)
         {
-            Response::Error(error) => Err(status_from_wire(error)),
+            Response::Error(error) => Err(status_from_wire(&error)),
             other => Ok(other),
         }
     }
@@ -111,7 +115,7 @@ impl GrpcService {
     }
 }
 
-fn status_from_wire(error: StorkvWireError) -> Status {
+fn status_from_wire(error: &StorkvWireError) -> Status {
     let message = error.to_string();
     match error {
         StorkvWireError::Unauthorized => Status::permission_denied(message),

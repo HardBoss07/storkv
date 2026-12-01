@@ -20,7 +20,7 @@ pub(crate) fn error_from_wire(error: &StorkvWireError) -> HttpResponse {
     json_error(status, code, &error.to_string())
 }
 
-fn status_for_wire_error(error: &StorkvWireError) -> StatusCode {
+const fn status_for_wire_error(error: &StorkvWireError) -> StatusCode {
     match error {
         StorkvWireError::ScopeNotFound(_)
         | StorkvWireError::ScopeIdNotFound(_)
@@ -42,7 +42,7 @@ fn status_for_wire_error(error: &StorkvWireError) -> StatusCode {
     }
 }
 
-pub(crate) fn code_for_wire_error(error: &StorkvWireError) -> &'static str {
+pub(crate) const fn code_for_wire_error(error: &StorkvWireError) -> &'static str {
     match error {
         StorkvWireError::DatabaseLocked(_) => "database_locked",
         StorkvWireError::Corruption(_) => "corruption",

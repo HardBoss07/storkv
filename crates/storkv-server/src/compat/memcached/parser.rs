@@ -55,9 +55,9 @@ pub(crate) enum Command {
 }
 
 impl Command {
-    pub(crate) fn data_len(&self) -> Option<usize> {
+    pub(crate) const fn data_len(&self) -> Option<usize> {
         match self {
-            Command::Storage { bytes, .. } => Some(*bytes),
+            Self::Storage { bytes, .. } => Some(*bytes),
             _ => None,
         }
     }
@@ -76,6 +76,10 @@ impl ParseError {
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one match maps the Memcached command grammar"
+)]
 pub(crate) fn parse_line(line: &[u8]) -> Result<Command, ParseError> {
     let fields: Vec<&[u8]> = line
         .split(|byte| *byte == b' ')

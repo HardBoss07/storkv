@@ -9,19 +9,19 @@ use tokio::net::{TcpListener, TcpStream};
 use crate::server::Server;
 use crate::transports::{ConnectionGuard, TransportKind};
 
-mod codec;
-mod codec_decode;
-mod codec_encode;
-mod commands;
-mod commands_client;
-mod commands_collections;
-mod commands_keys;
-mod commands_server;
-mod commands_strings;
-mod commands_tx;
-mod composite;
-mod helpers;
-pub(crate) mod keyspace;
+pub mod codec;
+pub mod codec_decode;
+pub mod codec_encode;
+pub mod commands;
+pub mod commands_client;
+pub mod commands_collections;
+pub mod commands_keys;
+pub mod commands_server;
+pub mod commands_strings;
+pub mod commands_tx;
+pub mod composite;
+pub mod helpers;
+pub mod keyspace;
 
 use codec::Resp;
 use codec_decode::{MAX_READ_BUFFER, into_arguments, parse};
@@ -38,7 +38,7 @@ pub(crate) async fn serve(server: Arc<Server>, listener: TcpListener) -> std::io
                 let (stream, _) = accepted?;
                 let session_server = server.clone();
                 tokio::spawn(async move {
-                    let _ = run_session(session_server, stream).await;
+                    let _ = Box::pin(run_session(session_server, stream)).await;
                 });
             }
             _ = shutdown.recv() => break,

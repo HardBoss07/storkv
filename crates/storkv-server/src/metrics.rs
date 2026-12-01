@@ -10,8 +10,8 @@ use parking_lot::Mutex;
 use storkv_core::Db;
 use storkv_proto::{WireAdminStats, WireLevelStat, WireScopeStat, WireTransportStat};
 
-mod ops;
-mod prometheus;
+pub mod ops;
+pub mod prometheus;
 
 pub(crate) use ops::OpKind;
 pub(crate) use prometheus::render;
@@ -46,7 +46,7 @@ pub(crate) struct ServerStats {
     operations: ops::OperationStats,
 }
 
-const _: () = assert!(std::mem::size_of::<ServerStats>() <= 1024);
+const _: () = assert!(size_of::<ServerStats>() <= 1024);
 
 impl ServerStats {
     pub(crate) fn record_read(&self, scope_id: u32) {
@@ -74,12 +74,14 @@ impl ServerStats {
         let counters = transports.entry(kind).or_default();
         counters.connections_total += 1;
         counters.active_connections += 1;
+        drop(transports);
     }
 
     pub(crate) fn record_transport_disconnection(&self, kind: u8) {
         let mut transports = self.transports.lock();
         let counters = transports.entry(kind).or_default();
         counters.active_connections = counters.active_connections.saturating_sub(1);
+        drop(transports);
     }
 
     pub(crate) fn record_transport_request(&self, kind: u8) {
@@ -115,6 +117,7 @@ impl ServerStats {
             return (0, 0);
         }
         let mut sorted_samples: Vec<u64> = samples.iter().copied().collect();
+        drop(samples);
         let sample_count = sorted_samples.len() as u64;
         sorted_samples.sort_unstable();
         let rank = sorted_samples.len().saturating_sub(1);
@@ -173,6 +176,7 @@ impl ServerStats {
                 sst_files: sst_file_count,
             });
         }
+        drop(scope_registry);
 
         let level_stats = level_counts
             .iter()
@@ -200,5 +204,6 @@ fn accumulate_level_counts<FS: storkv_core::vfs::FileSystem>(
         }
         sst_file_count += files.len() as u32;
     }
+    drop(levels);
     sst_file_count
 }

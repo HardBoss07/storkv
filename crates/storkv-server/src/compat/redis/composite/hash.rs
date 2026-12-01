@@ -9,7 +9,7 @@ use super::super::keyspace::Outcome;
 use super::keys::{self, Kind, Lookup};
 use super::view::{ReadView, WriteView};
 
-mod scan;
+pub mod scan;
 
 pub(crate) use scan::{hgetall, hkeys, hvals};
 
@@ -42,7 +42,7 @@ pub(crate) fn hset<V: WriteView>(
         count = count.saturating_add(added);
         keys::write_meta(view, scope, key, Kind::Hash, count)?;
     }
-    Ok(Outcome::Commit(Resp::Integer(added as i64)))
+    Ok(Outcome::Commit(Resp::Integer(added.cast_signed())))
 }
 
 /// Run `HDEL`.
@@ -76,7 +76,7 @@ pub(crate) fn hdel<V: WriteView>(
             keys::write_meta(view, scope, key, Kind::Hash, remaining)?;
         }
     }
-    Ok(Outcome::Commit(Resp::Integer(removed as i64)))
+    Ok(Outcome::Commit(Resp::Integer(removed.cast_signed())))
 }
 
 /// Run `HINCRBY`.
@@ -200,6 +200,6 @@ pub(crate) fn hlen<V: ReadView>(view: &mut V, scope: &ScopeHandle, args: &[Bytes
         Err(error) => storage_error(error),
         Ok(Lookup::WrongType) => keys::wrong_type(),
         Ok(Lookup::Absent) => Resp::Integer(0),
-        Ok(Lookup::Meta(meta)) => Resp::Integer(meta.count as i64),
+        Ok(Lookup::Meta(meta)) => Resp::Integer(meta.count.cast_signed()),
     }
 }

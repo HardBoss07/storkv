@@ -44,7 +44,7 @@ pub(super) fn tx_set(
     }
     let expires = if options.keep_ttl {
         match session.db().key_meta(scope, key) {
-            Ok(meta) => meta.map(|meta| meta.expires_at_ms).unwrap_or(0),
+            Ok(meta) => meta.map_or(0, |meta| meta.expires_at_ms),
             Err(error) => return storage_error(error),
         }
     } else {
@@ -58,10 +58,7 @@ pub(super) fn tx_set(
 
 fn set_reply(return_previous: bool, previous: Option<Bytes>, written: bool) -> Resp {
     if return_previous {
-        match previous {
-            Some(value) => Resp::bulk(value),
-            None => Resp::null(),
-        }
+        previous.map_or_else(Resp::null, Resp::bulk)
     } else if written {
         Resp::simple("OK")
     } else {
@@ -189,12 +186,12 @@ pub(super) fn tx_append(
         0
     } else {
         match session.db().key_meta(scope, key) {
-            Ok(meta) => meta.map(|meta| meta.expires_at_ms).unwrap_or(0),
+            Ok(meta) => meta.map_or(0, |meta| meta.expires_at_ms),
             Err(error) => return storage_error(error),
         }
     };
     match tx.put_with_expires_at(scope, key, &combined, expires) {
-        Ok(()) => Resp::Integer(combined.len() as i64),
+        Ok(()) => Resp::Integer(i64::try_from(combined.len()).unwrap_or(i64::MAX)),
         Err(error) => storage_error(error),
     }
 }
@@ -204,7 +201,7 @@ pub(super) fn tx_strlen(tx: &mut Transaction, scope: &ScopeHandle, args: &[Bytes
         return wrong_arity("strlen");
     };
     match tx.get(scope, key) {
-        Ok(Some(value)) => Resp::Integer(value.len() as i64),
+        Ok(Some(value)) => Resp::Integer(i64::try_from(value.len()).unwrap_or(i64::MAX)),
         Ok(None) => Resp::Integer(0),
         Err(error) => storage_error(error),
     }

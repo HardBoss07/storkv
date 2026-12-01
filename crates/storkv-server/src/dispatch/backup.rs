@@ -20,10 +20,10 @@ impl Server {
     }
 
     pub(super) fn handle_backup_status(&self) -> Response {
-        match self.db.backup_status() {
-            Some(status) => Response::BackupStatus(wire_backup_status(status)),
-            None => Response::BackupStatus(WireBackupStatus::default()),
-        }
+        self.db.backup_status().map_or_else(
+            || Response::BackupStatus(WireBackupStatus::default()),
+            |status| Response::BackupStatus(wire_backup_status(status)),
+        )
     }
 
     pub(super) fn handle_verify_backup(&self, target_seq: Option<u64>) -> Response {

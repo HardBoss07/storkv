@@ -1,8 +1,8 @@
 //! `storkvd` daemon entry point: load configuration, start the server, and
 //! spawn every configured transport listener.
 
-mod args;
-mod startup;
+pub mod args;
+pub mod startup;
 
 use args::Args;
 use clap::{CommandFactory, FromArgMatches};
@@ -18,6 +18,10 @@ use storkv_server::{FileConfig, ReplicationRole, Server, TransportOptions, trans
 use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "the daemon entry point wires every transport in one place"
+)]
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let command = Args::command();
@@ -47,7 +51,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mut config = match &args.backup_pipe_cmd {
             Some(program) => {
                 let mut pipe = CommandPipeSinkConfig::new(program.clone());
-                pipe.args = args.backup_pipe_args.clone();
+                pipe.args.clone_from(&args.backup_pipe_args);
                 pipe.compression = compression;
                 BackupConfig::command(backup_dir.clone(), pipe)?
             }
@@ -125,7 +129,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         #[cfg(not(unix))]
         {
             let admin_listener = TcpListener::bind(&admin_addr).await?;
-            println!("storkvd admin listening on {}", admin_addr);
+            println!("storkvd admin listening on {admin_addr}");
             Some(tokio::spawn(async move {
                 let _ = server_admin.run_tcp_listener(admin_listener, true).await;
             }))
@@ -137,7 +141,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut transport_tasks: Vec<JoinHandle<()>> = Vec::new();
     let replica_task = server.spawn_replica();
     if let Some(uri) = &args.primary_uri {
-        println!("storkvd role {:?}, primary {uri}", role);
+        println!("storkvd role {role:?}, primary {uri}");
     }
 
     if let Some(address) = &args.http_listen {

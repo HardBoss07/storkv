@@ -6,8 +6,8 @@
 
 use std::path::PathBuf;
 
-mod file;
-mod scopes;
+pub mod file;
+pub mod scopes;
 
 pub use file::{ConfigError, FileConfig, validate_listen_address};
 pub use scopes::ScopeConfig;
@@ -33,9 +33,9 @@ impl ReplicationRole {
     /// `replica`.
     pub fn parse(value: &str) -> Result<Self, String> {
         match value {
-            "standalone" => Ok(ReplicationRole::Standalone),
-            "primary" => Ok(ReplicationRole::Primary),
-            "replica" => Ok(ReplicationRole::Replica),
+            "standalone" => Ok(Self::Standalone),
+            "primary" => Ok(Self::Primary),
+            "replica" => Ok(Self::Replica),
             other => Err(format!(
                 "Unknown role `{other}`; expected standalone, primary, or replica"
             )),
@@ -77,7 +77,7 @@ pub struct ServerConfig {
 
 impl ServerConfig {
     /// Build a configuration with every optional address unset.
-    pub fn new(data_dir: PathBuf) -> Self {
+    pub const fn new(data_dir: PathBuf) -> Self {
         Self {
             data_dir,
             listen_addr: None,
@@ -95,12 +95,14 @@ impl ServerConfig {
     }
 
     /// Set the replication role.
-    pub fn with_role(mut self, role: ReplicationRole) -> Self {
+    #[must_use]
+    pub const fn with_role(mut self, role: ReplicationRole) -> Self {
         self.role = role;
         self
     }
 
     /// Set the primary URI that a replica streams from.
+    #[must_use]
     pub fn with_primary_uri(mut self, primary_uri: Option<String>) -> Self {
         self.primary_uri = primary_uri;
         self

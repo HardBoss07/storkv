@@ -8,18 +8,18 @@ use super::helpers::{storage_error, wrong_arity};
 use crate::compat;
 
 impl RedisSession {
-    pub(super) fn ping(&self, args: &[Bytes]) -> Resp {
-        match args.get(1) {
-            Some(message) => Resp::bulk(message.clone()),
-            None => Resp::simple("PONG"),
-        }
+    pub(super) fn ping(args: &[Bytes]) -> Resp {
+        args.get(1).map_or_else(
+            || Resp::simple("PONG"),
+            |message| Resp::bulk(message.clone()),
+        )
     }
 
-    pub(super) fn echo(&self, args: &[Bytes]) -> Resp {
-        match args.get(1) {
-            Some(message) => Resp::bulk(message.clone()),
-            None => wrong_arity("echo"),
-        }
+    pub(super) fn echo(args: &[Bytes]) -> Resp {
+        args.get(1).map_or_else(
+            || wrong_arity("echo"),
+            |message| Resp::bulk(message.clone()),
+        )
     }
 
     pub(super) fn hello(&mut self, args: &[Bytes]) -> Resp {
@@ -91,7 +91,10 @@ impl RedisSession {
                 Resp::bulk("proto"),
                 Resp::Integer(i64::from(self.resp_version)),
             ),
-            (Resp::bulk("id"), Resp::Integer(self.client_id as i64)),
+            (
+                Resp::bulk("id"),
+                Resp::Integer(self.client_id.cast_signed()),
+            ),
             (Resp::bulk("mode"), Resp::bulk("standalone")),
             (Resp::bulk("role"), Resp::bulk(role)),
             (Resp::bulk("modules"), Resp::array(Vec::new())),
@@ -143,7 +146,9 @@ impl RedisSession {
                 pairs
                     .iter()
                     .filter(|(key, _)| super::composite::logical_key(key).is_some())
-                    .count() as i64,
+                    .count()
+                    .try_into()
+                    .unwrap_or(i64::MAX),
             ),
             Err(error) => storage_error(error),
         }

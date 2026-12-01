@@ -1,10 +1,10 @@
 //! REST data-plane handlers: keys, scans, merges, and transactions.
 
-mod key;
-mod meta;
-mod scan;
-mod support;
-mod tx;
+pub mod key;
+pub mod meta;
+pub mod scan;
+pub mod support;
+pub mod tx;
 
 pub(super) use key::{delete_key, get_key, merge, put_key};
 pub(super) use meta::{get_and_touch, key_meta, put_if};

@@ -36,7 +36,7 @@ pub(crate) fn sadd<V: WriteView>(
         count = count.saturating_add(added);
         keys::write_meta(view, scope, key, Kind::Set, count)?;
     }
-    Ok(Outcome::Commit(Resp::Integer(added as i64)))
+    Ok(Outcome::Commit(Resp::Integer(added.cast_signed())))
 }
 
 /// Run `SREM`.
@@ -70,7 +70,7 @@ pub(crate) fn srem<V: WriteView>(
             keys::write_meta(view, scope, key, Kind::Set, remaining)?;
         }
     }
-    Ok(Outcome::Commit(Resp::Integer(removed as i64)))
+    Ok(Outcome::Commit(Resp::Integer(removed.cast_signed())))
 }
 
 /// Run `SMEMBERS`.
@@ -125,6 +125,6 @@ pub(crate) fn scard<V: ReadView>(view: &mut V, scope: &ScopeHandle, args: &[Byte
         Err(error) => storage_error(error),
         Ok(Lookup::WrongType) => keys::wrong_type(),
         Ok(Lookup::Absent) => Resp::Integer(0),
-        Ok(Lookup::Meta(meta)) => Resp::Integer(meta.count as i64),
+        Ok(Lookup::Meta(meta)) => Resp::Integer(meta.count.cast_signed()),
     }
 }

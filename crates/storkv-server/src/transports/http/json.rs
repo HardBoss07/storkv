@@ -1,6 +1,6 @@
 //! JSON helpers that map [`storkv_proto::Response`] values to HTTP responses.
 
-mod errors;
+pub mod errors;
 
 use axum::Json;
 use axum::response::{IntoResponse, Response as HttpResponse};
@@ -33,37 +33,44 @@ pub(crate) fn response_payload(response: Response) -> HttpResponse {
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one match maps every wire response to its JSON form"
+)]
 pub(crate) fn response_value(response: Response) -> Value {
     match response {
-        Response::Empty => json!({"ok": true}),
         Response::Pong => json!({"pong": true}),
         Response::HealthOk => json!({"status": "ok"}),
         Response::TxStarted { read_seq } => json!({"read_seq": read_seq}),
-        Response::Value(value) => match value {
-            Some(bytes) => json!({"found": true, "value_b64": encode_base64(&bytes)}),
-            None => json!({"found": false}),
-        },
+        Response::Value(value) => value.map_or_else(
+            || json!({"found": false}),
+            |bytes| json!({"found": true, "value_b64": encode_base64(&bytes)}),
+        ),
         Response::ValueWithMeta {
             value,
             expires_at_ms,
             seq,
-        } => match value {
-            Some(bytes) => json!({
-                "found": true,
-                "value_b64": encode_base64(&bytes),
-                "expires_at_ms": expires_at_ms,
-                "seq": seq,
-            }),
-            None => json!({"found": false}),
-        },
-        Response::KeyMeta(meta) => match meta {
-            Some(meta) => json!({
-                "found": true,
-                "expires_at_ms": meta.expires_at_ms,
-                "seq": meta.seq,
-            }),
-            None => json!({"found": false}),
-        },
+        } => value.map_or_else(
+            || json!({"found": false}),
+            |bytes| {
+                json!({
+                    "found": true,
+                    "value_b64": encode_base64(&bytes),
+                    "expires_at_ms": expires_at_ms,
+                    "seq": seq,
+                })
+            },
+        ),
+        Response::KeyMeta(meta) => meta.map_or_else(
+            || json!({"found": false}),
+            |meta| {
+                json!({
+                    "found": true,
+                    "expires_at_ms": meta.expires_at_ms,
+                    "seq": meta.seq,
+                })
+            },
+        ),
         Response::PutIf(storkv_proto::WirePutIfResult::Applied { seq }) => {
             json!({"applied": true, "seq": seq})
         }
@@ -138,6 +145,10 @@ pub(crate) fn response_value(response: Response) -> Value {
     }
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "the caller owns the wire status"
+)]
 fn backup_status_value(status: WireBackupStatus) -> Value {
     json!({
         "enabled": status.enabled,
@@ -153,6 +164,10 @@ fn backup_status_value(status: WireBackupStatus) -> Value {
     })
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "the caller owns the wire report"
+)]
 fn backup_report_value(report: WireBackupReport) -> Value {
     json!({
         "generation_id": report.generation_id,
@@ -165,6 +180,10 @@ fn backup_report_value(report: WireBackupReport) -> Value {
     })
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "the caller owns the wire report"
+)]
 fn verify_report_value(report: WireBackupVerifyReport) -> Value {
     json!({
         "generations_checked": report.generations_checked,

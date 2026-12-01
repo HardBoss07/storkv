@@ -21,7 +21,7 @@ pub enum ServerListener {
 impl ServerListener {
     pub(crate) async fn accept(&self) -> std::io::Result<AcceptedStream> {
         match self {
-            ServerListener::Tcp(listener) => listener
+            Self::Tcp(listener) => listener
                 .accept()
                 .await
                 .map(|(stream, _)| AcceptedStream::Tcp(stream)),
@@ -50,7 +50,7 @@ impl AsyncRead for AcceptedStream {
         read_buffer: &mut ReadBuf<'_>,
     ) -> Poll<std::io::Result<()>> {
         match self.get_mut() {
-            AcceptedStream::Tcp(stream) => Pin::new(stream).poll_read(context, read_buffer),
+            Self::Tcp(stream) => Pin::new(stream).poll_read(context, read_buffer),
             #[cfg(unix)]
             AcceptedStream::Unix(stream) => Pin::new(stream).poll_read(context, read_buffer),
         }
@@ -64,7 +64,7 @@ impl AsyncWrite for AcceptedStream {
         write_buffer: &[u8],
     ) -> Poll<std::io::Result<usize>> {
         match self.get_mut() {
-            AcceptedStream::Tcp(stream) => Pin::new(stream).poll_write(context, write_buffer),
+            Self::Tcp(stream) => Pin::new(stream).poll_write(context, write_buffer),
             #[cfg(unix)]
             AcceptedStream::Unix(stream) => Pin::new(stream).poll_write(context, write_buffer),
         }
@@ -72,7 +72,7 @@ impl AsyncWrite for AcceptedStream {
 
     fn poll_flush(self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<std::io::Result<()>> {
         match self.get_mut() {
-            AcceptedStream::Tcp(stream) => Pin::new(stream).poll_flush(context),
+            Self::Tcp(stream) => Pin::new(stream).poll_flush(context),
             #[cfg(unix)]
             AcceptedStream::Unix(stream) => Pin::new(stream).poll_flush(context),
         }
@@ -80,7 +80,7 @@ impl AsyncWrite for AcceptedStream {
 
     fn poll_shutdown(self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<std::io::Result<()>> {
         match self.get_mut() {
-            AcceptedStream::Tcp(stream) => Pin::new(stream).poll_shutdown(context),
+            Self::Tcp(stream) => Pin::new(stream).poll_shutdown(context),
             #[cfg(unix)]
             AcceptedStream::Unix(stream) => Pin::new(stream).poll_shutdown(context),
         }

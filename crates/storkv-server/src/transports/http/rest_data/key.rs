@@ -107,6 +107,10 @@ pub(crate) async fn delete_key(
     response_payload(state.dispatch(Request::Delete { scope_id, key }, &headers))
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one handler parses every merge operand form"
+)]
 pub(crate) async fn merge(
     State(state): State<HttpState>,
     headers: HeaderMap,
@@ -121,11 +125,8 @@ pub(crate) async fn merge(
     let Some(key) = key_from(&key, &query) else {
         return json_error(StatusCode::BAD_REQUEST, "invalid_key", "invalid base64 key");
     };
-    let parsed = match serde_json::from_slice::<Value>(&body) {
-        Ok(parsed) => parsed,
-        Err(_) => {
-            return json_error(StatusCode::BAD_REQUEST, "invalid_body", "invalid JSON body");
-        }
+    let Ok(parsed) = serde_json::from_slice::<Value>(&body) else {
+        return json_error(StatusCode::BAD_REQUEST, "invalid_body", "invalid JSON body");
     };
     let op = match parsed.get("op").and_then(Value::as_str) {
         Some("custom") => match parsed.get("operand_b64").and_then(Value::as_str) {

@@ -8,7 +8,7 @@ use storkv_proto::{
 
 use crate::transports::http::HttpState;
 
-mod fields;
+pub mod fields;
 
 use fields::{key_field, optional_key_field, required_key_field, required_str, scope_id};
 
@@ -20,7 +20,7 @@ pub(super) fn parse_operation(state: &HttpState, value: &Value) -> Result<Reques
     let operation = value
         .get("op")
         .and_then(Value::as_str)
-        .ok_or_else(|| UNKNOWN_OPERATION.to_string())?;
+        .ok_or_else(|| UNKNOWN_OPERATION.to_owned())?;
     let request = match operation {
         "ping" => Request::Ping,
         "health" => Request::HealthCheck,
@@ -31,10 +31,10 @@ pub(super) fn parse_operation(state: &HttpState, value: &Value) -> Result<Reques
         "list_backups" => Request::ListBackups,
         "create_scope" => create_scope(value),
         "drop_scope" => Request::DropScope {
-            name: required_str(value, "name")?.to_string(),
+            name: required_str(value, "name")?.to_owned(),
         },
         "checkpoint" => Request::Checkpoint {
-            dest_dir: required_str(value, "dest_dir")?.to_string(),
+            dest_dir: required_str(value, "dest_dir")?.to_owned(),
         },
         "backup" => Request::TriggerBackup {
             wait: value.get("wait").and_then(Value::as_bool).unwrap_or(true),
@@ -67,7 +67,7 @@ pub(super) fn parse_operation(state: &HttpState, value: &Value) -> Result<Reques
         },
         "merge" => merge(state, value)?,
         "scan" | "scan_prefix" => scan(state, value, operation)?,
-        _ => return Err(UNKNOWN_OPERATION.to_string()),
+        _ => return Err(UNKNOWN_OPERATION.to_owned()),
     };
     Ok(request)
 }
@@ -82,7 +82,7 @@ fn create_scope(value: &Value) -> Request {
             .get("name")
             .and_then(Value::as_str)
             .unwrap_or_default()
-            .to_string(),
+            .to_owned(),
         options: WireScopeOptions {
             durability: WireDurability::StrictFsync,
             retention: WireRetention::Permanent,
@@ -95,11 +95,15 @@ fn create_scope(value: &Value) -> Request {
     }
 }
 
+#[expect(
+    clippy::similar_names,
+    reason = "names match the transaction wire fields"
+)]
 fn tx_commit(state: &HttpState, value: &Value) -> Result<Request, String> {
     let read_seq = value
         .get("read_seq")
         .and_then(Value::as_u64)
-        .ok_or_else(|| UNKNOWN_OPERATION.to_string())?;
+        .ok_or_else(|| UNKNOWN_OPERATION.to_owned())?;
     let read_set = parse_read_set(state, value.get("read_set"))?;
     let write_set = parse_write_set(state, value.get("write_set"))?;
     Ok(Request::TxCommit {
@@ -165,25 +169,25 @@ fn merge(state: &HttpState, value: &Value) -> Result<Request, String> {
             value
                 .get("value")
                 .and_then(Value::as_i64)
-                .ok_or_else(|| UNKNOWN_OPERATION.to_string())?,
+                .ok_or_else(|| UNKNOWN_OPERATION.to_owned())?,
         ),
         Some("min" | "min_i64") => WireMergeOp::MinI64(
             value
                 .get("value")
                 .and_then(Value::as_i64)
-                .ok_or_else(|| UNKNOWN_OPERATION.to_string())?,
+                .ok_or_else(|| UNKNOWN_OPERATION.to_owned())?,
         ),
         Some("bit_or") => WireMergeOp::BitOr(
             value
                 .get("bits")
                 .and_then(Value::as_u64)
-                .ok_or_else(|| UNKNOWN_OPERATION.to_string())?,
+                .ok_or_else(|| UNKNOWN_OPERATION.to_owned())?,
         ),
         Some("bit_and") => WireMergeOp::BitAnd(
             value
                 .get("bits")
                 .and_then(Value::as_u64)
-                .ok_or_else(|| UNKNOWN_OPERATION.to_string())?,
+                .ok_or_else(|| UNKNOWN_OPERATION.to_owned())?,
         ),
         _ => WireMergeOp::CounterAdd(value.get("delta").and_then(Value::as_i64).unwrap_or(1)),
     };

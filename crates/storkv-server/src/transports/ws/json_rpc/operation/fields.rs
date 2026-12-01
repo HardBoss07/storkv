@@ -10,12 +10,12 @@ use super::super::UNKNOWN_OPERATION;
 
 pub(super) fn scope_id(state: &HttpState, value: &Value) -> Result<u32, String> {
     if let Some(scope_id) = value.get("scope_id").and_then(Value::as_u64) {
-        return u32::try_from(scope_id).map_err(|_| UNKNOWN_OPERATION.to_string());
+        return u32::try_from(scope_id).map_err(|_| UNKNOWN_OPERATION.to_owned());
     }
     let name = value
         .get("scope")
         .and_then(Value::as_str)
-        .ok_or_else(|| UNKNOWN_OPERATION.to_string())?;
+        .ok_or_else(|| UNKNOWN_OPERATION.to_owned())?;
     state
         .server
         .db()
@@ -31,7 +31,7 @@ pub(super) fn required_str<'a>(value: &'a Value, field: &str) -> Result<&'a str,
     value
         .get(field)
         .and_then(Value::as_str)
-        .ok_or_else(|| UNKNOWN_OPERATION.to_string())
+        .ok_or_else(|| UNKNOWN_OPERATION.to_owned())
 }
 
 pub(super) fn required_key_field(
@@ -43,7 +43,7 @@ pub(super) fn required_key_field(
 }
 
 pub(super) fn key_field(value: &Value, field: &str, field_b64: &str) -> Result<Bytes, String> {
-    optional_key_field(value, field, Some(field_b64)).ok_or_else(|| UNKNOWN_OPERATION.to_string())
+    optional_key_field(value, field, Some(field_b64)).ok_or_else(|| UNKNOWN_OPERATION.to_owned())
 }
 
 pub(super) fn optional_key_field(
@@ -54,10 +54,9 @@ pub(super) fn optional_key_field(
     if let Some(encoded) = field_b64
         .and_then(|name| value.get(name))
         .and_then(Value::as_str)
+        && let Some(decoded) = decode_base64(encoded)
     {
-        if let Some(decoded) = decode_base64(encoded) {
-            return Some(Bytes::from(decoded));
-        }
+        return Some(Bytes::from(decoded));
     }
     value
         .get(field)

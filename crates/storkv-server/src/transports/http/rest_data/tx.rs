@@ -20,16 +20,22 @@ pub(crate) async fn tx_commit(
     headers: HeaderMap,
     body: Bytes,
 ) -> HttpResponse {
-    match parse_commit_body(&state, &body) {
-        Some(request) => response_payload(state.dispatch(request, &headers)),
-        None => json_error(
-            StatusCode::BAD_REQUEST,
-            "invalid_body",
-            "invalid transaction payload",
-        ),
-    }
+    parse_commit_body(&state, &body).map_or_else(
+        || {
+            json_error(
+                StatusCode::BAD_REQUEST,
+                "invalid_body",
+                "invalid transaction payload",
+            )
+        },
+        |request| response_payload(state.dispatch(request, &headers)),
+    )
 }
 
+#[expect(
+    clippy::similar_names,
+    reason = "names match the transaction wire fields"
+)]
 fn parse_commit_body(state: &HttpState, body: &[u8]) -> Option<Request> {
     let parsed = serde_json::from_slice::<Value>(body).ok()?;
     let read_seq = parsed.get("read_seq").and_then(Value::as_u64)?;

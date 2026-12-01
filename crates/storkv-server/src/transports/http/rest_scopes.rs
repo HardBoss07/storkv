@@ -72,6 +72,10 @@ fn parse_scope_body(body: &[u8]) -> Option<(String, WireScopeOptions)> {
     ))
 }
 
+#[expect(
+    clippy::option_option,
+    reason = "outer None is a missing bound; inner None clears the bound"
+)]
 fn ttl_bound(parsed: &Value, key: &str) -> Option<Option<Duration>> {
     match parsed.get(key) {
         None | Some(Value::Null) => Some(None),

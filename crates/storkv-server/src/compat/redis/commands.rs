@@ -6,7 +6,7 @@ use bytes::Bytes;
 use storkv_core::{Db, ScopeHandle};
 
 use super::codec::{RESP2_VERSION, Resp};
-mod classify;
+pub mod classify;
 
 use classify::{allows_before_auth, is_write_command, records_transport_request};
 
@@ -35,7 +35,7 @@ pub(crate) struct RedisSession {
     pub(crate) close: bool,
 }
 
-const _: () = assert!(std::mem::size_of::<RedisSession>() <= 128);
+const _: () = assert!(size_of::<RedisSession>() <= 128);
 
 impl RedisSession {
     pub(crate) fn new(server: Arc<Server>) -> Self {
@@ -55,7 +55,7 @@ impl RedisSession {
         }
     }
 
-    pub(crate) fn resp_version(&self) -> u8 {
+    pub(crate) const fn resp_version(&self) -> u8 {
         self.resp_version
     }
 
@@ -107,9 +107,9 @@ impl RedisSession {
         let result = match command {
             "AUTH" => self.auth(args),
             "CLIENT" => self.client_command(args),
-            "COMMAND" => self.command_meta(args),
-            "PING" => self.ping(args),
-            "ECHO" => self.echo(args),
+            "COMMAND" => Self::command_meta(args),
+            "PING" => Self::ping(args),
+            "ECHO" => Self::echo(args),
             "QUIT" => {
                 self.close = true;
                 Resp::simple("OK")

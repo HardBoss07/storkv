@@ -9,9 +9,9 @@ use super::parser::Command;
 use crate::compat;
 use crate::server::Server;
 
-mod modify;
-mod reply;
-mod store;
+pub mod modify;
+pub mod reply;
+pub mod store;
 
 use reply::silence_if;
 
@@ -108,8 +108,7 @@ impl MemcachedSession {
                     .key_meta(&scope, key)
                     .ok()
                     .flatten()
-                    .map(|meta| meta.seq)
-                    .unwrap_or(0);
+                    .map_or(0, |meta| meta.seq);
                 format!(
                     "VALUE {} {} {} {}\r\n",
                     String::from_utf8_lossy(key),

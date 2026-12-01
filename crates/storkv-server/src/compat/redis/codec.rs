@@ -1,6 +1,6 @@
 //! RESP2/RESP3 value model shared by the decoder and encoder.
 //!
-//! Parsing lives in [`codec_decode`] and rendering in [`codec_encode`].
+//! Parsing lives in [`super::codec_decode`] and rendering in [`super::codec_encode`].
 
 use bytes::Bytes;
 
@@ -15,13 +15,13 @@ pub(crate) enum Resp {
     Error(Bytes),
     Integer(i64),
     Bulk(Option<Bytes>),
-    Array(Option<Vec<Resp>>),
+    Array(Option<Vec<Self>>),
     Boolean(bool),
     Double(f64),
     Null,
-    Map(Vec<(Resp, Resp)>),
-    Set(Vec<Resp>),
-    Push(Vec<Resp>),
+    Map(Vec<(Self, Self)>),
+    Set(Vec<Self>),
+    Push(Vec<Self>),
     Verbatim(Bytes),
     BigNumber(Bytes),
 }
@@ -39,11 +39,11 @@ impl Resp {
         Self::Bulk(Some(value.into()))
     }
 
-    pub(crate) fn null() -> Self {
+    pub(crate) const fn null() -> Self {
         Self::Bulk(None)
     }
 
-    pub(crate) fn array(values: Vec<Resp>) -> Self {
+    pub(crate) const fn array(values: Vec<Self>) -> Self {
         Self::Array(Some(values))
     }
 }

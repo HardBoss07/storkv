@@ -11,8 +11,8 @@ use storkv_proto::Request;
 
 use crate::transports::http::HttpState;
 
-mod frame;
-mod operation;
+pub mod frame;
+pub mod operation;
 
 pub(super) use frame::{error, success, watching};
 
@@ -32,7 +32,7 @@ pub(super) struct ParseError {
 pub(super) fn parse(state: &HttpState, text: &str) -> Result<ParsedRequest, ParseError> {
     let value: Value = serde_json::from_str(text).map_err(|_| ParseError {
         id: 0,
-        message: MALFORMED_REQUEST.to_string(),
+        message: MALFORMED_REQUEST.to_owned(),
     })?;
     let id = value.get("id").and_then(Value::as_u64).unwrap_or(0);
     let request =

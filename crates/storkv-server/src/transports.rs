@@ -18,7 +18,7 @@ pub mod ws;
 /// Identifier used by per-transport counters in `WireAdminStats`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TransportKind {
-    /// Native StorKV frame protocol.
+    /// Native `StorKV` frame protocol.
     Native = 0,
     /// HTTP REST and JSON transport.
     Http = 1,
@@ -34,7 +34,7 @@ pub enum TransportKind {
 
 impl TransportKind {
     /// Return the numeric identifier used by per-transport counters.
-    pub fn as_u8(self) -> u8 {
+    pub const fn as_u8(self) -> u8 {
         self as u8
     }
 }
@@ -52,7 +52,7 @@ pub struct TransportOptions {
 
 impl TransportOptions {
     /// Build access options for an auxiliary transport.
-    pub fn new(admin: bool, admin_token: Option<String>) -> Self {
+    pub const fn new(admin: bool, admin_token: Option<String>) -> Self {
         Self { admin, admin_token }
     }
 

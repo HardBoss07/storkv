@@ -7,6 +7,10 @@ use crate::compat;
 use crate::compat::redis::keyspace::{self, Outcome};
 
 impl MemcachedSession {
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "the storage kind is part of the parsed command"
+    )]
     pub(super) fn store(
         &mut self,
         kind: StorageKind,
@@ -41,7 +45,7 @@ impl MemcachedSession {
                     let Some(_) = current else {
                         return Ok(Outcome::Reply(&b"NOT_FOUND"[..]));
                     };
-                    let current_token = db.key_meta(&scope, key)?.map(|meta| meta.seq).unwrap_or(0);
+                    let current_token = db.key_meta(&scope, key)?.map_or(0, |meta| meta.seq);
                     if current_token != token {
                         return Ok(Outcome::Reply(&b"EXISTS"[..]));
                     }
@@ -61,8 +65,7 @@ impl MemcachedSession {
                     }
                     let expires = db
                         .key_meta(&scope, key)?
-                        .map(|meta| meta.expires_at_ms)
-                        .unwrap_or(0);
+                        .map_or(0, |meta| meta.expires_at_ms);
                     let encoded = compat::encode_memcached_value(current_flags, &combined);
                     atomic.put(&scope, key, &encoded, expires);
                     return Ok(Outcome::Commit(&b"STORED"[..]));

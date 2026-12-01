@@ -72,9 +72,8 @@ async fn handle_frame(
     match frame {
         Some(Ok(WsMessage::Binary(bytes))) => session.handle_binary(socket, &bytes).await,
         Some(Ok(WsMessage::Text(text))) => session.handle_text(socket, &text).await,
-        Some(Ok(WsMessage::Close(_))) | None => false,
+        Some(Ok(WsMessage::Close(_)) | Err(_)) | None => false,
         Some(Ok(WsMessage::Ping(_) | WsMessage::Pong(_))) => true,
-        Some(Err(_)) => false,
     }
 }
 

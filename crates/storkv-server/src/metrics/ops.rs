@@ -38,48 +38,48 @@ pub(crate) enum OpKind {
 const OP_COUNT: usize = 6;
 
 impl OpKind {
-    pub(crate) const ALL: [OpKind; OP_COUNT] = [
-        OpKind::Get,
-        OpKind::Put,
-        OpKind::PutIf,
-        OpKind::Delete,
-        OpKind::Scan,
-        OpKind::Txn,
+    pub(crate) const ALL: [Self; OP_COUNT] = [
+        Self::Get,
+        Self::Put,
+        Self::PutIf,
+        Self::Delete,
+        Self::Scan,
+        Self::Txn,
     ];
 
-    pub(crate) fn from_request(request: &Request) -> Option<Self> {
+    pub(crate) const fn from_request(request: &Request) -> Option<Self> {
         match request {
-            Request::Get { .. } => Some(OpKind::Get),
+            Request::Get { .. } => Some(Self::Get),
             Request::Put { .. } | Request::PutWithTtl { .. } | Request::Merge { .. } => {
-                Some(OpKind::Put)
+                Some(Self::Put)
             }
-            Request::PutIf { .. } => Some(OpKind::PutIf),
-            Request::Delete { .. } | Request::DeleteRange { .. } => Some(OpKind::Delete),
-            Request::Scan { .. } | Request::ScanPrefix { .. } => Some(OpKind::Scan),
-            Request::TxCommit { .. } => Some(OpKind::Txn),
+            Request::PutIf { .. } => Some(Self::PutIf),
+            Request::Delete { .. } | Request::DeleteRange { .. } => Some(Self::Delete),
+            Request::Scan { .. } | Request::ScanPrefix { .. } => Some(Self::Scan),
+            Request::TxCommit { .. } => Some(Self::Txn),
             _ => None,
         }
     }
 
-    pub(crate) fn name(self) -> &'static str {
+    pub(crate) const fn name(self) -> &'static str {
         match self {
-            OpKind::Get => "get",
-            OpKind::Put => "put",
-            OpKind::PutIf => "put_if",
-            OpKind::Delete => "delete",
-            OpKind::Scan => "scan",
-            OpKind::Txn => "txn",
+            Self::Get => "get",
+            Self::Put => "put",
+            Self::PutIf => "put_if",
+            Self::Delete => "delete",
+            Self::Scan => "scan",
+            Self::Txn => "txn",
         }
     }
 
-    fn index(self) -> usize {
+    const fn index(self) -> usize {
         match self {
-            OpKind::Get => 0,
-            OpKind::Put => 1,
-            OpKind::PutIf => 2,
-            OpKind::Delete => 3,
-            OpKind::Scan => 4,
-            OpKind::Txn => 5,
+            Self::Get => 0,
+            Self::Put => 1,
+            Self::PutIf => 2,
+            Self::Delete => 3,
+            Self::Scan => 4,
+            Self::Txn => 5,
         }
     }
 }

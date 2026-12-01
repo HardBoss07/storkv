@@ -18,6 +18,10 @@ impl Server {
         }
     }
 
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "the wire request owns the key buffer"
+    )]
     pub(super) fn handle_get_with_meta(&self, scope_id: u32, user_key: Bytes) -> Response {
         match self.db.inner().get_with_meta(scope_id, &user_key) {
             Ok((value, meta)) => {
@@ -151,6 +155,10 @@ impl Server {
         )
     }
 
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "the wire request owns the key buffers"
+    )]
     pub(super) fn handle_scan(
         &self,
         scope_id: u32,
@@ -218,7 +226,7 @@ fn scan_options(limit: Option<u32>, reverse: bool, keys_only: bool) -> storkv_co
     }
 }
 
-fn scope_handle(scope_id: u32) -> ScopeHandle {
+const fn scope_handle(scope_id: u32) -> ScopeHandle {
     ScopeHandle {
         scope_id,
         name: String::new(),

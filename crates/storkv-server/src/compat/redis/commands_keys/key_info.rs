@@ -49,7 +49,7 @@ impl RedisSession {
         };
         match self.db().key_meta(&scope, key) {
             Ok(Some(meta)) if meta.expires_at_ms == 0 => Resp::Integer(-1),
-            Ok(Some(meta)) => Resp::Integer((meta.expires_at_ms / scale) as i64),
+            Ok(Some(meta)) => Resp::Integer((meta.expires_at_ms / scale).cast_signed()),
             Ok(None) => Resp::Integer(-2),
             Err(error) => storage_error(error),
         }

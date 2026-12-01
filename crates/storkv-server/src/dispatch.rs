@@ -1,4 +1,4 @@
-//! Request routing for [`crate::Server::dispatch_request`].
+//! Request routing for `Server::dispatch_request`.
 //!
 //! The router applies admin-only access, replica write rejection, and
 //! consistency checks before it calls one handler. The handlers live in the
@@ -12,12 +12,12 @@ use storkv_proto::{Request, Response};
 use crate::metrics::OpKind;
 use crate::server::{ConnectionConsistency, Server};
 
-mod backup;
-mod conversions;
-mod data;
-mod scopes;
-mod telemetry;
-mod transactions;
+pub mod backup;
+pub mod conversions;
+pub mod data;
+pub mod scopes;
+pub mod telemetry;
+pub mod transactions;
 
 pub use conversions::core_error_to_wire;
 
@@ -71,7 +71,6 @@ impl Server {
                 (lag_ms > max_lag_ms)
                     .then_some(storkv_proto::StorkvWireError::StaleReplica { lag_ms, max_lag_ms })
             }
-            storkv_proto::Consistency::Eventual => None,
             _ => None,
         }
     }
@@ -144,8 +143,9 @@ impl Server {
             Request::VerifyBackup { target_seq } => self.handle_verify_backup(target_seq),
             Request::ListBackups => self.handle_list_backups(),
             Request::KeyMeta { scope_id, key } => self.handle_key_meta(scope_id, key),
-            Request::WatchSubscribe | Request::WatchFrom { .. } => Response::Empty,
-            Request::ReplicationStart { .. } => Response::Empty,
+            Request::WatchSubscribe
+            | Request::WatchFrom { .. }
+            | Request::ReplicationStart { .. } => Response::Empty,
             Request::ConfigureConsistency { consistency: level } => {
                 consistency.set(level);
                 Response::Empty
@@ -167,7 +167,7 @@ impl Server {
     }
 }
 
-fn is_data_read(request: &Request) -> bool {
+const fn is_data_read(request: &Request) -> bool {
     matches!(
         request,
         Request::Get { .. }

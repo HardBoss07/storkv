@@ -7,9 +7,10 @@ use super::super::codec::{ParseError, Resp};
 /// Convert a parsed array into command arguments.
 pub(crate) fn into_arguments(value: Resp) -> Result<Vec<Bytes>, ParseError> {
     match value {
-        Resp::Array(Some(values)) => values.into_iter().map(argument).collect(),
+        Resp::Array(Some(values)) | Resp::Push(values) | Resp::Set(values) => {
+            values.into_iter().map(argument).collect()
+        }
         Resp::Array(None) => Err(ParseError::Protocol("null command array".into())),
-        Resp::Push(values) | Resp::Set(values) => values.into_iter().map(argument).collect(),
         _ => Err(ParseError::Protocol(
             "expected an array of bulk strings".into(),
         )),

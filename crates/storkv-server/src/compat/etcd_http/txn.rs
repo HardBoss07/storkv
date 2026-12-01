@@ -14,7 +14,7 @@ use super::{
 };
 use crate::transports::http::HttpState;
 
-mod compare;
+pub mod compare;
 
 use compare::evaluate;
 
@@ -66,7 +66,7 @@ pub(crate) async fn txn(State(state): State<HttpState>, Json(body): Json<Value>)
                 )
                 .into_response();
             }
-            Err(StorkvError::WriteConflict { .. }) => continue,
+            Err(StorkvError::WriteConflict { .. }) => {}
             Err(error) => return write_error(error),
         }
     }
@@ -142,8 +142,7 @@ fn range_response(
 
     let mut pairs = if range_end.is_empty() {
         tx.get(scope, &key)?
-            .map(|value| vec![(Bytes::from(key), value)])
-            .unwrap_or_default()
+            .map_or_default(|value| vec![(Bytes::from(key), value)])
     } else {
         let end = (range_end != RANGE_END_TO_LAST_KEY).then_some(range_end.as_slice());
         tx.scan(scope, Some(key.as_slice()), end)?
@@ -155,7 +154,7 @@ fn range_response(
     let mut kvs = Vec::new();
     if !count_only {
         for (key, value) in pairs {
-            let version = tx.key_meta(scope, &key)?.map(|meta| meta.seq).unwrap_or(0);
+            let version = tx.key_meta(scope, &key)?.map_or(0, |meta| meta.seq);
             let value = (!keys_only).then_some(value.as_ref());
             kvs.push(entry_json(&key, value, version, 0));
         }
@@ -195,5 +194,5 @@ fn required_key(spec: &Value) -> Result<Vec<u8>, StorkvError> {
 }
 
 fn invalid(message: &str) -> StorkvError {
-    StorkvError::InvalidOperation(message.to_string())
+    StorkvError::InvalidOperation(message.to_owned())
 }

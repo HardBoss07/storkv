@@ -33,6 +33,10 @@ pub(super) async fn send_watch_error(
         .is_ok()
 }
 
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "the caller transfers its server handle to the watcher"
+)]
 pub(super) fn start_watcher(
     server: Arc<Server>,
     request_id: u64,
@@ -60,7 +64,7 @@ pub(super) fn start_watcher(
                         break;
                     }
                 }
-                Err(crossbeam_channel::RecvTimeoutError::Timeout) => continue,
+                Err(crossbeam_channel::RecvTimeoutError::Timeout) => {}
                 Err(crossbeam_channel::RecvTimeoutError::Disconnected) => break,
             }
         }

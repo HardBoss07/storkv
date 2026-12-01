@@ -62,7 +62,7 @@ fn tx_counter_delta(
     };
     let expires = if current.is_some() {
         match session.db().key_meta(scope, key) {
-            Ok(meta) => meta.map(|meta| meta.expires_at_ms).unwrap_or(0),
+            Ok(meta) => meta.map_or(0, |meta| meta.expires_at_ms),
             Err(error) => return storage_error(error),
         }
     } else {

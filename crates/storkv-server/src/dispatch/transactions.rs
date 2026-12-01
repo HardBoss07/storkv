@@ -14,6 +14,10 @@ impl Server {
         }
     }
 
+    #[expect(
+        clippy::similar_names,
+        reason = "parameter names match the wire transaction field names"
+    )]
     pub(super) fn handle_tx_commit(
         &self,
         read_seq: u64,

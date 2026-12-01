@@ -21,7 +21,7 @@ impl Server {
     /// The returned task is `None` for standalone and primary nodes. The task
     /// requires a running Tokio runtime.
     pub fn spawn_replica(self: &Arc<Self>) -> Option<JoinHandle<()>> {
-        let primary_uri = self.primary_uri()?.to_string();
+        let primary_uri = self.primary_uri()?.to_owned();
         let server = self.clone();
         Some(tokio::spawn(async move {
             server.run_replica(primary_uri).await;
@@ -32,12 +32,9 @@ impl Server {
     pub async fn run_replica(&self, primary_uri: String) {
         let mut from_seq = self.last_applied_seq();
         loop {
-            let client = match AsyncClient::connect_uri(&primary_uri).await {
-                Ok(client) => client,
-                Err(_) => {
-                    tokio::time::sleep(RECONNECT_DELAY).await;
-                    continue;
-                }
+            let Ok(client) = AsyncClient::connect_uri(&primary_uri).await else {
+                tokio::time::sleep(RECONNECT_DELAY).await;
+                continue;
             };
             let mut stream = match client.subscribe_replication_from(from_seq).await {
                 Ok(stream) => stream,

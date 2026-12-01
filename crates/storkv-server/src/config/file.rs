@@ -10,7 +10,7 @@ use clap::Command;
 use serde::Deserialize;
 use storkv_core::ScopeOptions;
 
-mod error;
+pub mod error;
 
 pub use error::{ConfigError, validate_listen_address};
 
@@ -173,6 +173,10 @@ impl FileConfig {
     }
 }
 
+#[expect(
+    clippy::single_option_map,
+    reason = "the helper keeps the builder chain concise"
+)]
 fn bool_value(value: Option<bool>) -> Option<OsString> {
     value.map(|flag| OsString::from(if flag { "true" } else { "false" }))
 }

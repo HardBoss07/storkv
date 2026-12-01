@@ -22,14 +22,14 @@ pub(super) fn telemetry_reply(server: &Server) -> TelemetryReply {
         write_conflicts_total: telemetry.write_conflicts_total.load(relaxed),
         compactions_total: telemetry.compactions_total.load(relaxed),
         fsyncs_total: telemetry.fsyncs_total.load(relaxed),
-        backups_completed_total: status
-            .as_ref()
-            .map(|status| status.backups_completed_total)
-            .unwrap_or_else(|| telemetry.backups_completed_total.load(relaxed)),
-        backups_failed_total: status
-            .as_ref()
-            .map(|status| status.backups_failed_total)
-            .unwrap_or_else(|| telemetry.backups_failed_total.load(relaxed)),
+        backups_completed_total: status.as_ref().map_or_else(
+            || telemetry.backups_completed_total.load(relaxed),
+            |status| status.backups_completed_total,
+        ),
+        backups_failed_total: status.as_ref().map_or_else(
+            || telemetry.backups_failed_total.load(relaxed),
+            |status| status.backups_failed_total,
+        ),
         last_backup_timestamp_ms: telemetry.last_backup_timestamp_ms.load(relaxed),
         last_backup_seq: telemetry.last_backup_seq.load(relaxed),
         wal_segments_shipped_total: telemetry.wal_segments_shipped_total.load(relaxed),
@@ -73,19 +73,19 @@ pub(super) fn scope_options(options: Option<ProtoScopeOptions>) -> WireScopeOpti
     }
 }
 
-pub(super) fn mutation(entry: Mutation) -> Option<WireTxMutation> {
+pub(super) fn mutation(entry: Mutation) -> WireTxMutation {
     match entry.kind {
-        MUTATION_DELETE => Some(WireTxMutation::Delete),
-        MUTATION_MERGE => Some(WireTxMutation::Merge {
+        MUTATION_DELETE => WireTxMutation::Delete,
+        MUTATION_MERGE => WireTxMutation::Merge {
             operand: bytes::Bytes::from(entry.value),
-        }),
-        MUTATION_DELETE_RANGE => Some(WireTxMutation::DeleteRange {
+        },
+        MUTATION_DELETE_RANGE => WireTxMutation::DeleteRange {
             end_key: bytes::Bytes::from(entry.end_key),
-        }),
-        _ => Some(WireTxMutation::Put {
+        },
+        _ => WireTxMutation::Put {
             val: bytes::Bytes::from(entry.value),
             expires_at_ms: entry.expires_at_ms,
-        }),
+        },
     }
 }
 
@@ -98,7 +98,7 @@ pub(super) fn optional_bytes(bytes: &[u8]) -> Option<bytes::Bytes> {
 }
 
 pub(super) fn fallback_scope(write_set: &[Mutation]) -> u32 {
-    write_set.first().map(|entry| entry.scope_id).unwrap_or(0)
+    write_set.first().map_or(0, |entry| entry.scope_id)
 }
 
 pub(super) fn convert_event(event: storkv_core::watch::ChangeEvent) -> Option<ChangeEvent> {

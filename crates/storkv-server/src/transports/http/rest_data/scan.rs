@@ -60,11 +60,8 @@ pub(crate) async fn delete_range(
         Ok(scope_id) => scope_id,
         Err(response) => return *response,
     };
-    let parsed = match serde_json::from_slice::<Value>(&body) {
-        Ok(parsed) => parsed,
-        Err(_) => {
-            return json_error(StatusCode::BAD_REQUEST, "invalid_body", "invalid JSON body");
-        }
+    let Ok(parsed) = serde_json::from_slice::<Value>(&body) else {
+        return json_error(StatusCode::BAD_REQUEST, "invalid_body", "invalid JSON body");
     };
     let Some(start_key) = field_bytes(&parsed, "start_b64") else {
         return json_error(StatusCode::BAD_REQUEST, "invalid_body", "missing start_b64");
@@ -91,17 +88,18 @@ fn decode_param(
     query: &std::collections::HashMap<String, String>,
     name: &str,
 ) -> Result<Option<ProtoBytes>, Box<HttpResponse>> {
-    match query.get(name) {
-        None => Ok(None),
-        Some(raw) => match decode_base64(raw) {
-            Some(bytes) => Ok(Some(ProtoBytes::from(bytes))),
-            None => Err(Box::new(json_error(
-                StatusCode::BAD_REQUEST,
-                "invalid_query",
-                &format!("invalid base64 in {name}"),
-            ))),
-        },
-    }
+    query.get(name).map_or(Ok(None), |raw| {
+        decode_base64(raw).map_or_else(
+            || {
+                Err(Box::new(json_error(
+                    StatusCode::BAD_REQUEST,
+                    "invalid_query",
+                    &format!("invalid base64 in {name}"),
+                )))
+            },
+            |bytes| Ok(Some(ProtoBytes::from(bytes))),
+        )
+    })
 }
 
 pub(crate) async fn scan(

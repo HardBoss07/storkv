@@ -121,9 +121,10 @@ impl LeaseRegistry {
         let mut inner = self.lock();
         detach_key(&mut inner, key);
         if id == 0 {
+            drop(inner);
             return true;
         }
-        match inner.leases.get_mut(&id) {
+        let result = match inner.leases.get_mut(&id) {
             Some(lease) if lease.deadline_ms > now_ms() => {
                 lease.keys.push(Bytes::copy_from_slice(key));
                 inner.key_index.insert(Bytes::copy_from_slice(key), id);
@@ -134,7 +135,9 @@ impl LeaseRegistry {
                 false
             }
             None => false,
-        }
+        };
+        drop(inner);
+        result
     }
 
     /// Remove a key from every lease.
@@ -178,10 +181,14 @@ impl LeaseRegistry {
     /// Remove a lease and return its attached keys.
     pub(crate) fn take(&self, id: u64) -> Option<Vec<Bytes>> {
         let mut inner = self.lock();
-        let lease = inner.leases.remove(&id)?;
+        let Some(lease) = inner.leases.remove(&id) else {
+            drop(inner);
+            return None;
+        };
         for key in &lease.keys {
             inner.key_index.remove(key);
         }
+        drop(inner);
         Some(lease.keys)
     }
 
@@ -218,6 +225,7 @@ impl LeaseRegistry {
                 detached.extend(lease.keys);
             }
         }
+        drop(inner);
         detached
     }
 }

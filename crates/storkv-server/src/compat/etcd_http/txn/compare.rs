@@ -59,7 +59,7 @@ fn compare_matches(
                 }
             }
             "CREATE" | "VERSION" | "MOD" => {
-                let current = tx.key_meta(scope, &key)?.map(|meta| meta.seq).unwrap_or(0);
+                let current = tx.key_meta(scope, &key)?.map_or(0, |meta| meta.seq);
                 let expected = field_number(spec, compare_field(target)).unwrap_or(0);
                 compare_numbers(current, expected, result)?
             }
@@ -94,5 +94,5 @@ fn string_field<'a>(spec: &'a Value, name: &str) -> Option<&'a str> {
 }
 
 fn invalid(message: &str) -> StorkvError {
-    StorkvError::InvalidOperation(message.to_string())
+    StorkvError::InvalidOperation(message.to_owned())
 }

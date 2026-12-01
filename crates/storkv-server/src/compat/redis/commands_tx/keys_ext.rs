@@ -40,7 +40,7 @@ pub(super) fn tx_rename(
         }
     }
     let expires = match tx.key_meta(scope, key) {
-        Ok(meta) => meta.map(|meta| meta.expires_at_ms).unwrap_or(0),
+        Ok(meta) => meta.map_or(0, |meta| meta.expires_at_ms),
         Err(error) => return storage_error(error),
     };
     if let Err(error) = tx.put_with_expires_at(scope, new_key, &value, expires) {
@@ -102,7 +102,7 @@ pub(super) fn tx_expire_at(
         Err(error) => return storage_error(error),
     };
     let current = match tx.key_meta(scope, key) {
-        Ok(meta) => meta.map(|meta| meta.expires_at_ms).unwrap_or(0),
+        Ok(meta) => meta.map_or(0, |meta| meta.expires_at_ms),
         Err(error) => return storage_error(error),
     };
     let target = (value.max(0) as u64).saturating_mul(scale);
@@ -139,7 +139,7 @@ pub(super) fn tx_expiretime(
     };
     match tx.key_meta(scope, key) {
         Ok(Some(meta)) if meta.expires_at_ms == 0 => Resp::Integer(-1),
-        Ok(Some(meta)) => Resp::Integer((meta.expires_at_ms / scale) as i64),
+        Ok(Some(meta)) => Resp::Integer((meta.expires_at_ms / scale).cast_signed()),
         Ok(None) => Resp::Integer(-2),
         Err(error) => storage_error(error),
     }

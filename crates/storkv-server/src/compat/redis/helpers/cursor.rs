@@ -11,6 +11,10 @@ pub(crate) fn cursor_from_key(key: &[u8]) -> Bytes {
     Bytes::from(encode_hex(key))
 }
 
+#[expect(
+    clippy::option_option,
+    reason = "outer None is an invalid cursor; inner None is the keyspace start"
+)]
 pub(crate) fn decode_cursor(cursor: &[u8]) -> Option<Option<Bytes>> {
     if cursor == b"0" || cursor.is_empty() {
         return Some(None);
@@ -30,9 +34,11 @@ pub(crate) fn decode_cursor(cursor: &[u8]) -> Option<Option<Bytes>> {
 }
 
 fn encode_hex(bytes: &[u8]) -> String {
+    const HEX_DIGITS: &[u8; 16] = b"0123456789abcdef";
     let mut encoded = String::with_capacity(bytes.len() * HEX_DIGITS_PER_BYTE);
     for byte in bytes {
-        encoded.push_str(&format!("{byte:02x}"));
+        encoded.push(char::from(HEX_DIGITS[usize::from(byte >> 4)]));
+        encoded.push(char::from(HEX_DIGITS[usize::from(byte & 0x0f)]));
     }
     encoded
 }

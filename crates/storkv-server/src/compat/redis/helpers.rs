@@ -1,9 +1,9 @@
 //! Shared parsing, error mapping, glob matching, and cursor helpers.
 
-mod commands;
-mod cursor;
-mod glob;
-mod parse;
+pub mod commands;
+pub mod cursor;
+pub mod glob;
+pub mod parse;
 
 pub(super) use commands::{COMMAND_SPECS, CommandSpec, is_known_command};
 pub(super) use cursor::{cursor_from_key, decode_cursor};

@@ -62,8 +62,7 @@ impl MemcachedSession {
             };
             let expires = db
                 .key_meta(&scope, key)?
-                .map(|meta| meta.expires_at_ms)
-                .unwrap_or(0);
+                .map_or(0, |meta| meta.expires_at_ms);
             let encoded = compat::encode_memcached_value(flags, next.to_string().as_bytes());
             atomic.put(&scope, key, &encoded, expires);
             Ok(Outcome::Commit(next.to_string().into_bytes()))
@@ -116,8 +115,7 @@ impl MemcachedSession {
             .scope()
             .ok()
             .and_then(|scope| self.db().scan(&scope, None::<&[u8]>, None::<&[u8]>).ok())
-            .map(|pairs| pairs.len())
-            .unwrap_or(0);
+            .map_or(0, |pairs| pairs.len());
         format!(
             "STAT pid 1\r\nSTAT uptime 0\r\nSTAT time 0\r\nSTAT version storkv-0.1.0\r\n\
              STAT curr_items {items}\r\nSTAT total_items {items}\r\nEND\r\n"

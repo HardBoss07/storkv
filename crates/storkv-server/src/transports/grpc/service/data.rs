@@ -44,7 +44,7 @@ impl Storkv for GrpcService {
                 seq,
             } => Ok(GrpcResponse::new(super::super::GetReply {
                 found: value.is_some(),
-                value: value.map(|value| value.to_vec()).unwrap_or_default(),
+                value: value.map_or_default(|value| value.to_vec()),
                 expires_at_ms,
                 seq,
             })),
@@ -164,6 +164,6 @@ impl Storkv for GrpcService {
         &self,
         request: GrpcRequest<super::super::WatchRequest>,
     ) -> Result<GrpcResponse<Self::WatchStream>, Status> {
-        super::watch::watch_stream(self, request)
+        super::watch::watch_stream(self, &request)
     }
 }

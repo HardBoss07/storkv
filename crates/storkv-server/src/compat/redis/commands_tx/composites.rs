@@ -70,8 +70,7 @@ pub(super) fn tx_scard(tx: &mut Transaction, scope: &ScopeHandle, args: &[Bytes]
 
 fn finish(result: Result<Outcome<Resp>, StorkvError>) -> Resp {
     match result {
-        Ok(Outcome::Commit(response)) => response,
-        Ok(Outcome::Reply(response)) => response,
+        Ok(Outcome::Commit(response) | Outcome::Reply(response)) => response,
         Err(error) => storage_error(error),
     }
 }

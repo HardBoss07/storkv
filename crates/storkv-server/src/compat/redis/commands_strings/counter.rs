@@ -45,8 +45,7 @@ impl RedisSession {
                 })?;
                 let expires = if current.is_some() {
                     db.key_meta(&scope, key)?
-                        .map(|meta| meta.expires_at_ms)
-                        .unwrap_or(0)
+                        .map_or(0, |meta| meta.expires_at_ms)
                 } else {
                     0
                 };
@@ -55,7 +54,7 @@ impl RedisSession {
             });
             match result {
                 Ok(value) => return Resp::Integer(value),
-                Err(StorkvError::WriteConflict { .. }) if attempts < MAX_RETRIES => continue,
+                Err(StorkvError::WriteConflict { .. }) if attempts < MAX_RETRIES => {}
                 Err(error) => return storage_error(error),
             }
         }
@@ -63,13 +62,12 @@ impl RedisSession {
 }
 
 fn parse_counter(value: Option<&[u8]>) -> storkv_core::Result<i64> {
-    match value {
-        Some(value) => std::str::from_utf8(value)
+    value.map_or(Ok(0), |value| {
+        std::str::from_utf8(value)
             .ok()
             .and_then(|text| text.parse::<i64>().ok())
             .ok_or_else(|| {
                 StorkvError::InvalidOperation("value is not an integer or out of range".into())
-            }),
-        None => Ok(0),
-    }
+            })
+    })
 }

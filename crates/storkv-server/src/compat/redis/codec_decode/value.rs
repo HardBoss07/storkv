@@ -154,7 +154,7 @@ fn parse_array(buffer: &[u8], start: usize, depth: usize) -> ArrayParse {
     Ok(Some((Some(values), position)))
 }
 
-pub(super) fn find_crlf(buffer: &[u8], start: usize) -> Option<usize> {
+pub(super) const fn find_crlf(buffer: &[u8], start: usize) -> Option<usize> {
     let mut index = start;
     while index + 1 < buffer.len() {
         if buffer[index] == b'\r' && buffer[index + 1] == b'\n' {

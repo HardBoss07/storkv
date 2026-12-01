@@ -12,9 +12,9 @@ use super::helpers::{
 };
 use super::keyspace::{self, Outcome};
 
-mod abs_expiry;
-mod key_info;
-mod rename;
+pub mod abs_expiry;
+pub mod key_info;
+pub mod rename;
 
 impl RedisSession {
     pub(super) fn delete(&self, args: &[Bytes]) -> Resp {
@@ -159,9 +159,8 @@ impl RedisSession {
         let Some(cursor) = args.get(1) else {
             return wrong_arity("scan");
         };
-        let start = match decode_cursor(cursor) {
-            Some(start) => start,
-            None => return Resp::error("ERR invalid cursor"),
+        let Some(start) = decode_cursor(cursor) else {
+            return Resp::error("ERR invalid cursor");
         };
         let (pattern, count) = match parse_scan_options(args) {
             Ok(options) => options,
@@ -205,11 +204,11 @@ impl RedisSession {
     }
 }
 
-fn ttl_value(remaining: u64, scale: u64) -> i64 {
+const fn ttl_value(remaining: u64, scale: u64) -> i64 {
     if scale == MILLIS_PER_SECOND {
-        remaining.div_ceil(MILLIS_PER_SECOND) as i64
+        remaining.div_ceil(MILLIS_PER_SECOND).cast_signed()
     } else {
-        remaining as i64
+        remaining.cast_signed()
     }
 }
 

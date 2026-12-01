@@ -7,8 +7,8 @@ use super::codec::Resp;
 use super::helpers::{parse_i64, parse_set_options, storage_error, wrong_arity};
 use super::keyspace::{self, Outcome};
 
-mod counter;
-mod extended;
+pub mod counter;
+pub mod extended;
 
 impl RedisSession {
     pub(super) fn get(&self, args: &[Bytes]) -> Resp {
@@ -49,8 +49,7 @@ impl RedisSession {
             }
             let expires = if options.keep_ttl {
                 db.key_meta(&scope, key)?
-                    .map(|meta| meta.expires_at_ms)
-                    .unwrap_or(0)
+                    .map_or(0, |meta| meta.expires_at_ms)
             } else {
                 options.expires_at_ms.unwrap_or(0)
             };
@@ -165,13 +164,12 @@ impl RedisSession {
                 0
             } else {
                 db.key_meta(&scope, key)?
-                    .map(|meta| meta.expires_at_ms)
-                    .unwrap_or(0)
+                    .map_or(0, |meta| meta.expires_at_ms)
             };
             atomic.put(&scope, key, &combined, expires);
             Ok(Outcome::Commit(combined.len()))
         }) {
-            Ok(length) => Resp::Integer(length as i64),
+            Ok(length) => Resp::Integer(i64::try_from(length).unwrap_or(i64::MAX)),
             Err(error) => storage_error(error),
         }
     }
@@ -185,7 +183,7 @@ impl RedisSession {
             Err(response) => return response,
         };
         match self.db().get(&scope, key) {
-            Ok(Some(value)) => Resp::Integer(value.len() as i64),
+            Ok(Some(value)) => Resp::Integer(i64::try_from(value.len()).unwrap_or(i64::MAX)),
             Ok(None) => Resp::Integer(0),
             Err(error) => storage_error(error),
         }
@@ -194,10 +192,7 @@ impl RedisSession {
 
 fn set_reply(return_previous: bool, previous: Option<Bytes>, written: bool) -> Resp {
     if return_previous {
-        match previous {
-            Some(value) => Resp::bulk(value),
-            None => Resp::null(),
-        }
+        previous.map_or_else(Resp::null, Resp::bulk)
     } else if written {
         Resp::simple("OK")
     } else {

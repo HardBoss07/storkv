@@ -14,7 +14,7 @@ pub(super) type WatchStream =
 
 pub(super) fn watch_stream(
     service: &GrpcService,
-    request: GrpcRequest<WatchRequest>,
+    request: &GrpcRequest<WatchRequest>,
 ) -> Result<GrpcResponse<WatchStream>, Status> {
     let (scope_id, all_scopes, from_seq) = {
         let message = request.get_ref();
@@ -22,11 +22,11 @@ pub(super) fn watch_stream(
     };
     let receiver = if from_seq > 0 {
         service.server.db().watch_from(from_seq).map_err(|error| {
-            super::super::status_from_wire(crate::dispatch::core_error_to_wire(error))
+            super::super::status_from_wire(&crate::dispatch::core_error_to_wire(error))
         })?
     } else {
         service.server.db().watch().map_err(|error| {
-            super::super::status_from_wire(crate::dispatch::core_error_to_wire(error))
+            super::super::status_from_wire(&crate::dispatch::core_error_to_wire(error))
         })?
     };
     let (sender, stream_receiver) =
@@ -45,7 +45,7 @@ pub(super) fn watch_stream(
                         break;
                     }
                 }
-                Err(crossbeam_channel::RecvTimeoutError::Timeout) => continue,
+                Err(crossbeam_channel::RecvTimeoutError::Timeout) => {}
                 Err(crossbeam_channel::RecvTimeoutError::Disconnected) => break,
             }
         }

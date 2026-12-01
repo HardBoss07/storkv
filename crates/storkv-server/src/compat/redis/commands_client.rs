@@ -57,11 +57,11 @@ impl RedisSession {
             return wrong_arity("client");
         };
         match upper(subcommand).as_str() {
-            "ID" if args.len() == 2 => Resp::Integer(self.client_id as i64),
-            "GETNAME" if args.len() == 2 => match &self.client_name {
-                Some(name) => Resp::bulk(name.clone()),
-                None => Resp::null(),
-            },
+            "ID" if args.len() == 2 => Resp::Integer(self.client_id.cast_signed()),
+            "GETNAME" if args.len() == 2 => self
+                .client_name
+                .as_ref()
+                .map_or_else(Resp::null, |name| Resp::bulk(name.clone())),
             "SETNAME" if args.len() == 3 => {
                 let name = &args[2];
                 if let Err(response) = validate_client_name(name) {
@@ -81,11 +81,11 @@ impl RedisSession {
         }
     }
 
-    pub(super) fn command_meta(&self, args: &[Bytes]) -> Resp {
+    pub(super) fn command_meta(args: &[Bytes]) -> Resp {
         match args.get(1) {
             None => Resp::array(COMMAND_SPECS.iter().map(command_entry).collect()),
             Some(subcommand) if upper(subcommand) == "COUNT" && args.len() == 2 => {
-                Resp::Integer(COMMAND_SPECS.len() as i64)
+                Resp::Integer(i64::try_from(COMMAND_SPECS.len()).unwrap_or(i64::MAX))
             }
             Some(subcommand) => Resp::error(format!(
                 "ERR Unknown COMMAND subcommand or wrong number of arguments for '{}'",

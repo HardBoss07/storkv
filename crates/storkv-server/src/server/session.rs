@@ -15,7 +15,7 @@ use super::{ConnectionConsistency, Server};
 use crate::transports::TransportKind;
 
 pub(super) struct ConnectionSession<W> {
-    pub(super) server: std::sync::Arc<Server>,
+    pub(super) server: Arc<Server>,
     pub(super) writer: W,
     pub(super) watch_sender: tokio::sync::mpsc::Sender<Message>,
     pub(super) watch_task: Option<JoinHandle<()>>,
@@ -83,5 +83,5 @@ fn stop_task(handle: &mut Option<JoinHandle<()>>, stop: &mut Option<Arc<AtomicBo
     }
 }
 
-mod replication;
-mod watch;
+pub mod replication;
+pub mod watch;

@@ -48,7 +48,7 @@ pub(super) fn resolve_admin_token(
         )
         .into());
     }
-    Ok(Some(token.to_string()))
+    Ok(Some(token.to_owned()))
 }
 
 /// Create every declared scope and refresh guardrails of existing scopes.

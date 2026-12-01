@@ -25,22 +25,21 @@ pub(super) fn resolve_scope(state: &HttpState, name: &str) -> Result<u32, Box<Ht
 }
 
 pub(super) fn key_from(path_key: &str, query: &HashMap<String, String>) -> Option<ProtoBytes> {
-    match query.get("key_b64") {
-        Some(encoded) => decode_base64(encoded).map(ProtoBytes::from),
-        None => Some(ProtoBytes::from(path_key.as_bytes().to_vec())),
-    }
+    query.get("key_b64").map_or_else(
+        || Some(ProtoBytes::from(path_key.as_bytes().to_vec())),
+        |encoded| decode_base64(encoded).map(ProtoBytes::from),
+    )
 }
 
 pub(super) fn value_from(query: &HashMap<String, String>, body: &[u8]) -> Option<ProtoBytes> {
     if let Some(encoded) = query.get("value_b64") {
         return decode_base64(encoded).map(ProtoBytes::from);
     }
-    if !body.is_empty() {
-        if let Ok(parsed) = serde_json::from_slice::<Value>(body) {
-            if let Some(encoded) = parsed.get("value_b64").and_then(Value::as_str) {
-                return decode_base64(encoded).map(ProtoBytes::from);
-            }
-        }
+    if !body.is_empty()
+        && let Ok(parsed) = serde_json::from_slice::<Value>(body)
+        && let Some(encoded) = parsed.get("value_b64").and_then(Value::as_str)
+    {
+        return decode_base64(encoded).map(ProtoBytes::from);
     }
     Some(ProtoBytes::copy_from_slice(body))
 }

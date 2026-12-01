@@ -16,10 +16,10 @@ use crate::transports::{TransportKind, TransportOptions};
 
 pub mod json;
 pub mod rest;
-mod rest_admin;
-mod rest_data;
-mod rest_metrics;
-mod rest_scopes;
+pub mod rest_admin;
+pub mod rest_data;
+pub mod rest_metrics;
+pub mod rest_scopes;
 pub mod rpc;
 
 #[derive(Clone)]

@@ -78,7 +78,7 @@ impl WriteView for Atomic<'_> {
 
 impl ReadView for Transaction {
     fn get(&mut self, scope: &ScopeHandle, key: &[u8]) -> Result<Option<Bytes>, StorkvError> {
-        Transaction::get(self, scope, key)
+        Self::get(self, scope, key)
     }
 
     fn scan_prefix(
@@ -86,7 +86,7 @@ impl ReadView for Transaction {
         scope: &ScopeHandle,
         prefix: &[u8],
     ) -> Result<Vec<(Bytes, Bytes)>, StorkvError> {
-        Transaction::scan_prefix(self, scope, prefix)
+        Self::scan_prefix(self, scope, prefix)
     }
 }
 
@@ -102,6 +102,6 @@ impl WriteView for Transaction {
     }
 
     fn delete(&mut self, scope: &ScopeHandle, key: &[u8]) -> Result<(), StorkvError> {
-        Transaction::delete(self, scope, key)
+        Self::delete(self, scope, key)
     }
 }

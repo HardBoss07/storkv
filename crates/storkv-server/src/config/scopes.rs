@@ -163,7 +163,7 @@ pub(super) fn collect(scopes: &[ScopeConfig]) -> Result<Vec<(String, ScopeOption
     let mut names = BTreeSet::new();
     let mut options = Vec::with_capacity(scopes.len());
     for scope in scopes {
-        let name = scope.name.trim().to_string();
+        let name = scope.name.trim().to_owned();
         let scope_options = scope.to_options()?;
         if !names.insert(name.clone()) {
             return Err(ConfigError::Scope {

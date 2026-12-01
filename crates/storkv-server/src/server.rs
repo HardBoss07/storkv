@@ -11,9 +11,9 @@ use crate::ReplicationRole;
 use crate::compat::etcd_http::LeaseRegistry;
 use crate::metrics::ServerStats;
 
-mod consistency;
-mod listener;
-mod session;
+pub mod consistency;
+pub mod listener;
+pub mod session;
 
 pub(crate) use consistency::ConnectionConsistency;
 
@@ -43,6 +43,10 @@ impl Server {
     /// # Errors
     ///
     /// Returns an error when the database cannot be opened.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "the caller transfers ownership of the database path"
+    )]
     pub fn new(data_dir: PathBuf) -> Result<Self, StorkvError> {
         let db = Db::open(&data_dir, DbOptions::default())?;
         Ok(Self::with_db(Arc::new(db)))
@@ -69,6 +73,7 @@ impl Server {
     }
 
     /// Set the replication role.
+    #[must_use]
     pub fn with_role(mut self, role: ReplicationRole) -> Self {
         self.role = role;
         if role == ReplicationRole::Replica {
@@ -81,6 +86,7 @@ impl Server {
     ///
     /// Call this only while building the server. A later
     /// `ConfigureConsistency` request changes only that connection.
+    #[must_use]
     pub fn with_consistency(self, consistency: storkv_proto::Consistency) -> Self {
         let (mode, max_lag_ms) = consistency.to_wire();
         self.consistency.store(mode, Ordering::Relaxed);
@@ -90,6 +96,7 @@ impl Server {
     }
 
     /// Set the primary URI that a replica streams from.
+    #[must_use]
     pub fn with_primary_uri(mut self, primary_uri: Option<String>) -> Self {
         self.primary_uri = primary_uri;
         self
@@ -101,6 +108,7 @@ impl Server {
     /// `HELLO ... AUTH` before it can run any command other than `AUTH`,
     /// `HELLO`, and `PING`. When no password is set, connections start
     /// authenticated. Call this only while building the server.
+    #[must_use]
     pub fn with_redis_password(mut self, password: Option<String>) -> Self {
         self.redis_password = password;
         self
@@ -117,7 +125,7 @@ impl Server {
     }
 
     /// Return the configured replication role.
-    pub fn role(&self) -> ReplicationRole {
+    pub const fn role(&self) -> ReplicationRole {
         self.role
     }
 
@@ -172,6 +180,7 @@ impl Server {
     /// Builder-style strict-admin toggle. When enabled, admin-only requests are
     /// rejected with [`storkv_proto::StorkvWireError::Unauthorized`] unless the
     /// connection was accepted on an admin listener or presented a valid token.
+    #[must_use]
     pub fn with_strict_admin(self, strict_admin: bool) -> Self {
         self.strict_admin.store(strict_admin, Ordering::Relaxed);
         self
@@ -188,7 +197,7 @@ impl Server {
     }
 
     /// Return the shared database handle.
-    pub fn db(&self) -> &Arc<Db> {
+    pub const fn db(&self) -> &Arc<Db> {
         &self.db
     }
 
@@ -198,13 +207,12 @@ impl Server {
     }
 }
 
-fn consistency_code(consistency: storkv_proto::Consistency) -> u8 {
+const fn consistency_code(consistency: storkv_proto::Consistency) -> u8 {
     consistency.to_wire().0
 }
 
 fn now_millis() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_millis() as u64)
-        .unwrap_or(0)
+        .map_or(0, |elapsed| elapsed.as_millis() as u64)
 }

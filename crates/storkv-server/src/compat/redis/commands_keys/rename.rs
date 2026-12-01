@@ -44,8 +44,7 @@ impl RedisSession {
             }
             let expires = db
                 .key_meta(&scope, key)?
-                .map(|meta| meta.expires_at_ms)
-                .unwrap_or(0);
+                .map_or(0, |meta| meta.expires_at_ms);
             atomic.put(&scope, new_key, &value, expires);
             atomic.delete(&scope, key);
             Ok(Outcome::Commit(if only_if_absent {

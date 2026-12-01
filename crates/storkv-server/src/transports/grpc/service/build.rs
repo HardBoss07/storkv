@@ -68,7 +68,9 @@ pub(super) fn merge(message: &MergeRequest) -> Request {
 
 fn typed_merge_op(op: &MergeOp) -> WireMergeOp {
     match op.kind() {
-        merge_op::Kind::CounterAdd => WireMergeOp::CounterAdd(op.i64_value),
+        merge_op::Kind::CounterAdd | merge_op::Kind::Unspecified => {
+            WireMergeOp::CounterAdd(op.i64_value)
+        }
         merge_op::Kind::Custom => WireMergeOp::Custom(bytes::Bytes::from(op.data.clone())),
         merge_op::Kind::AppendBytes => WireMergeOp::AppendBytes {
             data: bytes::Bytes::from(op.data.clone()),
@@ -78,7 +80,6 @@ fn typed_merge_op(op: &MergeOp) -> WireMergeOp {
         merge_op::Kind::MinI64 => WireMergeOp::MinI64(op.i64_value),
         merge_op::Kind::BitOr => WireMergeOp::BitOr(op.u64_value),
         merge_op::Kind::BitAnd => WireMergeOp::BitAnd(op.u64_value),
-        merge_op::Kind::Unspecified => WireMergeOp::CounterAdd(op.i64_value),
     }
 }
 
@@ -120,13 +121,11 @@ pub(super) fn commit(message: &CommitRequest) -> Request {
     let write_set = message
         .write_set
         .iter()
-        .filter_map(|entry| {
-            mutation(entry.clone()).map(|mutation| {
-                (
-                    (entry.scope_id, bytes::Bytes::from(entry.key.clone())),
-                    mutation,
-                )
-            })
+        .map(|entry| {
+            (
+                (entry.scope_id, bytes::Bytes::from(entry.key.clone())),
+                mutation(entry.clone()),
+            )
         })
         .collect();
     Request::TxCommit {

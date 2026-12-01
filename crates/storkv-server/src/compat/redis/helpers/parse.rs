@@ -6,6 +6,10 @@ use storkv_core::{StorkvError, TimestampMs};
 use super::super::codec::Resp;
 use super::super::commands::MILLIS_PER_SECOND;
 
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "the fields mirror independent Redis SET modifiers"
+)]
 pub(crate) struct SetOptions {
     /// Absolute Unix epoch milliseconds, or zero when the value has no expiry.
     pub expires_at_ms: Option<u64>,
@@ -149,6 +153,10 @@ pub(crate) fn parse_getex_options(args: &[Bytes]) -> Result<Option<GetExMode>, R
 }
 
 /// Conditional modifiers accepted by `EXPIREAT` and `PEXPIREAT`.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "the fields mirror independent Redis EXPIRE modifiers"
+)]
 #[derive(Clone, Copy, Default)]
 pub(crate) struct ExpireConditions {
     nx: bool,
@@ -188,7 +196,7 @@ impl ExpireConditions {
     /// Return `true` when the new absolute expiry satisfies every condition.
     ///
     /// A `current` value of zero means the key has no expiry (unlimited).
-    pub(crate) fn matches(&self, current: u64, target: u64) -> bool {
+    pub(crate) const fn matches(self, current: u64, target: u64) -> bool {
         let nx = !self.nx || current == 0;
         let xx = !self.xx || current != 0;
         let gt = !self.gt || (current != 0 && target > current);
@@ -211,8 +219,7 @@ pub(crate) fn parse_i64(bytes: &[u8]) -> Option<i64> {
 
 pub(crate) fn wrong_arity(command: &str) -> Resp {
     Resp::error(format!(
-        "ERR wrong number of arguments for '{}' command",
-        command
+        "ERR wrong number of arguments for '{command}' command"
     ))
 }
 

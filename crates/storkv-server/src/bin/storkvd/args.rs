@@ -5,6 +5,14 @@ use std::path::PathBuf;
 use clap::Parser;
 
 /// Command-line settings for `storkvd`.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "the fields mirror independent daemon flags"
+)]
+#[expect(
+    clippy::struct_field_names,
+    reason = "field names mirror their command-line flags"
+)]
 #[derive(Parser, Debug)]
 #[command(name = "storkvd", about = "StorKV daemon")]
 pub(super) struct Args {

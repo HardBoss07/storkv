@@ -66,9 +66,9 @@ pub(super) fn tx_ttl(
         Ok(None) => Resp::Integer(-2),
         Ok(Some(0)) => Resp::Integer(-1),
         Ok(Some(remaining)) if scale == MILLIS_PER_SECOND => {
-            Resp::Integer(remaining.div_ceil(MILLIS_PER_SECOND) as i64)
+            Resp::Integer(remaining.div_ceil(MILLIS_PER_SECOND).cast_signed())
         }
-        Ok(Some(remaining)) => Resp::Integer(remaining as i64),
+        Ok(Some(remaining)) => Resp::Integer(remaining.cast_signed()),
         Err(error) => storage_error(error),
     }
 }

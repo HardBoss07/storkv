@@ -1,4 +1,4 @@
-//! StorKV network server: TCP and Unix-domain socket transports, request
+//! `StorKV` network server: TCP and Unix-domain socket transports, request
 //! dispatch, per-scope metrics, and watch subscriptions.
 //!
 //! [`Server`] wraps one [`storkv_core::Db`] and dispatches native protocol
@@ -14,12 +14,12 @@
 #![warn(missing_docs)]
 
 pub mod compat;
-mod config;
-mod dispatch;
-mod listener;
-mod metrics;
-mod replication;
-mod server;
+pub mod config;
+pub mod dispatch;
+pub mod listener;
+pub mod metrics;
+pub mod replication;
+pub mod server;
 pub mod tls;
 pub mod transports;
 

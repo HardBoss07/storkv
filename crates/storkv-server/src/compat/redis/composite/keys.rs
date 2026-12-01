@@ -24,7 +24,7 @@ pub(crate) enum Kind {
 }
 
 impl Kind {
-    fn tag(self) -> u8 {
+    const fn tag(self) -> u8 {
         match self {
             Self::Hash => b'h',
             Self::Set => b's',
@@ -32,7 +32,7 @@ impl Kind {
     }
 
     /// Redis `TYPE` name.
-    pub(crate) fn name(self) -> &'static str {
+    pub(crate) const fn name(self) -> &'static str {
         match self {
             Self::Hash => "hash",
             Self::Set => "set",

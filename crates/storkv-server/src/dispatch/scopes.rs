@@ -43,21 +43,29 @@ impl Server {
     }
 }
 
-fn durability_from_wire(durability: WireDurability) -> Durability {
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "wire conversion helper receives a copyable value"
+)]
+const fn durability_from_wire(durability: WireDurability) -> Durability {
     match durability {
         WireDurability::StrictFsync => Durability::StrictFsync,
         WireDurability::Buffered { sync_interval } => Durability::Buffered { sync_interval },
     }
 }
 
-fn compaction_style_from_wire(style: WireCompactionStyle) -> CompactionStyle {
+const fn compaction_style_from_wire(style: WireCompactionStyle) -> CompactionStyle {
     match style {
         WireCompactionStyle::Leveled => CompactionStyle::Leveled,
         WireCompactionStyle::Fifo => CompactionStyle::Fifo,
     }
 }
 
-fn retention_from_wire(retention: WireRetention) -> Retention {
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "wire conversion helper receives a copyable value"
+)]
+const fn retention_from_wire(retention: WireRetention) -> Retention {
     match retention {
         WireRetention::Permanent => Retention::Permanent,
         WireRetention::Ttl {

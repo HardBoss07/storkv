@@ -7,13 +7,13 @@ use super::codec::Resp;
 use super::commands::{MILLIS_PER_SECOND, RedisSession, WatchState};
 use super::helpers::{storage_error, upper, wrong_arity};
 
-mod composites;
-mod counters;
-mod expiry;
-mod keys_ext;
-mod scan;
-mod strings;
-mod strings_ext;
+pub mod composites;
+pub mod counters;
+pub mod expiry;
+pub mod keys_ext;
+pub mod scan;
+pub mod strings;
+pub mod strings_ext;
 
 use composites::{
     tx_hdel, tx_hexists, tx_hget, tx_hgetall, tx_hincrby, tx_hkeys, tx_hlen, tx_hmget, tx_hset,
@@ -69,10 +69,9 @@ impl RedisSession {
             return Resp::error("EXECABORT Transaction discarded because of previous errors.");
         }
         let db = self.server.db().clone();
-        let mut transaction = match &watch {
-            Some(state) => db.begin_tx_at(state.read_seq),
-            None => db.begin_tx(),
-        };
+        let mut transaction = watch
+            .as_ref()
+            .map_or_else(|| db.begin_tx(), |state| db.begin_tx_at(state.read_seq));
         if let Some(state) = &watch {
             for (scope_id, key) in &state.keys {
                 transaction.record_read(*scope_id, key);
@@ -80,7 +79,7 @@ impl RedisSession {
         }
         let mut results = Vec::with_capacity(queue.len());
         for args in queue {
-            let command = args.first().map(|bytes| upper(bytes)).unwrap_or_default();
+            let command = args.first().map_or_default(|bytes| upper(bytes));
             results.push(self.execute_in_tx(&mut transaction, &command, &args));
         }
         match transaction.commit() {
@@ -108,7 +107,7 @@ impl RedisSession {
         }
     }
 
-    fn execute_tx_data(&mut self, tx: &mut Transaction, command: &str, args: &[Bytes]) -> Resp {
+    fn execute_tx_data(&self, tx: &mut Transaction, command: &str, args: &[Bytes]) -> Resp {
         let scope = match self.scope() {
             Ok(scope) => scope,
             Err(response) => return response,

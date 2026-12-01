@@ -104,7 +104,7 @@ pub fn load_mtls_acceptor(
 /// certificate.
 pub fn load_certificates(certificate_path: &Path) -> io::Result<Vec<CertificateDer<'static>>> {
     let certificates = CertificateDer::pem_file_iter(certificate_path)
-        .and_then(|items| items.collect::<Result<Vec<_>, _>>())
+        .and_then(Iterator::collect::<Result<Vec<_>, _>>)
         .map_err(|error| {
             io::Error::new(
                 io::ErrorKind::InvalidData,

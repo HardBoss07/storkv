@@ -113,7 +113,7 @@ pub(crate) async fn range(State(state): State<HttpState>, Json(body): Json<Value
     if !count_only {
         for (key, value) in pairs {
             let meta = state.server.db().key_meta(&scope, &key).ok().flatten();
-            let version = meta.map(|meta| meta.seq).unwrap_or(0);
+            let version = meta.map_or(0, |meta| meta.seq);
             let lease = state.server.etcd_leases.lease_for(&key);
             let value = (!keys_only).then_some(value.as_ref());
             kvs.push(entry_json(&key, value, version, lease));

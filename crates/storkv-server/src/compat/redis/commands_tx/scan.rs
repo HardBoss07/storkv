@@ -34,9 +34,8 @@ pub(super) fn tx_scan(tx: &mut Transaction, scope: &ScopeHandle, args: &[Bytes])
     let Some(cursor) = args.get(1) else {
         return wrong_arity("scan");
     };
-    let start = match decode_cursor(cursor) {
-        Some(start) => start,
-        None => return Resp::error("ERR invalid cursor"),
+    let Some(start) = decode_cursor(cursor) else {
+        return Resp::error("ERR invalid cursor");
     };
     let (pattern, count) = match parse_scan_options(args) {
         Ok(options) => options,
