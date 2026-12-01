@@ -29,7 +29,9 @@ impl TempDir {
             count
         ));
         let _ = std::fs::remove_dir_all(&path);
-        std::fs::create_dir_all(&path).expect("create temp dir");
+        if let Err(error) = std::fs::create_dir_all(&path) {
+            panic!("create temp dir: {error}");
+        }
         Self { path }
     }
 }
@@ -40,7 +42,7 @@ impl Drop for TempDir {
     }
 }
 
-fn slice(bytes: &[u8]) -> StorkvSlice {
+const fn slice(bytes: &[u8]) -> StorkvSlice {
     StorkvSlice {
         data: bytes.as_ptr(),
         len: bytes.len(),
@@ -73,12 +75,16 @@ unsafe fn take_entries(entries: StorkvEntries) -> Vec<(Vec<u8>, Vec<u8>)> {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "one end-to-end scenario over the whole C ABI"
+)]
 fn embedded_ffi_round_trip() {
     let dir = TempDir::new("roundtrip");
     let uri = CString::new(format!("file://{}", dir.path.display())).unwrap();
     let mut pool: *mut StorkvPoolHandle = ptr::null_mut();
     assert_eq!(
-        unsafe { storkv_pool_open(uri.as_ptr(), ptr::null(), &mut pool) },
+        unsafe { storkv_pool_open(uri.as_ptr(), ptr::null(), &raw mut pool) },
         StorkvStatus::Ok
     );
     assert!(!pool.is_null());
@@ -86,7 +92,7 @@ fn embedded_ffi_round_trip() {
     let name = CString::new("default").unwrap();
     let mut scope: *mut StorkvScopeHandle = ptr::null_mut();
     assert_eq!(
-        unsafe { storkv_scope_open(pool, name.as_ptr(), &mut scope) },
+        unsafe { storkv_scope_open(pool, name.as_ptr(), &raw mut scope) },
         StorkvStatus::Ok
     );
 
@@ -96,14 +102,14 @@ fn embedded_ffi_round_trip() {
     );
     let mut value = StorkvBytes::EMPTY;
     assert_eq!(
-        unsafe { storkv_get(scope, slice(b"alpha"), &mut value) },
+        unsafe { storkv_get(scope, slice(b"alpha"), &raw mut value) },
         StorkvStatus::Ok
     );
     assert_eq!(unsafe { take_bytes(value) }, b"one");
 
     let mut exists = 0;
     assert_eq!(
-        unsafe { storkv_exists(scope, slice(b"alpha"), &mut exists) },
+        unsafe { storkv_exists(scope, slice(b"alpha"), &raw mut exists) },
         StorkvStatus::Ok
     );
     assert_eq!(exists, 1);
@@ -115,14 +121,14 @@ fn embedded_ffi_round_trip() {
     std::thread::sleep(std::time::Duration::from_millis(350));
     let mut expired = StorkvBytes::EMPTY;
     assert_eq!(
-        unsafe { storkv_get(scope, slice(b"session"), &mut expired) },
+        unsafe { storkv_get(scope, slice(b"session"), &raw mut expired) },
         StorkvStatus::Ok
     );
-    assert!(unsafe { take_bytes(expired) }.is_empty());
+    assert_eq!(unsafe { take_bytes(expired) }, [] as [u8; 0]);
 
     let mut touched = StorkvBytes::EMPTY;
     assert_eq!(
-        unsafe { storkv_get_and_touch(scope, slice(b"alpha"), 5_000, &mut touched) },
+        unsafe { storkv_get_and_touch(scope, slice(b"alpha"), 5_000, &raw mut touched) },
         StorkvStatus::Ok
     );
     assert_eq!(unsafe { take_bytes(touched) }, b"one");
@@ -137,14 +143,14 @@ fn embedded_ffi_round_trip() {
     }
     let mut entries = StorkvEntries::EMPTY;
     assert_eq!(
-        unsafe { storkv_scan_prefix(scope, slice(b"scan:"), &mut entries) },
+        unsafe { storkv_scan_prefix(scope, slice(b"scan:"), &raw mut entries) },
         StorkvStatus::Ok
     );
     assert_eq!(unsafe { take_entries(entries) }.len(), 3);
 
     let mut transaction: *mut StorkvTxHandle = ptr::null_mut();
     assert_eq!(
-        unsafe { storkv_tx_begin(pool, &mut transaction) },
+        unsafe { storkv_tx_begin(pool, &raw mut transaction) },
         StorkvStatus::Ok
     );
     assert_eq!(
@@ -153,7 +159,7 @@ fn embedded_ffi_round_trip() {
     );
     let mut tx_value = StorkvBytes::EMPTY;
     assert_eq!(
-        unsafe { storkv_tx_get(transaction, scope, slice(b"tx-key"), &mut tx_value) },
+        unsafe { storkv_tx_get(transaction, scope, slice(b"tx-key"), &raw mut tx_value) },
         StorkvStatus::Ok
     );
     assert_eq!(unsafe { take_bytes(tx_value) }, b"tx-value");
@@ -161,7 +167,7 @@ fn embedded_ffi_round_trip() {
 
     let mut transaction: *mut StorkvTxHandle = ptr::null_mut();
     assert_eq!(
-        unsafe { storkv_tx_begin(pool, &mut transaction) },
+        unsafe { storkv_tx_begin(pool, &raw mut transaction) },
         StorkvStatus::Ok
     );
     assert_eq!(
@@ -171,10 +177,10 @@ fn embedded_ffi_round_trip() {
     unsafe { storkv_tx_rollback(transaction) };
     let mut rolled = StorkvBytes::EMPTY;
     assert_eq!(
-        unsafe { storkv_get(scope, slice(b"rolled"), &mut rolled) },
+        unsafe { storkv_get(scope, slice(b"rolled"), &raw mut rolled) },
         StorkvStatus::Ok
     );
-    assert!(unsafe { take_bytes(rolled) }.is_empty());
+    assert_eq!(unsafe { take_bytes(rolled) }, [] as [u8; 0]);
 
     assert_eq!(
         unsafe { storkv_put(scope, slice(b"counter"), slice(b"0")) },
@@ -187,8 +193,8 @@ fn embedded_ffi_round_trip() {
                 pool,
                 ptr::null(),
                 Some(bump_counter),
-                (&mut scope) as *mut *mut StorkvScopeHandle as *mut c_void,
-                &mut committed,
+                (&raw mut scope).cast::<c_void>(),
+                &raw mut committed,
             )
         },
         StorkvStatus::Ok
@@ -196,14 +202,14 @@ fn embedded_ffi_round_trip() {
     assert_eq!(committed, 1);
     let mut counter = StorkvBytes::EMPTY;
     assert_eq!(
-        unsafe { storkv_get(scope, slice(b"counter"), &mut counter) },
+        unsafe { storkv_get(scope, slice(b"counter"), &raw mut counter) },
         StorkvStatus::Ok
     );
     assert_eq!(unsafe { take_bytes(counter) }, b"1");
 
     let mut watch: *mut StorkvWatchHandle = ptr::null_mut();
     assert_eq!(
-        unsafe { storkv_watch_prefix(scope, slice(b"wf:"), &mut watch) },
+        unsafe { storkv_watch_prefix(scope, slice(b"wf:"), &raw mut watch) },
         StorkvStatus::Ok
     );
     assert_eq!(
@@ -227,7 +233,7 @@ fn embedded_ffi_round_trip() {
     );
     let mut closed = 0;
     assert_eq!(
-        unsafe { storkv_pool_is_closed(pool, &mut closed) },
+        unsafe { storkv_pool_is_closed(pool, &raw mut closed) },
         StorkvStatus::Ok
     );
     assert_eq!(closed, 0);
@@ -241,7 +247,7 @@ unsafe extern "C" fn bump_counter(
 ) -> StorkvStatus {
     let scope = unsafe { *(user as *const *mut StorkvScopeHandle) };
     let mut value = StorkvBytes::EMPTY;
-    let status = unsafe { storkv_tx_get(transaction, scope, slice(b"counter"), &mut value) };
+    let status = unsafe { storkv_tx_get(transaction, scope, slice(b"counter"), &raw mut value) };
     if status != StorkvStatus::Ok {
         return status;
     }
@@ -265,18 +271,18 @@ fn watch_close_is_safe_while_next_blocks() {
     let uri = CString::new(format!("file://{}", dir.path.display())).unwrap();
     let mut pool: *mut StorkvPoolHandle = ptr::null_mut();
     assert_eq!(
-        unsafe { storkv_pool_open(uri.as_ptr(), ptr::null(), &mut pool) },
+        unsafe { storkv_pool_open(uri.as_ptr(), ptr::null(), &raw mut pool) },
         StorkvStatus::Ok
     );
     let name = CString::new("default").unwrap();
     let mut scope: *mut StorkvScopeHandle = ptr::null_mut();
     assert_eq!(
-        unsafe { storkv_scope_open(pool, name.as_ptr(), &mut scope) },
+        unsafe { storkv_scope_open(pool, name.as_ptr(), &raw mut scope) },
         StorkvStatus::Ok
     );
     let mut watch: *mut StorkvWatchHandle = ptr::null_mut();
     assert_eq!(
-        unsafe { storkv_watch_prefix(scope, slice(b"race:"), &mut watch) },
+        unsafe { storkv_watch_prefix(scope, slice(b"race:"), &raw mut watch) },
         StorkvStatus::Ok
     );
 
@@ -315,13 +321,13 @@ fn malformed_slices_and_out_pointers_are_rejected() {
     let uri = CString::new(format!("file://{}", dir.path.display())).unwrap();
     let mut pool: *mut StorkvPoolHandle = ptr::null_mut();
     assert_eq!(
-        unsafe { storkv_pool_open(uri.as_ptr(), ptr::null(), &mut pool) },
+        unsafe { storkv_pool_open(uri.as_ptr(), ptr::null(), &raw mut pool) },
         StorkvStatus::Ok
     );
     let name = CString::new("default").unwrap();
     let mut scope: *mut StorkvScopeHandle = ptr::null_mut();
     assert_eq!(
-        unsafe { storkv_scope_open(pool, name.as_ptr(), &mut scope) },
+        unsafe { storkv_scope_open(pool, name.as_ptr(), &raw mut scope) },
         StorkvStatus::Ok
     );
 
@@ -332,7 +338,7 @@ fn malformed_slices_and_out_pointers_are_rejected() {
         len: usize::MAX,
     };
     assert_eq!(
-        unsafe { storkv_get(scope, oversized, &mut value) },
+        unsafe { storkv_get(scope, oversized, &raw mut value) },
         StorkvStatus::InvalidArgument,
         "a length above isize::MAX must be rejected"
     );
@@ -342,13 +348,17 @@ fn malformed_slices_and_out_pointers_are_rejected() {
         len: 4,
     };
     assert_eq!(
-        unsafe { storkv_get(scope, null_with_len, &mut value) },
+        unsafe { storkv_get(scope, null_with_len, &raw mut value) },
         StorkvStatus::InvalidArgument,
         "a null pointer with a non-zero length must be rejected"
     );
 
     let mut storage = [0u8; 64];
-    let misaligned_out = unsafe { storage.as_mut_ptr().add(1) } as *mut StorkvBytes;
+    #[expect(
+        clippy::cast_ptr_alignment,
+        reason = "the test checks that a misaligned pointer is rejected"
+    )]
+    let misaligned_out = unsafe { storage.as_mut_ptr().add(1) }.cast::<StorkvBytes>();
     assert_eq!(
         unsafe { storkv_get(scope, slice(b"k"), misaligned_out) },
         StorkvStatus::NullPointer,
@@ -363,12 +373,12 @@ fn malformed_slices_and_out_pointers_are_rejected() {
 fn null_pointers_are_rejected() {
     let mut value = StorkvBytes::EMPTY;
     assert_eq!(
-        unsafe { storkv_get(ptr::null_mut(), slice(b"k"), &mut value) },
+        unsafe { storkv_get(ptr::null_mut(), slice(b"k"), &raw mut value) },
         StorkvStatus::NullPointer
     );
     let mut pool: *mut StorkvPoolHandle = ptr::null_mut();
     assert_eq!(
-        unsafe { storkv_pool_open(ptr::null(), ptr::null(), &mut pool) },
+        unsafe { storkv_pool_open(ptr::null(), ptr::null(), &raw mut pool) },
         StorkvStatus::NullPointer
     );
     assert!(pool.is_null());

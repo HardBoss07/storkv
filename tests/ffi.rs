@@ -1,5 +1,9 @@
+//! Integration tests for the C ABI.
+
 #![expect(
     clippy::undocumented_unsafe_blocks,
+    clippy::tests_outside_test_module,
+    unsafe_code,
     reason = "FFI integration tests exercise the C ABI directly"
 )]
 

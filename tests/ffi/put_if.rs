@@ -8,14 +8,14 @@ use storkv_ffi::{
     storkv_put_if, storkv_scope_close, storkv_scope_open,
 };
 
-fn slice(bytes: &[u8]) -> StorkvSlice {
+const fn slice(bytes: &[u8]) -> StorkvSlice {
     StorkvSlice {
         data: bytes.as_ptr(),
         len: bytes.len(),
     }
 }
 
-fn condition(kind: StorkvPutConditionKind, expected_seq: u64) -> StorkvPutCondition {
+const fn condition(kind: StorkvPutConditionKind, expected_seq: u64) -> StorkvPutCondition {
     StorkvPutCondition {
         kind,
         expected_value: StorkvSlice {
@@ -34,13 +34,13 @@ fn put_if_applies_condition_through_c_abi() {
     let uri = CString::new(format!("file://{}", path.display())).expect("uri");
     let mut pool: *mut StorkvPoolHandle = ptr::null_mut();
     assert_eq!(
-        unsafe { storkv_pool_open(uri.as_ptr(), ptr::null(), &mut pool) },
+        unsafe { storkv_pool_open(uri.as_ptr(), ptr::null(), &raw mut pool) },
         StorkvStatus::Ok
     );
     let name = CString::new("default").expect("scope name");
     let mut scope: *mut StorkvScopeHandle = ptr::null_mut();
     assert_eq!(
-        unsafe { storkv_scope_open(pool, name.as_ptr(), &mut scope) },
+        unsafe { storkv_scope_open(pool, name.as_ptr(), &raw mut scope) },
         StorkvStatus::Ok
     );
 
@@ -51,10 +51,10 @@ fn put_if_applies_condition_through_c_abi() {
             storkv_put_if(
                 scope,
                 slice(b"cas"),
-                &absent,
+                &raw const absent,
                 slice(b"first"),
                 0,
-                &mut result,
+                &raw mut result,
             )
         },
         StorkvStatus::Ok
@@ -66,10 +66,10 @@ fn put_if_applies_condition_through_c_abi() {
             storkv_put_if(
                 scope,
                 slice(b"cas"),
-                &absent,
+                &raw const absent,
                 slice(b"second"),
                 0,
-                &mut result,
+                &raw mut result,
             )
         },
         StorkvStatus::Ok
@@ -82,10 +82,10 @@ fn put_if_applies_condition_through_c_abi() {
             storkv_put_if(
                 scope,
                 slice(b"cas"),
-                &expected_seq,
+                &raw const expected_seq,
                 slice(b"second"),
                 0,
-                &mut result,
+                &raw mut result,
             )
         },
         StorkvStatus::Ok
