@@ -16,19 +16,15 @@ pub(crate) struct HttpBackend {
 }
 
 impl HttpBackend {
-    pub(crate) async fn connect(base: &str) -> ClientResult<Self> {
+    pub(crate) fn connect(base: &str) -> Self {
         let client = Client::builder(TokioExecutor::new()).build_http();
-        Ok(Self {
+        Self {
             client,
             endpoint: rpc_endpoint(base),
-        })
+        }
     }
 
-    pub(crate) async fn send(
-        &mut self,
-        request_id: u64,
-        request: Request,
-    ) -> ClientResult<Response> {
+    pub(crate) async fn send(&self, request_id: u64, request: Request) -> ClientResult<Response> {
         let encoded = Message::new_request(request_id, request).encode();
         let http_request = HttpRequest::builder()
             .method("POST")
@@ -70,7 +66,7 @@ impl HttpBackend {
 fn rpc_endpoint(base: &str) -> String {
     let trimmed = base.trim_end_matches('/');
     if trimmed.ends_with("/v1/rpc") {
-        return trimmed.to_string();
+        return trimmed.to_owned();
     }
     format!("{trimmed}/v1/rpc")
 }

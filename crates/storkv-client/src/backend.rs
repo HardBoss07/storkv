@@ -30,7 +30,7 @@ impl Backend {
             TransportKind::NativeUnix => {
                 Ok(Self::Native(NativeBackend::connect_unix(target).await?))
             }
-            TransportKind::Http => Ok(Self::Http(HttpBackend::connect(target).await?)),
+            TransportKind::Http => Ok(Self::Http(HttpBackend::connect(target))),
             TransportKind::WebSocket => Ok(Self::Ws(WsBackend::connect(target).await?)),
             TransportKind::Grpc => Ok(Self::Grpc(Box::new(GrpcBackend::connect(target).await?))),
         }
@@ -42,10 +42,10 @@ impl Backend {
         request: Request,
     ) -> ClientResult<Response> {
         match self {
-            Backend::Native(native) => native.send(request_id, request).await,
-            Backend::Http(http) => http.send(request_id, request).await,
-            Backend::Ws(ws) => ws.send(request_id, request).await,
-            Backend::Grpc(grpc) => grpc.send(request).await,
+            Self::Native(native) => native.send(request_id, request).await,
+            Self::Http(http) => http.send(request_id, request).await,
+            Self::Ws(ws) => ws.send(request_id, request).await,
+            Self::Grpc(grpc) => grpc.send(request).await,
         }
     }
 
@@ -55,11 +55,10 @@ impl Backend {
         from_seq: Option<u64>,
     ) -> ClientResult<()> {
         match self {
-            Backend::Native(_) | Backend::Ws(_) => {
-                let request = match from_seq {
-                    Some(from_seq) => Request::WatchFrom { from_seq },
-                    None => Request::WatchSubscribe,
-                };
+            Self::Native(_) | Self::Ws(_) => {
+                let request = from_seq.map_or(Request::WatchSubscribe, |from_seq| {
+                    Request::WatchFrom { from_seq }
+                });
                 let response = self.send(request_id, request).await?;
                 if response == Response::Empty {
                     Ok(())
@@ -69,8 +68,8 @@ impl Backend {
                     )))
                 }
             }
-            Backend::Grpc(grpc) => grpc.start_watch(from_seq).await,
-            Backend::Http(_) => Err(ClientError::Unsupported(
+            Self::Grpc(grpc) => grpc.start_watch(from_seq).await,
+            Self::Http(_) => Err(ClientError::Unsupported(
                 "watch is not available over plain HTTP".into(),
             )),
         }
@@ -80,10 +79,10 @@ impl Backend {
         &mut self,
     ) -> ClientResult<Option<storkv_proto::WireChangeEvent>> {
         match self {
-            Backend::Native(native) => native.next_event().await,
-            Backend::Ws(ws) => ws.next_event().await,
-            Backend::Grpc(grpc) => grpc.next_event().await,
-            Backend::Http(_) => Err(ClientError::Unsupported(
+            Self::Native(native) => native.next_event().await,
+            Self::Ws(ws) => ws.next_event().await,
+            Self::Grpc(grpc) => grpc.next_event().await,
+            Self::Http(_) => Err(ClientError::Unsupported(
                 "watch is not available on this transport".into(),
             )),
         }
@@ -95,7 +94,7 @@ impl Backend {
         from_seq: u64,
     ) -> ClientResult<()> {
         match self {
-            Backend::Native(_) => {
+            Self::Native(_) => {
                 let response = self
                     .send(request_id, Request::ReplicationStart { from_seq })
                     .await?;
@@ -115,7 +114,7 @@ impl Backend {
 
     pub(crate) async fn next_replication(&mut self) -> ClientResult<Option<Response>> {
         match self {
-            Backend::Native(native) => native.next_replication().await,
+            Self::Native(native) => native.next_replication().await,
             _ => Err(ClientError::Unsupported(
                 "replication needs the native transport".into(),
             )),

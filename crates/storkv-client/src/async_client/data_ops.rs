@@ -52,7 +52,7 @@ impl AsyncClient {
             .await?
         {
             Response::Value(value) => Ok(value),
-            other => Err(unexpected_response(other)),
+            other => Err(unexpected_response(&other)),
         }
     }
 
@@ -85,7 +85,7 @@ impl AsyncClient {
                 seq,
             })),
             Response::ValueWithMeta { value: None, .. } => Ok(None),
-            other => Err(unexpected_response(other)),
+            other => Err(unexpected_response(&other)),
         }
     }
 
@@ -133,12 +133,13 @@ impl AsyncClient {
         val: V,
     ) -> ClientResult<()> {
         expect_empty(
-            self.send_request(Request::Put {
-                scope_id: scope.scope_id,
-                key: Bytes::copy_from_slice(key.as_ref()),
-                val: Bytes::copy_from_slice(val.as_ref()),
-            })
-            .await?,
+            &self
+                .send_request(Request::Put {
+                    scope_id: scope.scope_id,
+                    key: Bytes::copy_from_slice(key.as_ref()),
+                    val: Bytes::copy_from_slice(val.as_ref()),
+                })
+                .await?,
         )
     }
 
@@ -157,13 +158,14 @@ impl AsyncClient {
         ttl: std::time::Duration,
     ) -> ClientResult<()> {
         expect_empty(
-            self.send_request(Request::PutWithTtl {
-                scope_id: scope.scope_id,
-                key: Bytes::copy_from_slice(key.as_ref()),
-                val: Bytes::copy_from_slice(val.as_ref()),
-                ttl,
-            })
-            .await?,
+            &self
+                .send_request(Request::PutWithTtl {
+                    scope_id: scope.scope_id,
+                    key: Bytes::copy_from_slice(key.as_ref()),
+                    val: Bytes::copy_from_slice(val.as_ref()),
+                    ttl,
+                })
+                .await?,
         )
     }
 
@@ -176,11 +178,12 @@ impl AsyncClient {
     /// Returns [`crate::ClientError::Io`] or [`crate::ClientError::Http`] when the send fails.
     pub async fn delete<K: AsRef<[u8]>>(&self, scope: &ScopeHandle, key: K) -> ClientResult<()> {
         expect_empty(
-            self.send_request(Request::Delete {
-                scope_id: scope.scope_id,
-                key: Bytes::copy_from_slice(key.as_ref()),
-            })
-            .await?,
+            &self
+                .send_request(Request::Delete {
+                    scope_id: scope.scope_id,
+                    key: Bytes::copy_from_slice(key.as_ref()),
+                })
+                .await?,
         )
     }
 
@@ -198,12 +201,13 @@ impl AsyncClient {
         end_key: K,
     ) -> ClientResult<()> {
         expect_empty(
-            self.send_request(Request::DeleteRange {
-                scope_id: scope.scope_id,
-                start_key: Bytes::copy_from_slice(start_key.as_ref()),
-                end_key: Bytes::copy_from_slice(end_key.as_ref()),
-            })
-            .await?,
+            &self
+                .send_request(Request::DeleteRange {
+                    scope_id: scope.scope_id,
+                    start_key: Bytes::copy_from_slice(start_key.as_ref()),
+                    end_key: Bytes::copy_from_slice(end_key.as_ref()),
+                })
+                .await?,
         )
     }
 
@@ -221,12 +225,13 @@ impl AsyncClient {
         op: WireMergeOp,
     ) -> ClientResult<()> {
         expect_empty(
-            self.send_request(Request::Merge {
-                scope_id: scope.scope_id,
-                key: Bytes::copy_from_slice(key.as_ref()),
-                op,
-            })
-            .await?,
+            &self
+                .send_request(Request::Merge {
+                    scope_id: scope.scope_id,
+                    key: Bytes::copy_from_slice(key.as_ref()),
+                    op,
+                })
+                .await?,
         )
     }
 
@@ -273,7 +278,7 @@ impl AsyncClient {
             .await?
         {
             Response::Scan(entries) => Ok(entries),
-            other => Err(unexpected_response(other)),
+            other => Err(unexpected_response(&other)),
         }
     }
 
@@ -317,7 +322,7 @@ impl AsyncClient {
             .await?
         {
             Response::Scan(entries) => Ok(entries),
-            other => Err(unexpected_response(other)),
+            other => Err(unexpected_response(&other)),
         }
     }
 }

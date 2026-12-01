@@ -21,8 +21,8 @@ impl AsyncClient {
     /// Returns `ClientError::Io` or `ClientError::Http` when the send fails.
     pub async fn health_check(&self) -> ClientResult<()> {
         expect_variant(
-            self.send_request(Request::HealthCheck).await?,
-            Response::HealthOk,
+            &self.send_request(Request::HealthCheck).await?,
+            &Response::HealthOk,
         )
     }
 
@@ -35,13 +35,13 @@ impl AsyncClient {
     pub async fn telemetry(&self) -> ClientResult<WireTelemetrySnapshot> {
         match self.send_request(Request::TelemetryQuery).await? {
             Response::Telemetry(snapshot) => Ok(snapshot),
-            other => Err(unexpected_response(other)),
+            other => Err(unexpected_response(&other)),
         }
     }
 
     /// Fetch admin statistics.
     ///
-    /// The reply holds the L0..L6 SSTable distribution, per-scope counters,
+    /// The reply holds the L0..L6 `SSTable` distribution, per-scope counters,
     /// and the observed WAL commit latency percentiles.
     ///
     /// # Errors
@@ -59,7 +59,7 @@ impl AsyncClient {
                 wal_segments_shipped_total: snapshot.wal_segments_shipped_total,
                 ..WireAdminStats::default()
             }),
-            other => Err(unexpected_response(other)),
+            other => Err(unexpected_response(&other)),
         }
     }
 
@@ -76,7 +76,7 @@ impl AsyncClient {
     pub async fn trigger_backup(&self, wait: bool) -> ClientResult<WireBackupReport> {
         match self.send_request(Request::TriggerBackup { wait }).await? {
             Response::BackupReport(report) => Ok(report),
-            other => Err(unexpected_response(other)),
+            other => Err(unexpected_response(&other)),
         }
     }
 
@@ -89,7 +89,7 @@ impl AsyncClient {
     pub async fn backup_status(&self) -> ClientResult<WireBackupStatus> {
         match self.send_request(Request::BackupStatus).await? {
             Response::BackupStatus(status) => Ok(status),
-            other => Err(unexpected_response(other)),
+            other => Err(unexpected_response(&other)),
         }
     }
 
@@ -109,7 +109,7 @@ impl AsyncClient {
             .await?
         {
             Response::BackupVerifyReport(report) => Ok(report),
-            other => Err(unexpected_response(other)),
+            other => Err(unexpected_response(&other)),
         }
     }
 
@@ -122,7 +122,7 @@ impl AsyncClient {
     pub async fn list_backups(&self) -> ClientResult<Vec<WireBackupEntry>> {
         match self.send_request(Request::ListBackups).await? {
             Response::BackupCatalog(entries) => Ok(entries),
-            other => Err(unexpected_response(other)),
+            other => Err(unexpected_response(&other)),
         }
     }
 
@@ -148,7 +148,7 @@ impl AsyncClient {
             .await?
         {
             Response::KeyMeta(meta) => Ok(meta),
-            other => Err(unexpected_response(other)),
+            other => Err(unexpected_response(&other)),
         }
     }
 
@@ -163,8 +163,7 @@ impl AsyncClient {
             Response::TxStarted { read_seq } => read_seq,
             other => {
                 return Err(ClientError::Protocol(format!(
-                    "Unexpected response for TxBegin: {:?}",
-                    other
+                    "Unexpected response for TxBegin: {other:?}"
                 )));
             }
         };

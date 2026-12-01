@@ -33,13 +33,13 @@ impl AsyncTransaction {
         }
     }
 
+    /// Read one key and add the key to the OCC read set.
     ///
     /// # Errors
     ///
     /// Returns [`crate::ClientError::Server`] when the scope is unknown.
     /// Returns [`crate::ClientError::Protocol`] when the reply is not a value.
     /// Returns [`crate::ClientError::Io`] or [`crate::ClientError::Http`] when the send fails.
-    /// Read one key and add the key to the OCC read set.
     pub async fn get<K: AsRef<[u8]>>(
         &mut self,
         scope: &ScopeHandle,
@@ -55,13 +55,13 @@ impl AsyncTransaction {
         self.client.get(scope, key).await
     }
 
+    /// Read an ordered key range and add every returned key to the OCC read set.
     ///
     /// # Errors
     ///
     /// Returns [`crate::ClientError::Server`] when the scope is unknown.
     /// Returns [`crate::ClientError::Protocol`] when the reply is not a scan.
     /// Returns [`crate::ClientError::Io`] or [`crate::ClientError::Http`] when the send fails.
-    /// Read an ordered key range and add every returned key to the OCC read set.
     pub async fn scan<K: AsRef<[u8]>>(
         &mut self,
         scope: &ScopeHandle,
@@ -73,13 +73,13 @@ impl AsyncTransaction {
         Ok(entries)
     }
 
+    /// Read every key with `prefix` and add every returned key to the OCC read set.
     ///
     /// # Errors
     ///
     /// Returns [`crate::ClientError::Server`] when the scope is unknown.
     /// Returns [`crate::ClientError::Protocol`] when the reply is not a scan.
     /// Returns [`crate::ClientError::Io`] or [`crate::ClientError::Http`] when the send fails.
-    /// Read every key with `prefix` and add every returned key to the OCC read set.
     pub async fn scan_prefix<K: AsRef<[u8]>>(
         &mut self,
         scope: &ScopeHandle,
@@ -105,12 +105,11 @@ impl AsyncTransaction {
     ) -> ClientResult<Option<Bytes>> {
         match mutation {
             WireTxMutation::Put { val, .. } => Ok(Some(val)),
-            WireTxMutation::Delete => Ok(None),
+            WireTxMutation::Delete | WireTxMutation::DeleteRange { .. } => Ok(None),
             WireTxMutation::Merge { operand } => {
                 let base_value = self.client.get(scope, key).await?;
                 Ok(Some(apply_merge_operand(base_value, &operand)))
             }
-            WireTxMutation::DeleteRange { .. } => Ok(None),
             _ => Err(ClientError::Protocol(
                 "unsupported transaction mutation variant".into(),
             )),
@@ -137,16 +136,20 @@ impl AsyncTransaction {
         val: V,
         ttl: Duration,
     ) {
-        let now_ms = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis() as u64;
+        let now_ms = u64::try_from(
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_millis(),
+        )
+        .unwrap_or(u64::MAX);
+        let ttl_ms = u64::try_from(ttl.as_millis()).unwrap_or(u64::MAX);
         self.insert_mutation(
             scope,
             key,
             WireTxMutation::Put {
                 val: Bytes::copy_from_slice(val.as_ref()),
-                expires_at_ms: now_ms + ttl.as_millis() as u64,
+                expires_at_ms: now_ms.saturating_add(ttl_ms),
             },
         );
     }
@@ -178,13 +181,13 @@ impl AsyncTransaction {
         );
     }
 
+    /// Send the write set and read set to the server.
     ///
     /// # Errors
     ///
     /// Returns [`crate::ClientError::Server`] when the commit is rejected.
     /// Returns [`crate::ClientError::Protocol`] when the reply is not empty.
     /// Returns [`crate::ClientError::Io`] or [`crate::ClientError::Http`] when the send fails.
-    /// Send the write set and read set to the server.
     pub async fn commit(self) -> ClientResult<()> {
         let read_set = self.read_set.into_iter().collect();
         let write_set = self.write_set.into_iter().collect();
@@ -200,8 +203,7 @@ impl AsyncTransaction {
         {
             Response::Empty => Ok(()),
             other => Err(ClientError::Protocol(format!(
-                "Unexpected response: {:?}",
-                other
+                "Unexpected response: {other:?}"
             ))),
         }
     }

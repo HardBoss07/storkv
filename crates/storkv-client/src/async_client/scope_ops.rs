@@ -61,7 +61,7 @@ impl AsyncClient {
             Response::Scope(WireScopeHandle { scope_id, name }) => {
                 Ok(ScopeHandle { scope_id, name })
             }
-            other => Err(unexpected_response(other)),
+            other => Err(unexpected_response(&other)),
         }
     }
 
@@ -74,10 +74,11 @@ impl AsyncClient {
     /// Returns [`crate::ClientError::Io`] or [`crate::ClientError::Http`] when the send fails.
     pub async fn drop_scope<S: AsRef<str>>(&self, name: S) -> ClientResult<()> {
         expect_empty(
-            self.send_request(Request::DropScope {
-                name: name.as_ref().to_string(),
-            })
-            .await?,
+            &self
+                .send_request(Request::DropScope {
+                    name: name.as_ref().to_owned(),
+                })
+                .await?,
         )
     }
 
@@ -90,7 +91,8 @@ impl AsyncClient {
     /// Returns [`crate::ClientError::Io`] or [`crate::ClientError::Http`] when the send fails.
     pub async fn create_snapshot<S: Into<String>>(&self, name: S) -> ClientResult<()> {
         expect_empty(
-            self.send_request(Request::CreateSnapshot { name: name.into() })
+            &self
+                .send_request(Request::CreateSnapshot { name: name.into() })
                 .await?,
         )
     }
@@ -104,10 +106,11 @@ impl AsyncClient {
     /// Returns [`crate::ClientError::Io`] or [`crate::ClientError::Http`] when the send fails.
     pub async fn unpin_snapshot<S: AsRef<str>>(&self, name: S) -> ClientResult<()> {
         expect_empty(
-            self.send_request(Request::UnpinSnapshot {
-                name: name.as_ref().to_string(),
-            })
-            .await?,
+            &self
+                .send_request(Request::UnpinSnapshot {
+                    name: name.as_ref().to_owned(),
+                })
+                .await?,
         )
     }
 
@@ -120,10 +123,11 @@ impl AsyncClient {
     /// Returns [`crate::ClientError::Io`] or [`crate::ClientError::Http`] when the send fails.
     pub async fn checkpoint<S: Into<String>>(&self, dest_dir: S) -> ClientResult<()> {
         expect_empty(
-            self.send_request(Request::Checkpoint {
-                dest_dir: dest_dir.into(),
-            })
-            .await?,
+            &self
+                .send_request(Request::Checkpoint {
+                    dest_dir: dest_dir.into(),
+                })
+                .await?,
         )
     }
 
@@ -135,12 +139,12 @@ impl AsyncClient {
     /// Returns [`crate::ClientError::Protocol`] when the reply is not empty.
     /// Returns [`crate::ClientError::Io`] or [`crate::ClientError::Http`] when the send fails.
     pub async fn compact(&self) -> ClientResult<()> {
-        expect_empty(self.send_request(Request::Compact).await?)
+        expect_empty(&self.send_request(Request::Compact).await?)
     }
 
-    /// Compact only the SSTables that overlap `[start, end)` in one scope.
+    /// Compact only the `SSTables` that overlap `[start, end)` in one scope.
     ///
-    /// `None` bounds are open. SSTables outside the range stay untouched.
+    /// `None` bounds are open. `SSTables` outside the range stay untouched.
     ///
     /// # Errors
     ///
@@ -154,12 +158,13 @@ impl AsyncClient {
         end: Option<&[u8]>,
     ) -> ClientResult<()> {
         expect_empty(
-            self.send_request(Request::CompactRange {
-                scope: scope.to_string(),
-                start: start.map(Bytes::copy_from_slice),
-                end: end.map(Bytes::copy_from_slice),
-            })
-            .await?,
+            &self
+                .send_request(Request::CompactRange {
+                    scope: scope.to_owned(),
+                    start: start.map(Bytes::copy_from_slice),
+                    end: end.map(Bytes::copy_from_slice),
+                })
+                .await?,
         )
     }
 }

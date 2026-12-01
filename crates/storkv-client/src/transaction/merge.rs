@@ -10,7 +10,7 @@ const TAG: u8 = 0xFF;
 const OPERAND_KIND_INDEX: usize = 1;
 const APPEND_HAS_BOUND_INDEX: usize = 2;
 const APPEND_UNBOUNDED_DATA_INDEX: usize = 3;
-const APPEND_BOUNDED_HEADER_LEN: usize = APPEND_UNBOUNDED_DATA_INDEX + std::mem::size_of::<u64>();
+const APPEND_BOUNDED_HEADER_LEN: usize = APPEND_UNBOUNDED_DATA_INDEX + size_of::<u64>();
 
 pub(super) fn encode_merge_operand(op: WireMergeOp) -> Bytes {
     match op {
@@ -40,17 +40,13 @@ pub(super) fn apply_merge_operand(current: Option<Bytes>, operand: &[u8]) -> Byt
     match operand[OPERAND_KIND_INDEX] {
         1 => append(current, operand),
         2 => {
-            let next = match current {
-                Some(current) => parse_i64(Some(&current)).max(read_i64(&operand[2..])),
-                None => read_i64(&operand[2..]),
-            };
+            let rhs = read_i64(&operand[2..]);
+            let next = current.map_or(rhs, |current| parse_i64(Some(&current)).max(rhs));
             Bytes::from(next.to_string())
         }
         3 => {
-            let next = match current {
-                Some(current) => parse_i64(Some(&current)).min(read_i64(&operand[2..])),
-                None => read_i64(&operand[2..]),
-            };
+            let rhs = read_i64(&operand[2..]);
+            let next = current.map_or(rhs, |current| parse_i64(Some(&current)).min(rhs));
             Bytes::from(next.to_string())
         }
         4 => {
@@ -107,16 +103,14 @@ fn read_i64(source: &[u8]) -> i64 {
     source
         .get(..8)
         .and_then(|slice| <[u8; 8]>::try_from(slice).ok())
-        .map(i64::from_le_bytes)
-        .unwrap_or(0)
+        .map_or(0, i64::from_le_bytes)
 }
 
 fn read_u64(source: &[u8]) -> u64 {
     source
         .get(..8)
         .and_then(|slice| <[u8; 8]>::try_from(slice).ok())
-        .map(u64::from_le_bytes)
-        .unwrap_or(0)
+        .map_or(0, u64::from_le_bytes)
 }
 
 fn parse_i64(value: Option<&[u8]>) -> i64 {

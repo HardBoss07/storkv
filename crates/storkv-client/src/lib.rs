@@ -1,4 +1,4 @@
-//! Async and blocking clients for the StorKV wire protocol.
+//! Async and blocking clients for the `StorKV` wire protocol.
 //!
 //! [`AsyncClient`] connects over native TCP or Unix-domain sockets, HTTP,
 //! WebSocket, or gRPC. [`AsyncClient::connect_uri`] selects the transport from
@@ -26,6 +26,10 @@
 //! ```
 
 #![warn(missing_docs)]
+#![expect(
+    clippy::redundant_pub_crate,
+    reason = "private modules expose crate-wide helpers; pub(crate) is required while unreachable_pub is enabled"
+)]
 
 mod async_client;
 mod backend;

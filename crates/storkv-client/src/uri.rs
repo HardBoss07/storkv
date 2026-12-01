@@ -49,10 +49,10 @@ impl TransportKind {
             return Ok((Self::NativeUnix, absolute));
         }
         if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
-            return Ok((Self::Http, trimmed.to_string()));
+            return Ok((Self::Http, trimmed.to_owned()));
         }
         if trimmed.starts_with("ws://") || trimmed.starts_with("wss://") {
-            return Ok((Self::WebSocket, trimmed.to_string()));
+            return Ok((Self::WebSocket, trimmed.to_owned()));
         }
         if let Some(rest) = trimmed.strip_prefix("grpc://") {
             return Ok((Self::Grpc, require_target(rest, uri)?));
@@ -70,9 +70,9 @@ impl TransportKind {
                     "connection URI is missing a target: {uri}"
                 )));
             }
-            return Ok((Self::NativeUnix, path.to_string()));
+            return Ok((Self::NativeUnix, path.to_owned()));
         }
-        Ok((Self::NativeTcp, trimmed.to_string()))
+        Ok((Self::NativeTcp, trimmed.to_owned()))
     }
 }
 
@@ -82,5 +82,5 @@ fn require_target(target: &str, uri: &str) -> ClientResult<String> {
             "connection URI is missing a target: {uri}"
         )));
     }
-    Ok(target.trim_end_matches('/').to_string())
+    Ok(target.trim_end_matches('/').to_owned())
 }

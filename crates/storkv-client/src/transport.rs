@@ -25,8 +25,8 @@ impl AsyncRead for ClientStream {
         read_buffer: &mut ReadBuf<'_>,
     ) -> Poll<std::io::Result<()>> {
         match self.get_mut() {
-            ClientStream::Tcp(stream) => Pin::new(stream).poll_read(context, read_buffer),
-            ClientStream::Tls(stream) => Pin::new(stream).poll_read(context, read_buffer),
+            Self::Tcp(stream) => Pin::new(stream).poll_read(context, read_buffer),
+            Self::Tls(stream) => Pin::new(stream).poll_read(context, read_buffer),
             #[cfg(unix)]
             ClientStream::Unix(stream) => Pin::new(stream).poll_read(context, read_buffer),
         }
@@ -40,8 +40,8 @@ impl AsyncWrite for ClientStream {
         write_buffer: &[u8],
     ) -> Poll<std::io::Result<usize>> {
         match self.get_mut() {
-            ClientStream::Tcp(stream) => Pin::new(stream).poll_write(context, write_buffer),
-            ClientStream::Tls(stream) => Pin::new(stream).poll_write(context, write_buffer),
+            Self::Tcp(stream) => Pin::new(stream).poll_write(context, write_buffer),
+            Self::Tls(stream) => Pin::new(stream).poll_write(context, write_buffer),
             #[cfg(unix)]
             ClientStream::Unix(stream) => Pin::new(stream).poll_write(context, write_buffer),
         }
@@ -49,8 +49,8 @@ impl AsyncWrite for ClientStream {
 
     fn poll_flush(self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<std::io::Result<()>> {
         match self.get_mut() {
-            ClientStream::Tcp(stream) => Pin::new(stream).poll_flush(context),
-            ClientStream::Tls(stream) => Pin::new(stream).poll_flush(context),
+            Self::Tcp(stream) => Pin::new(stream).poll_flush(context),
+            Self::Tls(stream) => Pin::new(stream).poll_flush(context),
             #[cfg(unix)]
             ClientStream::Unix(stream) => Pin::new(stream).poll_flush(context),
         }
@@ -58,8 +58,8 @@ impl AsyncWrite for ClientStream {
 
     fn poll_shutdown(self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<std::io::Result<()>> {
         match self.get_mut() {
-            ClientStream::Tcp(stream) => Pin::new(stream).poll_shutdown(context),
-            ClientStream::Tls(stream) => Pin::new(stream).poll_shutdown(context),
+            Self::Tcp(stream) => Pin::new(stream).poll_shutdown(context),
+            Self::Tls(stream) => Pin::new(stream).poll_shutdown(context),
             #[cfg(unix)]
             ClientStream::Unix(stream) => Pin::new(stream).poll_shutdown(context),
         }

@@ -40,10 +40,9 @@ impl AsyncClient {
     pub async fn subscribe_watch_from(&self, from_seq: Option<u64>) -> ClientResult<WatchStream> {
         let backend = self.backend.clone();
         let request_id = self.next_request_id();
-        {
-            let mut backend = backend.lock().await;
-            backend.start_watch(request_id, from_seq).await?;
-        }
+        let mut guard = backend.lock().await;
+        guard.start_watch(request_id, from_seq).await?;
+        drop(guard);
         Ok(WatchStream { backend })
     }
 
@@ -62,10 +61,9 @@ impl AsyncClient {
     ) -> ClientResult<ReplicationStream> {
         let backend = self.backend.clone();
         let request_id = self.next_request_id();
-        {
-            let mut backend = backend.lock().await;
-            backend.start_replication(request_id, from_seq).await?;
-        }
+        let mut guard = backend.lock().await;
+        guard.start_replication(request_id, from_seq).await?;
+        drop(guard);
         Ok(ReplicationStream { backend })
     }
 }

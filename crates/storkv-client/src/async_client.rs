@@ -22,7 +22,7 @@ mod streams;
 pub use data_ops::{KeyWithMeta, ScanOptions};
 pub use streams::{ReplicationStream, WatchStream};
 
-/// Asynchronous client for the StorKV protocol.
+/// Asynchronous client for the `StorKV` protocol.
 #[derive(Clone)]
 pub struct AsyncClient {
     backend: Arc<Mutex<Backend>>,
@@ -36,7 +36,9 @@ impl AsyncClient {
     ///
     /// Returns `ClientError::Io` when the TCP connection fails.
     pub async fn connect(address: &str) -> ClientResult<Self> {
-        Self::from_backend(Backend::connect(TransportKind::NativeTcp, address).await?)
+        Ok(Self::from_backend(
+            Backend::connect(TransportKind::NativeTcp, address).await?,
+        ))
     }
 
     /// Connect to either a TCP endpoint or a Unix-domain socket path.
@@ -51,12 +53,7 @@ impl AsyncClient {
     /// Returns `ClientError::Io` when the connection fails.
     pub async fn connect_any(address: &str) -> ClientResult<Self> {
         let (kind, target) = TransportKind::parse_uri(address)?;
-        match kind {
-            TransportKind::NativeTcp | TransportKind::NativeUnix => {
-                Self::from_backend(Backend::connect(kind, &target).await?)
-            }
-            other => Self::from_backend(Backend::connect(other, &target).await?),
-        }
+        Ok(Self::from_backend(Backend::connect(kind, &target).await?))
     }
 
     /// Connect using any supported scheme: `storkv://`, `storkvs://`,
@@ -71,14 +68,14 @@ impl AsyncClient {
     /// or `ClientError::GrpcConnect` when the connection fails.
     pub async fn connect_uri(uri: &str) -> ClientResult<Self> {
         let (kind, target) = TransportKind::parse_uri(uri)?;
-        Self::from_backend(Backend::connect(kind, &target).await?)
+        Ok(Self::from_backend(Backend::connect(kind, &target).await?))
     }
 
-    fn from_backend(backend: Backend) -> ClientResult<Self> {
-        Ok(Self {
+    fn from_backend(backend: Backend) -> Self {
+        Self {
             backend: Arc::new(Mutex::new(backend)),
             request_counter: Arc::new(AtomicU64::new(1)),
-        })
+        }
     }
 
     fn next_request_id(&self) -> u64 {
@@ -106,7 +103,7 @@ impl AsyncClient {
     /// Returns `ClientError::Protocol` when the reply is not a pong.
     /// Returns `ClientError::Io` or `ClientError::Http` when the send fails.
     pub async fn ping(&self) -> ClientResult<()> {
-        expect_variant(self.send_request(Request::Ping).await?, Response::Pong)
+        expect_variant(&self.send_request(Request::Ping).await?, &Response::Pong)
     }
 
     /// Select the consistency level for later data operations on this server.
@@ -117,18 +114,19 @@ impl AsyncClient {
     /// Returns `ClientError::Io` or `ClientError::Http` when the send fails.
     pub async fn set_consistency(&self, consistency: Consistency) -> ClientResult<()> {
         expect_variant(
-            self.send_request(Request::ConfigureConsistency { consistency })
+            &self
+                .send_request(Request::ConfigureConsistency { consistency })
                 .await?,
-            Response::Empty,
+            &Response::Empty,
         )
     }
 }
 
-pub(super) fn expect_empty(response: Response) -> ClientResult<()> {
-    expect_variant(response, Response::Empty)
+pub(crate) fn expect_empty(response: &Response) -> ClientResult<()> {
+    expect_variant(response, &Response::Empty)
 }
 
-pub(super) fn expect_variant(response: Response, expected: Response) -> ClientResult<()> {
+pub(crate) fn expect_variant(response: &Response, expected: &Response) -> ClientResult<()> {
     if response == expected {
         Ok(())
     } else {
@@ -136,6 +134,6 @@ pub(super) fn expect_variant(response: Response, expected: Response) -> ClientRe
     }
 }
 
-pub(super) fn unexpected_response(response: Response) -> ClientError {
-    ClientError::Protocol(format!("Unexpected response: {:?}", response))
+pub(crate) fn unexpected_response(response: &Response) -> ClientError {
+    ClientError::Protocol(format!("Unexpected response: {response:?}"))
 }

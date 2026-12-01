@@ -36,7 +36,7 @@ impl AsyncClient {
             .await?
         {
             Response::PutIf(result) => Ok(result),
-            other => Err(unexpected_response(other)),
+            other => Err(unexpected_response(&other)),
         }
     }
 }

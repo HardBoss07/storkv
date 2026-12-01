@@ -39,19 +39,23 @@ impl NativeBackend {
         Ok(Self::new(ClientStream::Tls(Box::new(stream))))
     }
 
+    #[cfg(unix)]
     pub(crate) async fn connect_unix(path: &str) -> ClientResult<Self> {
-        #[cfg(unix)]
-        {
-            let stream = tokio::net::UnixStream::connect(path).await?;
-            Ok(Self::new(ClientStream::Unix(stream)))
-        }
-        #[cfg(not(unix))]
-        {
-            let _ = path;
-            Err(ClientError::Unsupported(
-                "Unix-domain sockets are not supported on this platform".into(),
-            ))
-        }
+        let stream = tokio::net::UnixStream::connect(path).await?;
+        Ok(Self::new(ClientStream::Unix(stream)))
+    }
+
+    #[cfg(not(unix))]
+    #[expect(
+        clippy::unused_async,
+        clippy::unused_async_trait_impl,
+        reason = "matches the async signature of the #[cfg(unix)] implementation"
+    )]
+    pub(crate) async fn connect_unix(path: &str) -> ClientResult<Self> {
+        let _ = path;
+        Err(ClientError::Unsupported(
+            "Unix-domain sockets are not supported on this platform".into(),
+        ))
     }
 
     fn new(stream: ClientStream) -> Self {
@@ -86,10 +90,10 @@ impl NativeBackend {
 
     pub(crate) async fn next_event(&mut self) -> ClientResult<Option<WireChangeEvent>> {
         loop {
-            if let Some(message) = Message::decode(&mut self.read_buf)? {
-                if let MessagePayload::Response(Response::WatchEvent(event)) = message.payload {
-                    return Ok(Some(event));
-                }
+            if let Some(message) = Message::decode(&mut self.read_buf)?
+                && let MessagePayload::Response(Response::WatchEvent(event)) = message.payload
+            {
+                return Ok(Some(event));
             }
             let mut chunk = [0u8; READ_CHUNK_SIZE];
             let bytes_read = self.stream.read(&mut chunk).await?;
@@ -103,30 +107,27 @@ impl NativeBackend {
     /// Build the TLS client configuration once per connection.
     fn trust_config() -> ClientResult<Arc<ClientConfig>> {
         let mut roots = RootCertStore::empty();
-        match std::env::var_os("STORKV_CA_FILE") {
-            Some(path) => {
-                let certificates = CertificateDer::pem_file_iter(path).map_err(|error| {
-                    ClientError::Protocol(format!("TLS CA file cannot be read: {error}"))
+        if let Some(path) = std::env::var_os("STORKV_CA_FILE") {
+            let certificates = CertificateDer::pem_file_iter(path).map_err(|error| {
+                ClientError::Protocol(format!("TLS CA file cannot be read: {error}"))
+            })?;
+            for certificate in certificates {
+                let certificate = certificate.map_err(|error| {
+                    ClientError::Protocol(format!("TLS CA file is invalid: {error}"))
                 })?;
-                for certificate in certificates {
-                    let certificate = certificate.map_err(|error| {
-                        ClientError::Protocol(format!("TLS CA file is invalid: {error}"))
-                    })?;
-                    roots.add(certificate).map_err(|error| {
-                        ClientError::Protocol(format!("TLS root certificate: {error}"))
-                    })?;
-                }
+                roots.add(certificate).map_err(|error| {
+                    ClientError::Protocol(format!("TLS root certificate: {error}"))
+                })?;
             }
-            None => {
-                let native = rustls_native_certs::load_native_certs();
-                for certificate in native.certs {
-                    roots.add(certificate).map_err(|error| {
-                        ClientError::Protocol(format!("TLS root certificate: {error}"))
-                    })?;
-                }
-                if roots.is_empty() {
-                    roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-                }
+        } else {
+            let native = rustls_native_certs::load_native_certs();
+            for certificate in native.certs {
+                roots.add(certificate).map_err(|error| {
+                    ClientError::Protocol(format!("TLS root certificate: {error}"))
+                })?;
+            }
+            if roots.is_empty() {
+                roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
             }
         }
         let config = ClientConfig::builder()
@@ -136,14 +137,10 @@ impl NativeBackend {
     }
 
     fn server_name(address: &str) -> ClientResult<ServerName<'static>> {
-        let host = if let Some(rest) = address.strip_prefix('[') {
-            rest.split_once(']').map(|(host, _)| host).unwrap_or(rest)
-        } else {
-            address
-                .rsplit_once(':')
-                .map(|(host, _)| host)
-                .unwrap_or(address)
-        };
+        let host = address.strip_prefix('[').map_or_else(
+            || address.rsplit_once(':').map_or(address, |(host, _)| host),
+            |rest| rest.split_once(']').map_or(rest, |(host, _)| host),
+        );
         ServerName::try_from(host.to_owned()).map_err(|_| {
             ClientError::Protocol(format!(
                 "TLS endpoint has an invalid server name: {address}"
@@ -153,10 +150,10 @@ impl NativeBackend {
 
     pub(crate) async fn next_replication(&mut self) -> ClientResult<Option<Response>> {
         loop {
-            if let Some(message) = Message::decode(&mut self.read_buf)? {
-                if let MessagePayload::Response(response) = message.payload {
-                    return Ok(Some(response));
-                }
+            if let Some(message) = Message::decode(&mut self.read_buf)?
+                && let MessagePayload::Response(response) = message.payload
+            {
+                return Ok(Some(response));
             }
             let mut chunk = [0u8; READ_CHUNK_SIZE];
             let bytes_read = self.stream.read(&mut chunk).await?;

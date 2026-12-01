@@ -26,7 +26,7 @@ pub(crate) struct GrpcBackend {
 impl GrpcBackend {
     pub(crate) async fn connect(target: &str) -> ClientResult<Self> {
         let endpoint = if target.starts_with("http://") || target.starts_with("https://") {
-            target.to_string()
+            target.to_owned()
         } else {
             format!("http://{target}")
         };
@@ -86,14 +86,11 @@ impl GrpcBackend {
                 "watch subscription is not active".into(),
             ));
         };
-        match stream.message().await? {
-            Some(event) => Ok(Some(change_event(event))),
-            None => Ok(None),
-        }
+        Ok(stream.message().await?.map(change_event))
     }
 }
 
-fn telemetry(reply: grpc::TelemetryReply) -> WireTelemetrySnapshot {
+const fn telemetry(reply: grpc::TelemetryReply) -> WireTelemetrySnapshot {
     WireTelemetrySnapshot {
         writes_total: reply.writes_total,
         reads_total: reply.reads_total,
@@ -140,7 +137,7 @@ fn pairs(entries: Vec<Pair>) -> Vec<(Bytes, Bytes)> {
         .collect()
 }
 
-fn mutation_to_proto(scope_id: u32, key: Bytes, mutation: WireTxMutation) -> Mutation {
+fn mutation_to_proto(scope_id: u32, key: &Bytes, mutation: WireTxMutation) -> Mutation {
     const PUT: u32 = 0;
     const DELETE: u32 = 1;
     const MERGE: u32 = 2;
@@ -152,14 +149,6 @@ fn mutation_to_proto(scope_id: u32, key: Bytes, mutation: WireTxMutation) -> Mut
             value: val.to_vec(),
             expires_at_ms,
             kind: PUT,
-            end_key: Vec::new(),
-        },
-        WireTxMutation::Delete => Mutation {
-            scope_id,
-            key: key.to_vec(),
-            value: Vec::new(),
-            expires_at_ms: 0,
-            kind: DELETE,
             end_key: Vec::new(),
         },
         WireTxMutation::Merge { operand } => Mutation {
@@ -178,7 +167,7 @@ fn mutation_to_proto(scope_id: u32, key: Bytes, mutation: WireTxMutation) -> Mut
             kind: DELETE_RANGE,
             end_key: end_key.to_vec(),
         },
-        _ => Mutation {
+        WireTxMutation::Delete | _ => Mutation {
             scope_id,
             key: key.to_vec(),
             value: Vec::new(),
@@ -189,10 +178,10 @@ fn mutation_to_proto(scope_id: u32, key: Bytes, mutation: WireTxMutation) -> Mut
     }
 }
 
-fn scope_options(options: WireScopeOptions) -> grpc::ScopeOptions {
+fn scope_options(options: &WireScopeOptions) -> grpc::ScopeOptions {
     let (durability, sync_interval_ms) = match options.durability {
         WireDurability::Buffered { sync_interval } => (1, sync_interval.as_millis() as u64),
-        _ => (0, 0),
+        WireDurability::StrictFsync => (0, 0),
     };
     let (retention, default_ttl_ms, compaction_style) = match options.retention {
         WireRetention::Ttl {
@@ -203,10 +192,10 @@ fn scope_options(options: WireScopeOptions) -> grpc::ScopeOptions {
             default_ttl.as_millis() as u64,
             match compaction_style {
                 WireCompactionStyle::Fifo => 1,
-                _ => 0,
+                WireCompactionStyle::Leveled => 0,
             },
         ),
-        _ => (0, 0, 0),
+        WireRetention::Permanent => (0, 0, 0),
     };
     let prefix_bloom_len = options
         .prefix_bloom_len

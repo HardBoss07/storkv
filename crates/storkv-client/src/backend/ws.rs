@@ -65,10 +65,10 @@ impl WsBackend {
 
     pub(crate) async fn next_event(&mut self) -> ClientResult<Option<WireChangeEvent>> {
         loop {
-            if let Some(message) = Message::decode(&mut self.read_buf)? {
-                if let MessagePayload::Response(Response::WatchEvent(event)) = message.payload {
-                    return Ok(Some(event));
-                }
+            if let Some(message) = Message::decode(&mut self.read_buf)?
+                && let MessagePayload::Response(Response::WatchEvent(event)) = message.payload
+            {
+                return Ok(Some(event));
             }
             let frame = self
                 .socket
@@ -88,12 +88,9 @@ impl WsBackend {
 /// Append the WebSocket upgrade path when the URI carries only an authority.
 fn websocket_endpoint(url: &str) -> String {
     let trimmed = url.trim_end_matches('/');
-    let authority = trimmed
-        .split_once("://")
-        .map(|(_, rest)| rest)
-        .unwrap_or(trimmed);
+    let authority = trimmed.split_once("://").map_or(trimmed, |(_, rest)| rest);
     if authority.contains('/') {
-        trimmed.to_string()
+        trimmed.to_owned()
     } else {
         format!("{trimmed}/v1/ws")
     }
