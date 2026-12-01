@@ -1,4 +1,4 @@
-//! storkv-top: live terminal diagnostics dashboard for StorKV.
+//! `storkv-top`: live terminal diagnostics dashboard for `StorKV`.
 
 use clap::Parser;
 use crossterm::{
@@ -11,7 +11,7 @@ use std::io;
 use std::time::Duration;
 use storkv_tui::{AdminPoll, BackupPoll, TelemetryPoll, fetch_dashboard, render_dashboard_full};
 
-/// storkv-top: live terminal diagnostics dashboard for StorKV.
+/// `storkv-top`: live terminal diagnostics dashboard for `StorKV`.
 #[derive(Parser, Debug)]
 #[command(
     name = "storkv-top",
@@ -56,11 +56,9 @@ async fn main() -> io::Result<()> {
         // Poll for keyboard events with the configured interval
         if event::poll(poll_duration)?
             && let Event::Key(key_event) = event::read()?
+            && let KeyCode::Char('q' | 'Q') = key_event.code
         {
-            match key_event.code {
-                KeyCode::Char('q') | KeyCode::Char('Q') => break,
-                _ => {}
-            }
+            break;
         }
     }
 

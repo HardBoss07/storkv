@@ -23,7 +23,7 @@ pub(super) fn format_bytes(bytes: u64) -> String {
 pub(super) fn truncate(value: &str, max_chars: usize) -> String {
     let limit = std::cmp::min(value.chars().count(), max_chars);
     if value.chars().count() <= limit {
-        value.to_string()
+        value.to_owned()
     } else {
         value.chars().take(limit).collect()
     }

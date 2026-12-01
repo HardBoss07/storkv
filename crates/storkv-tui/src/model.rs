@@ -86,14 +86,14 @@ impl From<WireBackupStatus> for BackupPoll {
     }
 }
 
-/// Per-level SSTable distribution.
+/// Per-level `SSTable` distribution.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LevelStats {
     /// Level number from L0 through L6.
     pub level: u8,
-    /// Number of SSTable files in the level.
+    /// Number of `SSTable` files in the level.
     pub file_count: usize,
-    /// Total bytes of SSTable files in the level.
+    /// Total bytes of `SSTable` files in the level.
     pub size_bytes: u64,
 }
 
@@ -102,7 +102,7 @@ pub struct LevelStats {
 pub struct ScopeStats {
     /// Identifier of the scope.
     pub scope_id: u32,
-    /// Number of SSTable files that hold scope data.
+    /// Number of `SSTable` files that hold scope data.
     pub sst_files: u32,
     /// Total writes to the scope.
     pub writes_total: u64,
@@ -119,7 +119,7 @@ pub struct AdminPoll {
     pub fsync_latency_p99_us: u64,
     /// Number of latency samples behind the percentile.
     pub fsync_latency_samples: u64,
-    /// Per-level SSTable distribution for L0 through L6.
+    /// Per-level `SSTable` distribution for L0 through L6.
     pub levels: Vec<LevelStats>,
     /// Per-scope activity metrics.
     pub scopes: Vec<ScopeStats>,

@@ -8,7 +8,7 @@
 
 #![warn(missing_docs)]
 
-mod model;
+pub mod model;
 mod poller;
 mod ui;
 

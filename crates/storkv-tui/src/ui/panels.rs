@@ -87,7 +87,7 @@ pub(super) fn render_wal_panel(
     area: Rect,
 ) {
     let latency_text = if admin.fsync_latency_samples == 0 {
-        "n/a".to_string()
+        "n/a".to_owned()
     } else {
         format!("{} us", admin.fsync_latency_p99_us)
     };
@@ -128,8 +128,7 @@ pub(super) fn render_backup_panel(
     let root = backup
         .backup_root
         .as_deref()
-        .map(|root| truncate(root, 28))
-        .unwrap_or_else(|| "<none>".to_string());
+        .map_or_else(|| "<none>".to_owned(), |root| truncate(root, 28));
     let mut text = vec![
         Line::from(vec![
             Span::styled("State        : ", Style::default().fg(Color::Green)),
