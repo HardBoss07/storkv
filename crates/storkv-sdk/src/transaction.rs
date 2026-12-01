@@ -24,7 +24,8 @@ pub struct Transaction {
 
 impl Transaction {
     pub(crate) async fn begin(connection: PoolConnection) -> Result<Self> {
-        let inner = match connection.conn()? {
+        let conn = connection.conn()?;
+        let inner = match conn {
             Conn::Embedded(db) => TxInner::Embedded(db.begin_tx()),
             Conn::Networked { client, .. } => TxInner::Networked(client.begin_tx().await?),
         };
@@ -44,14 +45,14 @@ impl Transaction {
     }
 }
 
-pub(super) fn resolved_core(scope: &ResolvedScope) -> storkv_core::ScopeHandle {
+pub(crate) fn resolved_core(scope: &ResolvedScope) -> storkv_core::ScopeHandle {
     storkv_core::ScopeHandle {
         scope_id: scope.scope_id,
         name: scope.name.clone(),
     }
 }
 
-pub(super) fn resolved_client(scope: &ResolvedScope) -> storkv_client::ScopeHandle {
+pub(crate) fn resolved_client(scope: &ResolvedScope) -> storkv_client::ScopeHandle {
     storkv_client::ScopeHandle {
         scope_id: scope.scope_id,
         name: scope.name.clone(),

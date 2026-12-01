@@ -37,7 +37,7 @@ impl CacheState {
 
     fn insert(
         &mut self,
-        key: Bytes,
+        key: &Bytes,
         value: Option<Bytes>,
         expires_at: Option<Instant>,
         capacity: usize,
@@ -47,7 +47,7 @@ impl CacheState {
         }
         self.map
             .insert(key.clone(), CacheEntry { value, expires_at });
-        self.touch(&key);
+        self.touch(key);
         while self.map.len() > capacity {
             let Some(evicted) = self.order.pop_front() else {
                 break;
@@ -56,6 +56,10 @@ impl CacheState {
         }
     }
 
+    #[expect(
+        clippy::option_option,
+        reason = "None is a cache miss, Some(None) is a cached tombstone"
+    )]
     pub(super) fn lookup_entry(&mut self, key: &Bytes) -> Option<Option<Bytes>> {
         if self
             .map
@@ -78,6 +82,10 @@ impl CacheState {
 }
 
 impl ScopeCache {
+    #[expect(
+        clippy::option_option,
+        reason = "None is a cache miss, Some(None) is a cached tombstone"
+    )]
     pub(crate) fn lookup(&self, key: &[u8]) -> Option<Option<Bytes>> {
         let key = Bytes::copy_from_slice(key);
         self.state.lock().lookup_entry(&key)
@@ -85,7 +93,7 @@ impl ScopeCache {
 
     pub(crate) fn store(&self, key: &[u8], value: Option<Bytes>) {
         let key = Bytes::copy_from_slice(key);
-        self.state.lock().insert(key, value, None, self.capacity);
+        self.state.lock().insert(&key, value, None, self.capacity);
     }
 
     pub(crate) fn store_with_ttl(&self, key: &[u8], value: Option<Bytes>, ttl: Duration) {
@@ -93,7 +101,7 @@ impl ScopeCache {
         let expires_at = Instant::now().checked_add(ttl);
         self.state
             .lock()
-            .insert(key, value, expires_at, self.capacity);
+            .insert(&key, value, expires_at, self.capacity);
     }
 
     pub(crate) fn store_with_expires_at_ms(
@@ -106,7 +114,7 @@ impl ScopeCache {
         let expires_at = deadline_from_epoch_ms(expires_at_ms);
         self.state
             .lock()
-            .insert(key, value, expires_at, self.capacity);
+            .insert(&key, value, expires_at, self.capacity);
     }
 
     pub(crate) fn invalidate(&self, key: &[u8]) {
@@ -128,8 +136,7 @@ fn deadline_from_epoch_ms(expires_at_ms: u64) -> Option<Instant> {
     }
     let now_ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_millis() as u64)
-        .unwrap_or(u64::MAX);
+        .map_or(u64::MAX, |elapsed| elapsed.as_millis() as u64);
     let remaining = Duration::from_millis(expires_at_ms.saturating_sub(now_ms));
     Some(
         Instant::now()

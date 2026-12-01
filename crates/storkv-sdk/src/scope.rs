@@ -51,7 +51,7 @@ impl Scope {
 
     /// Return the pool that owns this scope handle.
     #[must_use]
-    pub fn pool(&self) -> &StorkvPool {
+    pub const fn pool(&self) -> &StorkvPool {
         &self.pool
     }
 

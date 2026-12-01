@@ -49,13 +49,13 @@ pub struct WatchEvent {
 impl WatchEvent {
     /// Return `true` when the event carries a new value.
     #[must_use]
-    pub fn is_put(&self) -> bool {
+    pub const fn is_put(&self) -> bool {
         matches!(self.kind, WatchEventKind::Put)
     }
 
     /// Return `true` when the event reports a delete.
     #[must_use]
-    pub fn is_delete(&self) -> bool {
+    pub const fn is_delete(&self) -> bool {
         matches!(self.kind, WatchEventKind::Delete)
     }
 }
@@ -67,14 +67,14 @@ pub struct WatchStream {
 }
 
 impl WatchStream {
-    pub(crate) fn new(receiver: mpsc::Receiver<Result<WatchEvent>>) -> Self {
+    pub(crate) const fn new(receiver: mpsc::Receiver<Result<WatchEvent>>) -> Self {
         Self {
             receiver,
             ready: None,
         }
     }
 
-    pub(crate) fn with_ready(
+    pub(crate) const fn with_ready(
         receiver: mpsc::Receiver<Result<WatchEvent>>,
         ready: tokio::sync::oneshot::Receiver<()>,
     ) -> Self {

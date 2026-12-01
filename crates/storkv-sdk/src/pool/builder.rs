@@ -37,7 +37,7 @@ impl StorkvPool {
             Backend::Embedded(Db::open(path, DbOptions::default())?)
         } else {
             let networked_uri =
-                networked_uri.ok_or_else(|| SdkError::InvalidUri(uri.to_string()))?;
+                networked_uri.ok_or_else(|| SdkError::InvalidUri(uri.to_owned()))?;
             let backend = Arc::new(NetworkedBackend::new(networked_uri));
             for _ in 0..options.min_connections {
                 let client = connect_networked(&backend, options.consistency).await?;
@@ -171,9 +171,9 @@ fn parse_uri(uri: &str) -> Result<(Option<String>, Option<String>)> {
     for scheme in ["file://", "embedded://"] {
         if let Some(path) = trimmed.strip_prefix(scheme) {
             if path.is_empty() {
-                return Err(SdkError::InvalidUri(trimmed.to_string()));
+                return Err(SdkError::InvalidUri(trimmed.to_owned()));
             }
-            return Ok((Some(path.to_string()), None));
+            return Ok((Some(path.to_owned()), None));
         }
     }
     for scheme in [
@@ -186,11 +186,11 @@ fn parse_uri(uri: &str) -> Result<(Option<String>, Option<String>)> {
         "unix://",
     ] {
         if trimmed.starts_with(scheme) {
-            return Ok((None, Some(trimmed.to_string())));
+            return Ok((None, Some(trimmed.to_owned())));
         }
     }
     if trimmed.contains(':') {
-        return Ok((None, Some(trimmed.to_string())));
+        return Ok((None, Some(trimmed.to_owned())));
     }
-    Err(SdkError::InvalidUri(trimmed.to_string()))
+    Err(SdkError::InvalidUri(trimmed.to_owned()))
 }

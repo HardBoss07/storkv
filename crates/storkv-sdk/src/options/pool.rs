@@ -57,49 +57,57 @@ impl StorkvPoolOptions {
     }
 
     /// Set the maximum number of simultaneous connections.
-    pub fn max_connections(mut self, max_connections: u32) -> Self {
+    #[must_use]
+    pub const fn max_connections(mut self, max_connections: u32) -> Self {
         self.max_connections = max_connections;
         self
     }
 
     /// Set the number of connections opened eagerly.
-    pub fn min_connections(mut self, min_connections: u32) -> Self {
+    #[must_use]
+    pub const fn min_connections(mut self, min_connections: u32) -> Self {
         self.min_connections = min_connections;
         self
     }
 
     /// Set the maximum time to wait for an available connection.
-    pub fn acquire_timeout(mut self, acquire_timeout: Duration) -> Self {
+    #[must_use]
+    pub const fn acquire_timeout(mut self, acquire_timeout: Duration) -> Self {
         self.acquire_timeout = acquire_timeout;
         self
     }
 
     /// Set how long an idle connection is kept. `None` keeps it indefinitely.
-    pub fn idle_timeout(mut self, idle_timeout: Option<Duration>) -> Self {
+    #[must_use]
+    pub const fn idle_timeout(mut self, idle_timeout: Option<Duration>) -> Self {
         self.idle_timeout = idle_timeout;
         self
     }
 
     /// Enable or disable the health probe for idle connections.
-    pub fn health_check(mut self, health_check: bool) -> Self {
+    #[must_use]
+    pub const fn health_check(mut self, health_check: bool) -> Self {
         self.health_check = health_check;
         self
     }
 
     /// Set the default retry policy for transactions.
-    pub fn retry_policy(mut self, retry: RetryPolicy) -> Self {
+    #[must_use]
+    pub const fn retry_policy(mut self, retry: RetryPolicy) -> Self {
         self.retry = retry;
         self
     }
 
     /// Set the client-side cache configuration.
-    pub fn cache(mut self, cache: CacheOptions) -> Self {
+    #[must_use]
+    pub const fn cache(mut self, cache: CacheOptions) -> Self {
         self.cache = cache;
         self
     }
 
     /// Set the consistency level that networked pools request.
-    pub fn consistency(mut self, consistency: Consistency) -> Self {
+    #[must_use]
+    pub const fn consistency(mut self, consistency: Consistency) -> Self {
         self.consistency = consistency;
         self
     }

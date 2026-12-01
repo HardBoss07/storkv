@@ -30,6 +30,10 @@ impl StorkvPool {
     ///
     /// Returns the closure error when it is not retryable, or when the retry
     /// budget runs out.
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "the guard must outlive the retry loop iteration"
+    )]
     pub async fn transaction_with<F, T>(&self, policy: RetryPolicy, body: F) -> Result<T>
     where
         F: for<'a> Fn(&'a mut Transaction) -> TxFuture<'a, T> + Send + Sync,

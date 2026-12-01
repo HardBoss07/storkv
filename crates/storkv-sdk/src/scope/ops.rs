@@ -90,7 +90,7 @@ impl Scope {
         let prefix = Bytes::copy_from_slice(prefix.as_ref());
         let mut stream = match &self.pool.inner_backend() {
             Backend::Embedded(db) => {
-                crate::watch::spawn_embedded(db.clone(), resolved.scope_id, prefix, from_seq)?
+                crate::watch::spawn_embedded(db, resolved.scope_id, prefix, from_seq)?
             }
             Backend::Networked(backend) => crate::watch::spawn_networked(
                 backend.uri.clone(),

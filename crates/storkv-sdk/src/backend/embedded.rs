@@ -170,7 +170,7 @@ fn core_options(options: storkv_client::ScanOptions) -> storkv_core::ScanOptions
 
 pub(super) async fn resolve_scope(db: &Db, name: &str) -> Result<ResolvedScope> {
     let db = db.clone();
-    let name = name.to_string();
+    let name = name.to_owned();
     let expected = name.clone();
     tokio::task::spawn_blocking(move || {
         db.inner()

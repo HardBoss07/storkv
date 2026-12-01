@@ -16,7 +16,7 @@ where
 {
     /// Return the scope that contains this collection.
     #[must_use]
-    pub fn scope(&self) -> &crate::scope::Scope {
+    pub const fn scope(&self) -> &crate::scope::Scope {
         &self.scope
     }
 
@@ -71,9 +71,14 @@ where
     /// # Errors
     ///
     /// Returns an error when encoding or the write fails.
+    #[expect(
+        clippy::future_not_send,
+        reason = "the value borrow is not required to be Sync"
+    )]
     pub async fn put<K: AsRef<[u8]>>(&self, key: K, value: &T) -> Result<()> {
         let encoded = self.codec.encode(value)?;
-        self.scope.put(self.key(key.as_ref()), encoded).await
+        let key = self.key(key.as_ref());
+        self.scope.put(key, encoded).await
     }
 
     /// Encode and store one value with a time to live.
@@ -81,6 +86,10 @@ where
     /// # Errors
     ///
     /// Returns an error when encoding or the write fails.
+    #[expect(
+        clippy::future_not_send,
+        reason = "the value borrow is not required to be Sync"
+    )]
     pub async fn put_with_ttl<K: AsRef<[u8]>>(
         &self,
         key: K,
@@ -88,9 +97,8 @@ where
         ttl: Duration,
     ) -> Result<()> {
         let encoded = self.codec.encode(value)?;
-        self.scope
-            .put_with_ttl(self.key(key.as_ref()), encoded, ttl)
-            .await
+        let key = self.key(key.as_ref());
+        self.scope.put_with_ttl(key, encoded, ttl).await
     }
 
     /// Read one value and restart its time to live.

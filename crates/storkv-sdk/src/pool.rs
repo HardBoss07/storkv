@@ -36,7 +36,7 @@ pub(crate) struct PoolInner {
     pub(crate) closed: AtomicBool,
 }
 
-/// Unified connection pool for embedded and networked StorKV backends.
+/// Unified connection pool for embedded and networked `StorKV` backends.
 ///
 /// A pool opened with a `file://` or `embedded://` URI shares one embedded
 /// database handle. A pool opened with `storkv://`, `grpc://`, `http://`,
@@ -70,7 +70,7 @@ impl StorkvPool {
     pub(crate) fn scope_cache(&self, name: &str) -> Arc<ScopeCache> {
         let mut caches = self.inner.caches.lock();
         caches
-            .entry(name.to_string())
+            .entry(name.to_owned())
             .or_insert_with(|| ScopeCache::new(self.inner.options.cache))
             .clone()
     }

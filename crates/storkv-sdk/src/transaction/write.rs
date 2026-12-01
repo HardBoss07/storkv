@@ -222,7 +222,7 @@ impl Transaction {
     /// Returns [`crate::SdkError::Core`] or [`crate::SdkError::Client`] with a
     /// write conflict when the read set changed after the reads.
     pub async fn commit(self) -> Result<()> {
-        let Transaction { inner, connection } = self;
+        let Self { inner, connection } = self;
         let result = match inner {
             TxInner::Embedded(transaction) => transaction.commit().map_err(Into::into),
             TxInner::Networked(transaction) => transaction.commit().await.map_err(Into::into),
@@ -232,8 +232,12 @@ impl Transaction {
     }
 
     /// Roll back the transaction by discarding its write set.
+    #[expect(
+        clippy::unused_async,
+        reason = "the signature stays symmetric with commit for callers"
+    )]
     pub async fn rollback(self) {
-        let Transaction { inner, connection } = self;
+        let Self { inner, connection } = self;
         drop(inner);
         drop(connection);
     }

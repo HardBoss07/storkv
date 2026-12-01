@@ -17,6 +17,7 @@ impl Scope {
         let key = key.as_ref();
         let connection = self.pool.acquire().await?;
         connection.merge(self, key, &op).await?;
+        drop(connection);
         self.cache.invalidate(key);
         Ok(())
     }

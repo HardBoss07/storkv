@@ -1,4 +1,4 @@
-//! Unified SDK for StorKV.
+//! Unified SDK for `StorKV`.
 //!
 //! [`StorkvPool`] gives one pooled API for embedded storage and network
 //! servers. A `file://` or `embedded://` URI uses `storkv-core` in the current
@@ -73,6 +73,11 @@
 //! - [C ABI reference](https://github.com/HardBoss07/storkv/blob/main/docs/reference/ffi-c-abi.md)
 
 #![warn(missing_docs)]
+// Internal modules stay private, so crate visibility is not redundant here.
+#![expect(
+    clippy::redundant_pub_crate,
+    reason = "crate internals live in private modules; `pub` would break `unreachable_pub`"
+)]
 
 mod backend;
 mod cache;
@@ -100,5 +105,5 @@ pub use storkv_core::{CompactionStyle, Durability, MergeOp, PutCondition, PutIfR
 pub use storkv_proto::Consistency;
 
 const _: () = {
-    assert!(std::mem::size_of::<WatchEventKind>() == 1);
+    assert!(size_of::<WatchEventKind>() == 1);
 };

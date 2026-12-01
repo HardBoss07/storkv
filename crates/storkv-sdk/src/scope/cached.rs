@@ -26,6 +26,7 @@ impl Scope {
         }
         let connection = self.pool.acquire().await?;
         let fetched = connection.get_with_meta(self, key).await?;
+        drop(connection);
         if self.cache.enabled() {
             if fetched.value.is_some() {
                 self.cache.store_with_expires_at_ms(
@@ -72,6 +73,7 @@ impl Scope {
         };
         let connection = self.pool.acquire().await?;
         connection.put(self, key, value).await?;
+        drop(connection);
         if let Some(cached) = cached {
             self.cache.store(key, Some(cached));
         }
@@ -98,6 +100,7 @@ impl Scope {
         };
         let connection = self.pool.acquire().await?;
         connection.put_with_ttl(self, key, value, ttl).await?;
+        drop(connection);
         if let Some(cached) = cached {
             self.cache.store_with_ttl(key, Some(cached), ttl);
         }
@@ -125,6 +128,7 @@ impl Scope {
         let result = connection
             .put_if(self, key.as_ref(), condition, value, ttl)
             .await?;
+        drop(connection);
         if self.cache.enabled() {
             match &result {
                 storkv_core::PutIfResult::Applied { .. } => self.cache.store(key.as_ref(), cached),
@@ -178,6 +182,7 @@ impl Scope {
         let key = key.as_ref();
         let connection = self.pool.acquire().await?;
         connection.delete(self, key).await?;
+        drop(connection);
         if self.cache.enabled() {
             self.cache.store(key, None);
         }

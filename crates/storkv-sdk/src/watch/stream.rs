@@ -21,7 +21,7 @@ const RECONNECT_MIN: Duration = Duration::from_millis(25);
 const RECONNECT_MAX: Duration = Duration::from_secs(2);
 
 pub(crate) fn spawn_embedded(
-    db: Db,
+    db: &Db,
     scope_id: u32,
     prefix: Bytes,
     from_seq: Option<u64>,
@@ -44,7 +44,7 @@ pub(crate) fn spawn_embedded(
                         break;
                     }
                 }
-                Err(crossbeam_channel::RecvTimeoutError::Timeout) => continue,
+                Err(crossbeam_channel::RecvTimeoutError::Timeout) => {}
                 Err(crossbeam_channel::RecvTimeoutError::Disconnected) => break,
             }
         }
@@ -67,36 +67,24 @@ pub(crate) fn spawn_networked(
             if sender.is_closed() {
                 return;
             }
-            let client = match AsyncClient::connect_uri(&uri).await {
-                Ok(client) => client,
-                Err(_) => {
-                    tokio::time::sleep(delay).await;
-                    delay = (delay * 2).min(RECONNECT_MAX);
-                    continue;
-                }
+            let Ok(client) = AsyncClient::connect_uri(&uri).await else {
+                tokio::time::sleep(delay).await;
+                delay = (delay * 2).min(RECONNECT_MAX);
+                continue;
             };
-            let mut stream = match client.subscribe_watch_from(from_seq).await {
-                Ok(stream) => stream,
-                Err(_) => {
-                    tokio::time::sleep(delay).await;
-                    delay = (delay * 2).min(RECONNECT_MAX);
-                    continue;
-                }
+            let Ok(mut stream) = client.subscribe_watch_from(from_seq).await else {
+                tokio::time::sleep(delay).await;
+                delay = (delay * 2).min(RECONNECT_MAX);
+                continue;
             };
             if let Some(sender) = ready_sender.take() {
                 let _ = sender.send(());
             }
-            loop {
-                match stream.next().await {
-                    Ok(Some(event)) => {
-                        if let Some(mapped) = map_wire_event(event, scope_id, &prefix)
-                            && sender.send(Ok(mapped)).await.is_err()
-                        {
-                            return;
-                        }
-                    }
-                    Ok(None) => break,
-                    Err(_) => break,
+            while let Ok(Some(event)) = stream.next().await {
+                if let Some(mapped) = map_wire_event(event, scope_id, &prefix)
+                    && sender.send(Ok(mapped)).await.is_err()
+                {
+                    return;
                 }
             }
             if sender.is_closed() {

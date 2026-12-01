@@ -46,6 +46,10 @@ impl StorkvPool {
     /// # Errors
     ///
     /// Returns an error when the pool cannot create or verify a scope.
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "every loop iteration reuses the same connection"
+    )]
     pub async fn provision_scopes(&self, definitions: &[ScopeDefinition]) -> Result<()> {
         let connection = self.acquire().await?;
         for definition in definitions {
@@ -95,8 +99,7 @@ pub(super) async fn take_networked_client(
             let healthy =
                 tokio::time::timeout(HEALTH_CHECK_TIMEOUT, candidate.client.health_check())
                     .await
-                    .map(|result| result.is_ok())
-                    .unwrap_or(false);
+                    .is_ok_and(|result| result.is_ok());
             if healthy {
                 return Ok(candidate.client);
             }

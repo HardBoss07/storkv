@@ -36,7 +36,7 @@ impl Default for RetryPolicy {
 
 impl RetryPolicy {
     /// Create a policy that never retries.
-    pub fn none() -> Self {
+    pub const fn none() -> Self {
         Self {
             jitter: false,
             max_retries: 0,
@@ -46,25 +46,29 @@ impl RetryPolicy {
     }
 
     /// Set the maximum number of retries.
-    pub fn with_max_retries(mut self, max_retries: u32) -> Self {
+    #[must_use]
+    pub const fn with_max_retries(mut self, max_retries: u32) -> Self {
         self.max_retries = max_retries;
         self
     }
 
     /// Set the first backoff delay.
-    pub fn with_base_delay(mut self, base_delay: Duration) -> Self {
+    #[must_use]
+    pub const fn with_base_delay(mut self, base_delay: Duration) -> Self {
         self.base_delay = base_delay;
         self
     }
 
     /// Set the maximum backoff delay.
-    pub fn with_max_delay(mut self, max_delay: Duration) -> Self {
+    #[must_use]
+    pub const fn with_max_delay(mut self, max_delay: Duration) -> Self {
         self.max_delay = max_delay;
         self
     }
 
     /// Enable or disable jitter.
-    pub fn with_jitter(mut self, jitter: bool) -> Self {
+    #[must_use]
+    pub const fn with_jitter(mut self, jitter: bool) -> Self {
         self.jitter = jitter;
         self
     }
@@ -84,8 +88,7 @@ impl RetryPolicy {
         }
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .map(|elapsed| elapsed.subsec_nanos())
-            .unwrap_or(0);
+            .map_or(0, |elapsed| elapsed.subsec_nanos());
         let spread = capped.as_nanos() / 2;
         let offset = u128::from(nanos) % spread.max(1);
         Duration::from_nanos(u64::try_from(offset).unwrap_or(u64::MAX))
@@ -120,13 +123,15 @@ impl CacheOptions {
     }
 
     /// Enable the cache.
-    pub fn enable(mut self) -> Self {
+    #[must_use]
+    pub const fn enable(mut self) -> Self {
         self.enabled = true;
         self
     }
 
     /// Set the maximum number of cached keys for each scope.
-    pub fn max_entries_per_scope(mut self, max_entries_per_scope: usize) -> Self {
+    #[must_use]
+    pub const fn max_entries_per_scope(mut self, max_entries_per_scope: usize) -> Self {
         self.max_entries_per_scope = max_entries_per_scope;
         self
     }
@@ -151,6 +156,10 @@ pub struct ScopeDefinition {
     pub name: String,
 }
 
+#[expect(
+    clippy::match_same_arms,
+    reason = "the core retention enum is non-exhaustive"
+)]
 impl ScopeDefinition {
     /// Create a permanent, strictly durable scope definition.
     pub fn new(name: impl Into<String>) -> Self {
@@ -166,43 +175,54 @@ impl ScopeDefinition {
     }
 
     /// Set the minimum allowed time to live.
-    pub fn with_min_ttl(mut self, min_ttl: Duration) -> Self {
+    #[must_use]
+    pub const fn with_min_ttl(mut self, min_ttl: Duration) -> Self {
         self.min_ttl = Some(min_ttl);
         self
     }
 
     /// Set the maximum allowed time to live.
-    pub fn with_max_ttl(mut self, max_ttl: Duration) -> Self {
+    #[must_use]
+    pub const fn with_max_ttl(mut self, max_ttl: Duration) -> Self {
         self.max_ttl = Some(max_ttl);
         self
     }
 
     /// Permit or reject writes without an expiry.
-    pub fn with_allow_permanent(mut self, allow_permanent: bool) -> Self {
+    #[must_use]
+    pub const fn with_allow_permanent(mut self, allow_permanent: bool) -> Self {
         self.allow_permanent = allow_permanent;
         self
     }
 
     /// Set the durability policy.
-    pub fn with_durability(mut self, durability: Durability) -> Self {
+    #[must_use]
+    pub const fn with_durability(mut self, durability: Durability) -> Self {
         self.durability = durability;
         self
     }
 
     /// Set the prefix Bloom filter size in bytes.
-    pub fn with_prefix_bloom_len(mut self, prefix_bloom_len: usize) -> Self {
+    #[must_use]
+    pub const fn with_prefix_bloom_len(mut self, prefix_bloom_len: usize) -> Self {
         self.prefix_bloom_len = Some(prefix_bloom_len);
         self
     }
 
     /// Replace the retention policy.
-    pub fn with_retention(mut self, retention: Retention) -> Self {
+    #[must_use]
+    pub const fn with_retention(mut self, retention: Retention) -> Self {
         self.retention = retention;
         self
     }
 
     /// Expire keys after `default_ttl` with the given compaction style.
-    pub fn with_ttl(mut self, default_ttl: Duration, compaction_style: CompactionStyle) -> Self {
+    #[must_use]
+    pub const fn with_ttl(
+        mut self,
+        default_ttl: Duration,
+        compaction_style: CompactionStyle,
+    ) -> Self {
         self.retention = Retention::Ttl {
             default_ttl,
             compaction_style,
@@ -212,7 +232,7 @@ impl ScopeDefinition {
 
     /// Return the configured default TTL, if any.
     #[must_use]
-    pub fn default_ttl(&self) -> Option<Duration> {
+    pub const fn default_ttl(&self) -> Option<Duration> {
         match self.retention {
             Retention::Ttl { default_ttl, .. } => Some(default_ttl),
             Retention::Permanent => None,
@@ -222,7 +242,7 @@ impl ScopeDefinition {
 
     /// Return the configured compaction style, if any.
     #[must_use]
-    pub fn compaction_style(&self) -> Option<CompactionStyle> {
+    pub const fn compaction_style(&self) -> Option<CompactionStyle> {
         match self.retention {
             Retention::Ttl {
                 compaction_style, ..

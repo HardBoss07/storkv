@@ -176,17 +176,18 @@ pub(super) async fn resolve_scope(
     backend: &NetworkedBackend,
     name: &str,
 ) -> Result<ResolvedScope> {
-    if let Some(scope_id) = backend.scopes.lock().await.get(name).copied() {
+    let cached = backend.scopes.lock().await.get(name).copied();
+    if let Some(scope_id) = cached {
         return Ok(ResolvedScope {
             scope_id,
-            name: name.to_string(),
+            name: name.to_owned(),
         });
     }
     let scope_id = scope_id_from_admin(client, name).await?;
     backend.remember_scope(name, scope_id).await;
     Ok(ResolvedScope {
         scope_id,
-        name: name.to_string(),
+        name: name.to_owned(),
     })
 }
 
@@ -197,7 +198,7 @@ async fn scope_id_from_admin(client: &AsyncClient, name: &str) -> Result<u32> {
         .iter()
         .find(|scope| scope.name == name)
         .map(|scope| scope.scope_id)
-        .ok_or_else(|| SdkError::ScopeNotFound(name.to_string()))
+        .ok_or_else(|| SdkError::ScopeNotFound(name.to_owned()))
 }
 
 pub(super) async fn provision(
@@ -237,7 +238,11 @@ pub(super) async fn provision(
     }
 }
 
-fn durability_to_wire(durability: &storkv_core::Durability) -> WireDurability {
+#[expect(
+    clippy::match_same_arms,
+    reason = "the core enum is non-exhaustive, so the wildcard arm must stay"
+)]
+const fn durability_to_wire(durability: &storkv_core::Durability) -> WireDurability {
     match durability {
         storkv_core::Durability::StrictFsync => WireDurability::StrictFsync,
         storkv_core::Durability::Buffered { sync_interval } => WireDurability::Buffered {
@@ -247,7 +252,11 @@ fn durability_to_wire(durability: &storkv_core::Durability) -> WireDurability {
     }
 }
 
-fn retention_to_wire(retention: &storkv_core::Retention) -> WireRetention {
+#[expect(
+    clippy::match_same_arms,
+    reason = "the core enums are non-exhaustive, so the wildcard arms must stay"
+)]
+const fn retention_to_wire(retention: &storkv_core::Retention) -> WireRetention {
     match retention {
         storkv_core::Retention::Permanent => WireRetention::Permanent,
         storkv_core::Retention::Ttl {

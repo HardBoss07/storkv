@@ -22,14 +22,13 @@ pub(crate) fn spawn_embedded_cache_watch(
             let Some(current) = cache.upgrade() else {
                 break;
             };
-            let receiver = match db.inner().watch_scope_from(scope_id, next_seq) {
-                Ok(receiver) => receiver,
-                Err(_) => {
-                    current.clear();
-                    match db.watch() {
-                        Ok(receiver) => receiver,
-                        Err(_) => break,
-                    }
+            let receiver = if let Ok(receiver) = db.inner().watch_scope_from(scope_id, next_seq) {
+                receiver
+            } else {
+                current.clear();
+                match db.watch() {
+                    Ok(receiver) => receiver,
+                    Err(_) => break,
                 }
             };
             drop(current);
@@ -70,12 +69,9 @@ pub(crate) fn spawn_networked_cache_watch(
             if cache.upgrade().is_none() {
                 return;
             }
-            let client = match AsyncClient::connect_uri(&uri).await {
-                Ok(client) => client,
-                Err(_) => {
-                    tokio::time::sleep(RECONNECT_DELAY).await;
-                    continue;
-                }
+            let Ok(client) = AsyncClient::connect_uri(&uri).await else {
+                tokio::time::sleep(RECONNECT_DELAY).await;
+                continue;
             };
             let mut stream = match client.subscribe_watch_from(Some(next_seq)).await {
                 Ok(stream) => stream,
@@ -111,7 +107,7 @@ pub(crate) fn spawn_networked_cache_watch(
     });
 }
 
-fn wire_seq(event: &WireChangeEvent) -> u64 {
+const fn wire_seq(event: &WireChangeEvent) -> u64 {
     match event {
         WireChangeEvent::Put { seq, .. }
         | WireChangeEvent::Delete { seq, .. }
@@ -131,7 +127,7 @@ fn apply_wire_event(cache: &ScopeCache, event: &WireChangeEvent, scope_id: u32) 
             expires_at_ms,
             ..
         } if *event_scope == scope_id => {
-            cache.store_event(key, Some(value.clone()), *expires_at_ms)
+            cache.store_event(key, Some(value.clone()), *expires_at_ms);
         }
         WireChangeEvent::Delete {
             scope_id: event_scope,

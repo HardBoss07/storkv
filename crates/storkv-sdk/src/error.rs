@@ -5,10 +5,10 @@ use storkv_core::StorkvError;
 use storkv_proto::StorkvWireError;
 use thiserror::Error;
 
-/// Result alias for StorKV SDK operations.
+/// Result alias for `StorKV` SDK operations.
 pub type Result<T> = std::result::Result<T, SdkError>;
 
-/// Errors produced by the StorKV SDK.
+/// Errors produced by the `StorKV` SDK.
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum SdkError {
@@ -50,13 +50,13 @@ impl SdkError {
     /// OCC write conflicts and transient transport failures are retryable.
     /// Application and validation errors are not.
     #[must_use]
-    pub fn is_retryable(&self) -> bool {
+    pub const fn is_retryable(&self) -> bool {
         matches!(
             self,
-            SdkError::Core(StorkvError::WriteConflict { .. })
-                | SdkError::Client(ClientError::Server(StorkvWireError::WriteConflict { .. }))
-                | SdkError::Client(
-                    ClientError::Io(_)
+            Self::Core(StorkvError::WriteConflict { .. })
+                | Self::Client(
+                    ClientError::Server(StorkvWireError::WriteConflict { .. })
+                        | ClientError::Io(_)
                         | ClientError::Http(_)
                         | ClientError::Grpc(_)
                         | ClientError::GrpcStatus(_)
@@ -66,15 +66,20 @@ impl SdkError {
 
     /// Return `true` when the failure is an OCC write conflict.
     #[must_use]
-    pub fn is_write_conflict(&self) -> bool {
+    pub const fn is_write_conflict(&self) -> bool {
         matches!(
             self,
-            SdkError::Core(StorkvError::WriteConflict { .. })
-                | SdkError::Client(ClientError::Server(StorkvWireError::WriteConflict { .. }))
+            Self::Core(StorkvError::WriteConflict { .. })
+                | Self::Client(ClientError::Server(StorkvWireError::WriteConflict { .. }))
         )
     }
 }
 
+// The function is used directly as a map_err callback.
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "callers pass it straight to map_err as a callback"
+)]
 pub(crate) fn join_error(error: tokio::task::JoinError) -> SdkError {
     SdkError::Task(error.to_string())
 }

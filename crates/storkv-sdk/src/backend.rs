@@ -61,7 +61,7 @@ impl NetworkedBackend {
     }
 
     pub(crate) async fn remember_scope(&self, name: &str, scope_id: u32) {
-        self.scopes.lock().await.insert(name.to_string(), scope_id);
+        self.scopes.lock().await.insert(name.to_owned(), scope_id);
     }
 }
 
@@ -85,15 +85,15 @@ pub(crate) struct FetchedValue {
 impl Conn {
     pub(crate) async fn set_consistency(&self, consistency: Consistency) -> Result<()> {
         match self {
-            Conn::Embedded(_) => Ok(()),
-            Conn::Networked { client, .. } => remote::set_consistency(client, consistency).await,
+            Self::Embedded(_) => Ok(()),
+            Self::Networked { client, .. } => remote::set_consistency(client, consistency).await,
         }
     }
 
     pub(crate) async fn get(&self, scope: &ResolvedScope, key: &[u8]) -> Result<Option<Bytes>> {
         match self {
-            Conn::Embedded(db) => embedded::get(db, scope, key).await,
-            Conn::Networked { client, .. } => remote::get(client, scope, key).await,
+            Self::Embedded(db) => embedded::get(db, scope, key).await,
+            Self::Networked { client, .. } => remote::get(client, scope, key).await,
         }
     }
 
@@ -103,8 +103,8 @@ impl Conn {
         key: &[u8],
     ) -> Result<FetchedValue> {
         match self {
-            Conn::Embedded(db) => embedded::get_with_meta(db, scope, key).await,
-            Conn::Networked { client, .. } => remote::get_with_meta(client, scope, key).await,
+            Self::Embedded(db) => embedded::get_with_meta(db, scope, key).await,
+            Self::Networked { client, .. } => remote::get_with_meta(client, scope, key).await,
         }
     }
 
@@ -114,15 +114,15 @@ impl Conn {
         key: &[u8],
     ) -> Result<Option<WireKeyMeta>> {
         match self {
-            Conn::Embedded(db) => embedded::key_meta(db, scope, key).await,
-            Conn::Networked { client, .. } => remote::key_meta(client, scope, key).await,
+            Self::Embedded(db) => embedded::key_meta(db, scope, key).await,
+            Self::Networked { client, .. } => remote::key_meta(client, scope, key).await,
         }
     }
 
     pub(crate) async fn put(&self, scope: &ResolvedScope, key: &[u8], value: Bytes) -> Result<()> {
         match self {
-            Conn::Embedded(db) => embedded::put(db, scope, key, value).await,
-            Conn::Networked { client, .. } => remote::put(client, scope, key, value).await,
+            Self::Embedded(db) => embedded::put(db, scope, key, value).await,
+            Self::Networked { client, .. } => remote::put(client, scope, key, value).await,
         }
     }
 
@@ -134,8 +134,8 @@ impl Conn {
         ttl: std::time::Duration,
     ) -> Result<()> {
         match self {
-            Conn::Embedded(db) => embedded::put_with_ttl(db, scope, key, value, ttl).await,
-            Conn::Networked { client, .. } => {
+            Self::Embedded(db) => embedded::put_with_ttl(db, scope, key, value, ttl).await,
+            Self::Networked { client, .. } => {
                 remote::put_with_ttl(client, scope, key, value, ttl).await
             }
         }
@@ -150,8 +150,8 @@ impl Conn {
         ttl: Option<std::time::Duration>,
     ) -> Result<storkv_core::PutIfResult> {
         match self {
-            Conn::Embedded(db) => embedded::put_if(db, scope, key, condition, value, ttl).await,
-            Conn::Networked { client, .. } => {
+            Self::Embedded(db) => embedded::put_if(db, scope, key, condition, value, ttl).await,
+            Self::Networked { client, .. } => {
                 remote::put_if(client, scope, key, condition, value, ttl).await
             }
         }
@@ -164,15 +164,15 @@ impl Conn {
         op: &storkv_core::MergeOp,
     ) -> Result<()> {
         match self {
-            Conn::Embedded(db) => embedded::merge(db, scope, key, op).await,
-            Conn::Networked { client, .. } => remote::merge(client, scope, key, op).await,
+            Self::Embedded(db) => embedded::merge(db, scope, key, op).await,
+            Self::Networked { client, .. } => remote::merge(client, scope, key, op).await,
         }
     }
 
     pub(crate) async fn delete(&self, scope: &ResolvedScope, key: &[u8]) -> Result<()> {
         match self {
-            Conn::Embedded(db) => embedded::delete(db, scope, key).await,
-            Conn::Networked { client, .. } => remote::delete(client, scope, key).await,
+            Self::Embedded(db) => embedded::delete(db, scope, key).await,
+            Self::Networked { client, .. } => remote::delete(client, scope, key).await,
         }
     }
 
@@ -183,10 +183,10 @@ impl Conn {
         options: ScanOptions,
     ) -> Result<Vec<(Bytes, Bytes)>> {
         match self {
-            Conn::Embedded(db) => {
+            Self::Embedded(db) => {
                 embedded::scan_prefix_with_options(db, scope, prefix, options).await
             }
-            Conn::Networked { client, .. } => {
+            Self::Networked { client, .. } => {
                 remote::scan_prefix_with_options(client, scope, prefix, options).await
             }
         }
@@ -200,10 +200,10 @@ impl Conn {
         options: ScanOptions,
     ) -> Result<Vec<(Bytes, Bytes)>> {
         match self {
-            Conn::Embedded(db) => {
+            Self::Embedded(db) => {
                 embedded::scan_range_with_options(db, scope, start, end, options).await
             }
-            Conn::Networked { client, .. } => {
+            Self::Networked { client, .. } => {
                 remote::scan_range_with_options(client, scope, start, end, options).await
             }
         }
@@ -211,8 +211,8 @@ impl Conn {
 
     pub(crate) async fn resolve_scope(&self, name: &str) -> Result<ResolvedScope> {
         match self {
-            Conn::Embedded(db) => embedded::resolve_scope(db, name).await,
-            Conn::Networked { client, backend } => {
+            Self::Embedded(db) => embedded::resolve_scope(db, name).await,
+            Self::Networked { client, backend } => {
                 remote::resolve_scope(client, backend, name).await
             }
         }
@@ -220,8 +220,8 @@ impl Conn {
 
     pub(crate) async fn provision(&self, definition: &ScopeDefinition) -> Result<()> {
         match self {
-            Conn::Embedded(db) => embedded::provision(db, definition).await,
-            Conn::Networked { client, backend } => {
+            Self::Embedded(db) => embedded::provision(db, definition).await,
+            Self::Networked { client, backend } => {
                 remote::provision(client, backend, definition).await
             }
         }

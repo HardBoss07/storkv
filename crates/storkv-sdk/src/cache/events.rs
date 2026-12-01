@@ -37,7 +37,7 @@ impl ScopeCache {
                 ..
             } => self.store_event(key, Some(value.clone()), *expires_at_ms),
             ChangeEvent::Delete { key, .. } | ChangeEvent::Expired { key, .. } => {
-                self.store(key, None)
+                self.store(key, None);
             }
             ChangeEvent::DropScope { .. } | ChangeEvent::InvalidateScope { .. } => self.clear(),
             _ => {}

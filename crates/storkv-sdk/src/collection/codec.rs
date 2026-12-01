@@ -33,7 +33,7 @@ impl CodecKind {
     pub(crate) fn encode<T: Serialize>(self, value: &T) -> Result<Vec<u8>> {
         match self {
             #[cfg(feature = "json")]
-            CodecKind::Json => serde_json::to_vec(value)
+            Self::Json => serde_json::to_vec(value)
                 .map_err(|error| SdkError::Serialization(error.to_string())),
             #[cfg(feature = "postcard")]
             CodecKind::Postcard => postcard::to_allocvec(value)
@@ -44,7 +44,7 @@ impl CodecKind {
     pub(crate) fn decode<T: DeserializeOwned>(self, bytes: &[u8]) -> Result<T> {
         match self {
             #[cfg(feature = "json")]
-            CodecKind::Json => serde_json::from_slice(bytes)
+            Self::Json => serde_json::from_slice(bytes)
                 .map_err(|error| SdkError::Serialization(error.to_string())),
             #[cfg(feature = "postcard")]
             CodecKind::Postcard => postcard::from_bytes(bytes)
@@ -96,8 +96,7 @@ impl<T> TypedWatchStream<T> {
         let key = event
             .key
             .strip_prefix(self.strip.as_ref())
-            .map(Bytes::copy_from_slice)
-            .unwrap_or_else(|| event.key.clone());
+            .map_or_else(|| event.key.clone(), Bytes::copy_from_slice);
         let value = match event.value {
             Some(bytes) => Some(self.codec.decode::<T>(&bytes)?),
             None => None,
