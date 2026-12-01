@@ -7,6 +7,10 @@ async fn native_client(uri: &str) -> AsyncClient {
     AsyncClient::connect_uri(uri).await.expect("native connect")
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "the test drives every transport against one server"
+)]
 #[tokio::test]
 async fn mixed_protocol_clients_share_one_server_without_interference() {
     const PER_PROTOCOL: usize = 50;

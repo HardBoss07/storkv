@@ -19,7 +19,7 @@ pub(super) async fn send_request(stream: &mut TcpStream, req_id: u64, req: Reque
         if let Some(response_message) = Message::decode(&mut buffer).unwrap() {
             match response_message.payload {
                 MessagePayload::Response(response) => return response,
-                _ => panic!("Expected response payload"),
+                MessagePayload::Request(_) => panic!("Expected response payload"),
             }
         }
     }

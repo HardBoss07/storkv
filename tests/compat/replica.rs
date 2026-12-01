@@ -5,7 +5,7 @@ use storkv_server::ReplicationRole;
 use crate::support::{MemcachedClient, RedisClient, Resp, http_post, spawn_with_role};
 
 fn create_scope(db: &Db, name: &str) -> ScopeHandle {
-    db.create_scope(name.to_string(), ScopeOptions::default())
+    db.create_scope(name.to_owned(), ScopeOptions::default())
         .expect("create scope")
 }
 
@@ -18,7 +18,7 @@ fn scope_handle(db: &Db, name: &str) -> ScopeHandle {
         .expect("scope exists");
     ScopeHandle {
         scope_id,
-        name: name.to_string(),
+        name: name.to_owned(),
     }
 }
 

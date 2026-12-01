@@ -123,8 +123,7 @@ pub(super) fn http_request(
         .unwrap_or_else(|| panic!("unexpected HTTP response: {response}"));
     let payload = response
         .split_once("\r\n\r\n")
-        .map(|(_, payload)| payload.to_owned())
-        .unwrap_or_default();
+        .map_or_default(|(_, payload)| payload.to_owned());
     (status, payload)
 }
 

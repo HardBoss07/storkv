@@ -132,7 +132,7 @@ async fn redis_extended_commands_inside_multi_and_command_metadata() {
     let Resp::Array(Some(entries)) = client.command(&[b"COMMAND"]).await else {
         panic!("COMMAND must return an array");
     };
-    assert_eq!(entries.len() as i64, count);
+    assert_eq!(i64::try_from(entries.len()).unwrap_or(i64::MAX), count);
 
     for name in [
         b"getdel".as_slice(),

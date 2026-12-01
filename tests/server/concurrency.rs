@@ -27,8 +27,8 @@ async fn test_multi_client_concurrent_requests() {
     for index in 0..10 {
         tasks.push(tokio::spawn(async move {
             let mut stream = TcpStream::connect(addr).await.unwrap();
-            let key = format!("k_{}", index).into_bytes();
-            let value = format!("v_{}", index).into_bytes();
+            let key = format!("k_{index}").into_bytes();
+            let value = format!("v_{index}").into_bytes();
 
             let put_response = send_request(
                 &mut stream,
@@ -72,8 +72,8 @@ async fn test_32_concurrent_clients_crud_and_scan() {
         let addr = addr.clone();
         tasks.push(tokio::spawn(async move {
             let mut stream = TcpStream::connect(&addr).await.unwrap();
-            let key = format!("bulk:{:02}", client);
-            let value = format!("value:{:02}", client);
+            let key = format!("bulk:{client:02}");
+            let value = format!("value:{client:02}");
 
             assert_eq!(
                 send_request(
@@ -114,7 +114,7 @@ async fn test_32_concurrent_clients_crud_and_scan() {
             .await;
             match scan {
                 Response::Scan(pairs) => {
-                    assert!(pairs.iter().any(|(key, _)| key.starts_with(b"bulk:")))
+                    assert!(pairs.iter().any(|(key, _)| key.starts_with(b"bulk:")));
                 }
                 other => panic!("unexpected scan response: {other:?}"),
             }

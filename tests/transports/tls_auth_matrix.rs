@@ -126,13 +126,12 @@ impl TestPki {
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
-                .map(|elapsed| elapsed.as_nanos())
-                .unwrap_or(0)
+                .map_or(0, |elapsed| elapsed.as_nanos())
         ));
         std::fs::create_dir_all(&directory).expect("create tls directory");
         let generated = rcgen::generate_simple_self_signed(vec![
-            "localhost".to_string(),
-            "127.0.0.1".to_string(),
+            "localhost".to_owned(),
+            "127.0.0.1".to_owned(),
         ])
         .expect("generate certificate");
         let certificate_path = directory.join("server.pem");
@@ -214,9 +213,7 @@ async fn tls_connect(
 
 async fn http_status(address: &str, authorization: Option<&str>) -> u16 {
     let mut stream = TcpStream::connect(address).await.expect("connect http");
-    let header = authorization
-        .map(|value| format!("X-StorkV-Admin-Token: {value}\r\n"))
-        .unwrap_or_default();
+    let header = authorization.map_or_default(|value| format!("X-StorkV-Admin-Token: {value}\r\n"));
     let request = format!(
         "POST /v1/admin/compact HTTP/1.1\r\nHost: {address}\r\n\
          Content-Length: 0\r\n{header}Connection: close\r\n\r\n"
@@ -301,9 +298,9 @@ async fn ws_admin_compact(address: &str, token: Option<&str>) -> Response {
     response
 }
 
-fn assert_unauthorized(response: Response) {
+fn assert_unauthorized(response: &Response) {
     assert_eq!(
-        response,
+        *response,
         Response::Error(StorkvWireError::Unauthorized),
         "admin request without a token must fail"
     );
@@ -332,7 +329,7 @@ async fn native_tls_listener_completes_a_rustls_handshake() {
     // The encrypted client listener is not an admin listener, so a TLS request
     // must still be rejected by the shared policy.
     let tls_stream = tls_connect(&client, pki.certificate.clone()).await;
-    assert_unauthorized(native_admin_compact_stream(tls_stream).await);
+    assert_unauthorized(&native_admin_compact_stream(tls_stream).await);
 
     // The plain admin listener keeps working alongside the TLS listener.
     assert_eq!(native_admin_compact(&admin).await, Response::Empty);
@@ -340,7 +337,7 @@ async fn native_tls_listener_completes_a_rustls_handshake() {
 
 #[test]
 fn transport_options_grant_admin_for_exact_tokens_only() {
-    let options = TransportOptions::new(false, Some(TOKEN.to_string()));
+    let options = TransportOptions::new(false, Some(TOKEN.to_owned()));
     assert!(options.grants_admin(Some(TOKEN)));
     assert!(!options.grants_admin(Some("matrix-admin-tokeN")));
     assert!(!options.grants_admin(Some("")));
@@ -352,13 +349,13 @@ fn transport_options_grant_admin_for_exact_tokens_only() {
 #[tokio::test]
 async fn native_strict_admin_rejects_client_listener_and_allows_admin_listener() {
     let (_running, client, admin) = spawn_native("matrix_native", true).await;
-    assert_unauthorized(native_admin_compact(&client).await);
+    assert_unauthorized(&native_admin_compact(&client).await);
     assert_eq!(native_admin_compact(&admin).await, Response::Empty);
 }
 
 #[tokio::test]
 async fn http_admin_token_matrix() {
-    let options = TransportOptions::new(false, Some(TOKEN.to_string()));
+    let options = TransportOptions::new(false, Some(TOKEN.to_owned()));
     let (_running, address) = spawn_http("matrix_http", options).await;
     assert_eq!(http_status(&address, None).await, 403);
     assert_eq!(http_status(&address, Some("wrong-token")).await, 403);
@@ -367,10 +364,10 @@ async fn http_admin_token_matrix() {
 
 #[tokio::test]
 async fn websocket_admin_token_matrix() {
-    let options = TransportOptions::new(false, Some(TOKEN.to_string()));
+    let options = TransportOptions::new(false, Some(TOKEN.to_owned()));
     let (_running, address) = spawn_ws("matrix_ws", options).await;
-    assert_unauthorized(ws_admin_compact(&address, None).await);
-    assert_unauthorized(ws_admin_compact(&address, Some("wrong-token")).await);
+    assert_unauthorized(&ws_admin_compact(&address, None).await);
+    assert_unauthorized(&ws_admin_compact(&address, Some("wrong-token")).await);
     assert_eq!(
         ws_admin_compact(&address, Some(TOKEN)).await,
         Response::Empty

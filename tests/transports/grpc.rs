@@ -59,7 +59,7 @@ async fn grpc_backup_catalog_matches_triggered_generation() {
         .expect("put archived");
 
     let report = client.trigger_backup(true).await.expect("trigger backup");
-    assert!(!report.generation_id.is_empty());
+    assert_ne!(report.generation_id, "");
     assert!(report.sequence >= 1);
 
     let status = client.backup_status().await.expect("backup status");

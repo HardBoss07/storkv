@@ -51,7 +51,7 @@ async fn test_admin_stats_reports_levels_scopes_and_latency() {
     .await;
     let scope_id = match create_response {
         Response::Scope(scope) => scope.scope_id,
-        other => panic!("Expected scope handle, got {:?}", other),
+        other => panic!("Expected scope handle, got {other:?}"),
     };
 
     assert_eq!(
@@ -100,7 +100,7 @@ async fn test_admin_stats_reports_levels_scopes_and_latency() {
             assert!(fsync_latency_samples >= 1);
             let _ = fsync_latency_p99_us;
         }
-        other => panic!("Expected AdminStats, got {:?}", other),
+        other => panic!("Expected AdminStats, got {other:?}"),
     }
 
     server.shutdown_handle().send(()).unwrap();
@@ -113,8 +113,7 @@ fn temporary_root(prefix: &str) -> std::path::PathBuf {
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .map(|elapsed| elapsed.as_nanos())
-            .unwrap_or(0)
+            .map_or(0, |elapsed| elapsed.as_nanos())
     ));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).expect("create temporary root");
@@ -138,9 +137,7 @@ fn wait_for_listener(address: &str) {
 
 fn admin_compact_status(address: &str, token: Option<&str>) -> u16 {
     let mut stream = std::net::TcpStream::connect(address).expect("connect http listener");
-    let authorization = token
-        .map(|token| format!("X-StorkV-Admin-Token: {token}\r\n"))
-        .unwrap_or_default();
+    let authorization = token.map_or_default(|token| format!("X-StorkV-Admin-Token: {token}\r\n"));
     let request = format!(
         "POST /v1/admin/compact HTTP/1.1\r\nHost: {address}\r\n\
          Content-Length: 0\r\n{authorization}Connection: close\r\n\r\n"

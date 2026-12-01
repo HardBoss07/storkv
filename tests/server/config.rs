@@ -178,7 +178,7 @@ fn example_template_matches_config_schema() {
         }
     );
     assert_eq!(scope.min_ttl, Some(Duration::from_millis(1000)));
-    assert_eq!(scope.max_ttl, Some(Duration::from_millis(86_400_000)));
+    assert_eq!(scope.max_ttl, Some(Duration::from_hours(24)));
     assert!(!scope.allow_permanent);
     assert!(scope.active_ttl_tracking);
     assert_eq!(scope.prefix_bloom_len, Some(1024));

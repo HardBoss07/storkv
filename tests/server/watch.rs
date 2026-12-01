@@ -59,7 +59,7 @@ async fn test_watch_cdc_stream_over_socket() {
             assert_eq!(key, Bytes::from_static(b"stream_key"));
             assert_eq!(value, Bytes::from_static(b"stream_val"));
         }
-        other => panic!("Expected WatchEvent(Put), got {:?}", other),
+        other => panic!("Expected WatchEvent(Put), got {other:?}"),
     }
 
     server.shutdown_handle().send(()).unwrap();

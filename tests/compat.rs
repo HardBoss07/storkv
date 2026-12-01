@@ -1,3 +1,14 @@
+#![allow(
+    missing_docs,
+    unreachable_pub,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic_in_result_fn,
+    clippy::tests_outside_test_module,
+    clippy::redundant_pub_crate,
+    reason = "integration test binaries assert via panics and define top-level #[test] functions"
+)]
+
 mod common;
 
 #[path = "compat/support.rs"]

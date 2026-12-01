@@ -107,11 +107,11 @@ pub enum Resp {
     Error(String),
     Integer(i64),
     Bulk(Option<Vec<u8>>),
-    Array(Option<Vec<Resp>>),
+    Array(Option<Vec<Self>>),
     Null,
     Boolean(bool),
-    Map(Vec<(Resp, Resp)>),
-    Set(Vec<Resp>),
+    Map(Vec<(Self, Self)>),
+    Set(Vec<Self>),
 }
 
 pub struct RedisClient {

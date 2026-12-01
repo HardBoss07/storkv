@@ -112,7 +112,7 @@ async fn redis_hincrby_is_atomic_under_contention() {
 async fn increment(client: &mut RedisClient) {
     loop {
         match client.command(&[b"HINCRBY", b"shared", b"n", b"1"]).await {
-            Resp::Error(message) if message.contains("write conflict") => continue,
+            Resp::Error(message) if message.contains("write conflict") => {}
             Resp::Integer(_) => return,
             other => panic!("unexpected HINCRBY reply: {other:?}"),
         }

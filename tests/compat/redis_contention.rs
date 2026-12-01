@@ -70,7 +70,7 @@ async fn redis_multi_exec_increment_storm_has_no_lost_updates() {
                         assert_eq!(values.len(), 1);
                         committed += 1;
                     }
-                    Resp::Array(None) => continue,
+                    Resp::Array(None) => {}
                     other => panic!("unexpected EXEC reply: {other:?}"),
                 }
             }

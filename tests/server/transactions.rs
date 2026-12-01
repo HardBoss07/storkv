@@ -48,7 +48,7 @@ async fn test_cross_scope_transactions_and_occ_conflict() {
 
     let scope_id = match create_scope_response {
         Response::Scope(handle) => handle.scope_id,
-        other => panic!("Unexpected scope response: {:?}", other),
+        other => panic!("Unexpected scope response: {other:?}"),
     };
 
     let put_response = send_request(
@@ -66,7 +66,7 @@ async fn test_cross_scope_transactions_and_occ_conflict() {
     let tx_begin_response = send_request(&mut stream1, 3, Request::TxBegin).await;
     let read_seq = match tx_begin_response {
         Response::TxStarted { read_seq } => read_seq,
-        other => panic!("Expected TxStarted, got {:?}", other),
+        other => panic!("Expected TxStarted, got {other:?}"),
     };
 
     let mut stream2 = TcpStream::connect(addr).await.unwrap();
@@ -101,7 +101,7 @@ async fn test_cross_scope_transactions_and_occ_conflict() {
 
     match tx_response {
         Response::Error(StorkvWireError::WriteConflict { .. }) => {}
-        other => panic!("Expected WriteConflict error, got {:?}", other),
+        other => panic!("Expected WriteConflict error, got {other:?}"),
     }
 
     server.shutdown_handle().send(()).unwrap();

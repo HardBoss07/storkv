@@ -7,7 +7,7 @@ use tokio::net::TcpStream;
 
 use super::support::{send_request, spawn_server};
 
-fn options() -> WireScopeOptions {
+const fn options() -> WireScopeOptions {
     WireScopeOptions {
         durability: WireDurability::Buffered {
             sync_interval: std::time::Duration::from_millis(100),

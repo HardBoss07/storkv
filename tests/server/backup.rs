@@ -56,7 +56,7 @@ async fn backup_opcodes_round_trip_over_native_transport() {
         Response::BackupReport(report) => report,
         other => panic!("expected backup report, got {other:?}"),
     };
-    assert!(!report.generation_id.is_empty());
+    assert_ne!(report.generation_id, "");
     assert!(report.sequence >= 1);
 
     let status = match send_request(&mut stream, 3, Request::BackupStatus).await {

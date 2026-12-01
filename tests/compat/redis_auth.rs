@@ -18,10 +18,14 @@ fn array_value<'a>(response: &'a Resp, key: &str) -> Option<&'a Resp> {
     let Resp::Array(Some(values)) = response else {
         return None;
     };
-    values.chunks_exact(2).find_map(|pair| match &pair[0] {
-        Resp::Bulk(Some(entry)) if entry == key.as_bytes() => Some(&pair[1]),
-        _ => None,
-    })
+    values
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .find_map(|pair| match &pair[0] {
+            Resp::Bulk(Some(entry)) if entry == key.as_bytes() => Some(&pair[1]),
+            _ => None,
+        })
 }
 
 #[tokio::test]
@@ -290,7 +294,7 @@ async fn command_and_command_count_describe_supported_commands() {
     let Resp::Array(Some(entries)) = client.command(&[b"COMMAND"]).await else {
         panic!("COMMAND must return an array");
     };
-    assert_eq!(entries.len() as i64, count);
+    assert_eq!(i64::try_from(entries.len()).unwrap_or(i64::MAX), count);
 
     let mut names = Vec::new();
     for entry in entries {

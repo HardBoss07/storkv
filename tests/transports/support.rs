@@ -11,7 +11,7 @@ use tokio::task::JoinHandle;
 
 /// A live server exposing native TCP, HTTP, WebSocket, and gRPC transports on
 /// ephemeral loopback ports.
-pub struct TestTransports {
+pub(crate) struct TestTransports {
     pub server: Arc<Server>,
     pub _temp: crate::common::TempDb,
     pub tcp_uri: String,
@@ -31,13 +31,13 @@ impl Drop for TestTransports {
     }
 }
 
-pub async fn spawn_all(prefix: &str) -> TestTransports {
+pub(crate) async fn spawn_all(prefix: &str) -> TestTransports {
     spawn_inner(prefix, false).await
 }
 
 /// Like [`spawn_all`], but also starts the autonomous backup worker writing
 /// under a `backups` directory inside the temporary database root.
-pub async fn spawn_all_with_backup(prefix: &str) -> TestTransports {
+pub(crate) async fn spawn_all_with_backup(prefix: &str) -> TestTransports {
     spawn_inner(prefix, true).await
 }
 
@@ -109,13 +109,13 @@ async fn spawn_inner(prefix: &str, with_backup: bool) -> TestTransports {
     }
 }
 
-pub async fn connect(uri: &str) -> AsyncClient {
+pub(crate) async fn connect(uri: &str) -> AsyncClient {
     AsyncClient::connect_uri(uri)
         .await
         .unwrap_or_else(|error| panic!("connect {uri}: {error}"))
 }
 
-pub async fn make_scope(client: &AsyncClient, name: &str) -> ScopeHandle {
+pub(crate) async fn make_scope(client: &AsyncClient, name: &str) -> ScopeHandle {
     client
         .create_scope(
             name,
@@ -127,7 +127,7 @@ pub async fn make_scope(client: &AsyncClient, name: &str) -> ScopeHandle {
         .expect("create scope")
 }
 
-pub async fn crud_roundtrip(uri: &str) {
+pub(crate) async fn crud_roundtrip(uri: &str) {
     let client = connect(uri).await;
     let scope = make_scope(&client, &format!("scope_{}", scope_suffix(uri))).await;
 
@@ -172,12 +172,12 @@ pub async fn crud_roundtrip(uri: &str) {
         .delete_range(&scope, b"batch:0", b"batch:5")
         .await
         .expect("delete range");
-    assert!(
+    assert_eq!(
         client
             .scan_prefix(&scope, b"batch:")
             .await
-            .expect("scan after delete range")
-            .is_empty()
+            .expect("scan after delete range"),
+        [] as [(Bytes, Bytes); 0]
     );
 
     let telemetry = client.telemetry().await.expect("telemetry");
@@ -185,12 +185,10 @@ pub async fn crud_roundtrip(uri: &str) {
 }
 
 fn scope_suffix(uri: &str) -> String {
-    uri.chars()
-        .filter(|character| character.is_ascii_alphanumeric())
-        .collect()
+    uri.chars().filter(char::is_ascii_alphanumeric).collect()
 }
 
-pub async fn assert_error_propagation(uri: &str) {
+pub(crate) async fn assert_error_propagation(uri: &str) {
     let client = connect(uri).await;
     let missing = ScopeHandle {
         scope_id: 4095,

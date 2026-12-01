@@ -15,14 +15,14 @@ async fn post(server: &CompatServer, path: &str, body: Value) -> (u16, Value) {
 async fn grant(server: &CompatServer, ttl: u64) -> String {
     let (status, reply) = post(server, "/v3/lease/grant", json!({"TTL": ttl})).await;
     assert_eq!(status, 200, "grant reply: {reply}");
-    reply["ID"].as_str().expect("lease ID").to_string()
+    reply["ID"].as_str().expect("lease ID").to_owned()
 }
 
 #[tokio::test]
 async fn etcd_lease_lifecycle() {
     let server = spawn("compat_etcd_lease").await;
     let id = grant(&server, 60).await;
-    assert!(!id.is_empty());
+    assert_ne!(id, "");
 
     let (status, _) = post(
         &server,
@@ -159,7 +159,7 @@ async fn etcd_txn_compares_and_branches() {
     let version = reply["kvs"][0]["version"]
         .as_str()
         .expect("version")
-        .to_string();
+        .to_owned();
 
     let txn = json!({
         "compare": [{"target": "VERSION", "result": "EQUAL", "key": encode(b"alpha"), "version": version}],

@@ -44,12 +44,12 @@ async fn oversized_native_frame_closes_only_the_offending_connection() {
         .expect("write length");
     let mut scratch = [0u8; 16];
     match tokio::time::timeout(Duration::from_secs(5), offender.read(&mut scratch)).await {
-        Ok(Ok(0)) | Ok(Err(_)) => {}
+        Ok(Ok(0) | Err(_)) => {}
         Ok(Ok(read)) => assert!(
             read >= 4,
             "oversized frame must yield a length-prefixed error or close, got {read} bytes"
         ),
-        Err(_) => panic!("server did not answer an oversized frame"),
+        Err(error) => panic!("server did not answer an oversized frame: {error}"),
     }
 
     support::crud_roundtrip(&transports.tcp_uri).await;
@@ -80,8 +80,8 @@ async fn malformed_websocket_json_and_binary_frames_keep_the_session_alive() {
     // Either a binary error frame or a clean close is acceptable; the session
     // must not panic the listener.
     match tokio::time::timeout(Duration::from_secs(5), socket.next()).await {
-        Ok(Some(Ok(_))) | Ok(Some(Err(_))) | Ok(None) => {}
-        Err(_) => panic!("server did not answer a malformed binary frame"),
+        Ok(Some(Ok(_) | Err(_)) | None) => {}
+        Err(error) => panic!("server did not answer a malformed binary frame: {error}"),
     }
 
     let (mut healthy, _) = tokio_tungstenite::connect_async(&transports.ws_uri)
@@ -89,7 +89,7 @@ async fn malformed_websocket_json_and_binary_frames_keep_the_session_alive() {
         .expect("second ws connect");
     healthy
         .send(WsMessage::Text(
-            "{\"id\":7,\"op\":\"ping\"}".to_string().into(),
+            "{\"id\":7,\"op\":\"ping\"}".to_owned().into(),
         ))
         .await
         .expect("send ping");
@@ -114,7 +114,7 @@ where
         match message {
             WsMessage::Text(text) => return text.to_string(),
             WsMessage::Binary(bytes) => return String::from_utf8_lossy(&bytes).to_string(),
-            _ => continue,
+            _ => {}
         }
     }
 }

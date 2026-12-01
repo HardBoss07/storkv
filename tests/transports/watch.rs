@@ -82,7 +82,7 @@ async fn read_ws_response(
         if let Some(message) = Message::decode(buffer).expect("decode ws response") {
             match message.payload {
                 MessagePayload::Response(response) => return response,
-                _ => panic!("expected response payload"),
+                MessagePayload::Request(_) => panic!("expected response payload"),
             }
         }
         let frame = tokio::time::timeout(Duration::from_secs(5), socket.next())
