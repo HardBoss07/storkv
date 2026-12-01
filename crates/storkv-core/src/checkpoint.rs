@@ -33,19 +33,20 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
 
         let state = self.manifest_mgr.state();
         for (scope_id, _level, file_num) in state.sst_files.keys() {
-            let scope_subdir = dest_scopes.join(format!("{:08x}", scope_id));
+            let scope_subdir = dest_scopes.join(format!("{scope_id:08x}"));
             self.fs.create_dir_all(&scope_subdir)?;
 
-            let file_name = format!("{:016x}.sst", file_num);
+            let file_name = format!("{file_num:016x}.sst");
             let source = self
                 .scopes_dir
-                .join(format!("{:08x}", scope_id))
+                .join(format!("{scope_id:08x}"))
                 .join(&file_name);
             let destination = scope_subdir.join(&file_name);
             if self.fs.exists(&source) {
                 let _ = self.fs.hard_link(&source, &destination);
             }
         }
+        drop(state);
         Ok(())
     }
 
@@ -62,8 +63,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
         destination_file.write_all(&current_contents)?;
         destination_file.sync_all()?;
 
-        let manifest_name = String::from_utf8_lossy(&current_contents)
-            .trim().to_owned();
+        let manifest_name = String::from_utf8_lossy(&current_contents).trim().to_owned();
         let manifest_source = self.db_root.join(&manifest_name);
         let manifest_destination = dest_dir.join(&manifest_name);
         let Ok(mut manifest_file) = self.fs.open_file(&manifest_source) else {

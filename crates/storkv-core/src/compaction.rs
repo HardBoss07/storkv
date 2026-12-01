@@ -90,7 +90,9 @@ impl RateLimiter {
             let mut bucket = self.bucket.lock();
             let elapsed = bucket.last_refill.elapsed().as_secs_f64();
             bucket.last_refill = Instant::now();
-            bucket.tokens = elapsed.mul_add(self.bytes_per_sec, bucket.tokens).min(self.bytes_per_sec);
+            bucket.tokens = elapsed
+                .mul_add(self.bytes_per_sec, bucket.tokens)
+                .min(self.bytes_per_sec);
             bucket.tokens -= bytes;
             if bucket.tokens >= 0.0 {
                 return;

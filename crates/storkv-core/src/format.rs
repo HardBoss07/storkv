@@ -37,14 +37,17 @@ impl ValueType {
     }
 }
 
-/// Internal Key encoding:
+/// Internal key: user key, commit sequence, value type, and expiry time.
+///
+/// Binary layout:
+/// ```text
 /// +-----------------------+------------------------+-------------------------+
-/// | `user_key` ([u8; N])    | `inverted_tag` (u64 BE)  | `expires_at_ms` (u64 LE)  |
+/// | user_key ([u8; N])    | inverted_tag (u64 BE)  | expires_at_ms (u64 LE)  |
 /// +-----------------------+------------------------+-------------------------+
 /// |<------ N bytes ------>|<------- 8 bytes ------>|<------- 8 bytes ------->|
+/// ```
 ///
-/// `inverted_tag` = !((seq << 8) | (`value_type` as u64)) serialized in Big-Endian.
-/// Internal key: user key, commit sequence, value type, and expiry time.
+/// `inverted_tag` = `!((seq << 8) | (value_type as u64))` serialized in Big-Endian.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct InternalKey {
     /// Commit sequence number.
@@ -103,6 +106,10 @@ impl InternalKey {
     }
 
     /// Decode a key. `None` means the input is too short or invalid.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "zero-copy Bytes::slice extracts user_key without allocating"
+    )]
     pub fn decode(bytes: Bytes) -> Option<Self> {
         if bytes.len() < INTERNAL_KEY_OVERHEAD {
             return None;

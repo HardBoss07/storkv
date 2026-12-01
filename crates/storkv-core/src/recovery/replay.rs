@@ -12,17 +12,17 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
-pub fn replay_wal<FS: FileSystem + 'static>(
-    fs: Arc<FS>,
+pub(crate) fn replay_wal<FS: FileSystem + 'static>(
+    fs: &Arc<FS>,
     wal_dir: &Path,
     scopes: &HashMap<u32, Arc<Scope<FS>>>,
     mut max_seq: u64,
 ) -> u64 {
-    let mut segment_numbers = scan_wal_segments(&*fs, wal_dir);
+    let mut segment_numbers = scan_wal_segments(&**fs, wal_dir);
     segment_numbers.sort_unstable();
 
     for (index, &segment_number) in segment_numbers.iter().enumerate() {
-        let segment_path = wal_dir.join(format!("{:016x}.wal", segment_number));
+        let segment_path = wal_dir.join(format!("{segment_number:016x}.wal"));
         let is_last_segment = index + 1 == segment_numbers.len();
         if let Ok(frames) = WalRecovery::recover_segment(fs.clone(), &segment_path, is_last_segment)
         {
@@ -38,7 +38,7 @@ pub fn replay_wal<FS: FileSystem + 'static>(
     max_seq
 }
 
-pub fn scan_wal_segments<FS: FileSystem>(fs: &FS, wal_dir: &Path) -> Vec<u64> {
+pub(crate) fn scan_wal_segments<FS: FileSystem>(fs: &FS, wal_dir: &Path) -> Vec<u64> {
     fs.read_dir(wal_dir)
         .unwrap_or_default()
         .into_iter()
@@ -50,7 +50,7 @@ pub fn scan_wal_segments<FS: FileSystem>(fs: &FS, wal_dir: &Path) -> Vec<u64> {
         .collect()
 }
 
-pub fn apply_wal_op<FS: FileSystem>(
+pub(crate) fn apply_wal_op<FS: FileSystem>(
     scopes: &HashMap<u32, Arc<Scope<FS>>>,
     op: WalOp,
     op_seq: u64,

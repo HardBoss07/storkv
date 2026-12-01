@@ -112,9 +112,7 @@ impl<FS: FileSystem> FileSystem for AnyFs<FS> {
 
     fn memory_view(&self) -> Option<Arc<Self>> {
         match self {
-            Self::Disk(_) | Self::Memory(_) => {
-                Some(Arc::new(Self::Memory(InMemoryFs::new())))
-            }
+            Self::Disk(_) | Self::Memory(_) => Some(Arc::new(Self::Memory(InMemoryFs::new()))),
         }
     }
 }

@@ -1,3 +1,5 @@
+//! Basic embedded database example demonstrating scopes, TTLs, scans, and batch writes.
+
 use std::time::Duration;
 use storkv_core::{
     CompactionStyle, Db, DbOptions, Durability, MergeOp, Result, Retention, ScopeOptions,
@@ -48,8 +50,12 @@ fn main() -> Result<()> {
     tx.commit()?;
 
     let mut read_tx = db.begin_tx();
-    if let Some(session_owner) = read_tx.get(&sessions, b"sess:abc987")? {
-        assert_eq!(session_owner.as_ref(), b"user:42");
+    if let Some(session_owner) = read_tx.get(&sessions, b"sess:abc987")?
+        && session_owner.as_ref() != b"user:42"
+    {
+        return Err(storkv_core::StorkvError::InvalidOperation(
+            "unexpected session owner value".into(),
+        ));
     }
 
     db.merge(&accounts, b"user:42:login_count", MergeOp::CounterAdd(1))?;

@@ -180,7 +180,10 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
             let scopes = self.scopes.read();
             for (key, _value) in existing_entries {
                 if !scope_snapshot_keys.contains(&key) {
-                    let op = WalOp::Delete { scope_id: *scope_id, key };
+                    let op = WalOp::Delete {
+                        scope_id: *scope_id,
+                        key,
+                    };
                     crate::recovery::apply_wal_op(&scopes, op, snapshot_seq);
                 }
             }

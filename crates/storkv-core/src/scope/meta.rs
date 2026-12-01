@@ -47,8 +47,13 @@ impl<FS: FileSystem> Scope<FS> {
         }
 
         let search_start = user_key_search_start(user_key);
-        let active_meta =
-            meta_from_memtable(&self.active_memtable.read(), user_key, &search_start, read_seq, now_ms);
+        let active_meta = meta_from_memtable(
+            &self.active_memtable.read(),
+            user_key,
+            &search_start,
+            read_seq,
+            now_ms,
+        );
         if let Some(meta) = active_meta {
             return Ok(meta);
         }

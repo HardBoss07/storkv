@@ -78,6 +78,7 @@ impl ReplicationRegistry {
             });
         }
         subscribers.push(sender);
+        drop(subscribers);
         Ok(receiver)
     }
 
@@ -85,6 +86,10 @@ impl ReplicationRegistry {
     ///
     /// A subscriber that cannot accept the frame is removed. Its receiver then
     /// observes a disconnect and its worker task stops.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "public API takes WalBatchFrame by value for ergonomic call sites"
+    )]
     pub fn broadcast(&self, frame: WalBatchFrame) {
         let mut subscribers = self.subscribers.write();
         subscribers.retain(|sender| match sender.try_send(frame.clone()) {
@@ -94,15 +99,14 @@ impl ReplicationRegistry {
     }
 }
 
-pub fn frame_payload_bytes(frame: &WalBatchFrame) -> usize {
+pub(crate) fn frame_payload_bytes(frame: &WalBatchFrame) -> usize {
     frame.ops.iter().map(wal_op_payload_bytes).sum()
 }
 
 const fn wal_op_payload_bytes(op: &WalOp) -> usize {
     match op {
-        WalOp::Put { key, val, .. } => key.len() + val.len(),
+        WalOp::Put { key, val, .. } | WalOp::Merge { key, val, .. } => key.len() + val.len(),
         WalOp::Delete { key, .. } => key.len(),
-        WalOp::Merge { key, val, .. } => key.len() + val.len(),
         WalOp::DeleteRange {
             start_key, end_key, ..
         } => start_key.len() + end_key.len(),

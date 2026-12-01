@@ -77,7 +77,7 @@ impl FileSystem for InMemoryFs {
     fn append_file(&self, path: &Path) -> Result<Box<dyn File>> {
         let buffer = self
             .file_buffer(path)
-            .map_or_else(|_| Arc::new(RwLock::new(Vec::new())), |buffer| buffer);
+            .unwrap_or_else(|_| Arc::new(RwLock::new(Vec::new())));
         let position = buffer.read().len() as u64;
         self.state
             .write()
@@ -120,7 +120,9 @@ impl FileSystem for InMemoryFs {
             .iter()
             .filter(|(candidate, _)| candidate.starts_with(from))
             .map(|(candidate, buffer)| {
-                let suffix = candidate.strip_prefix(from).unwrap_or_else(|_| Path::new(""));
+                let suffix = candidate
+                    .strip_prefix(from)
+                    .unwrap_or_else(|_| Path::new(""));
                 (to.join(suffix), buffer.clone())
             })
             .collect();
@@ -136,7 +138,9 @@ impl FileSystem for InMemoryFs {
             .iter()
             .filter(|candidate| candidate.starts_with(from))
             .map(|candidate| {
-                let suffix = candidate.strip_prefix(from).unwrap_or_else(|_| Path::new(""));
+                let suffix = candidate
+                    .strip_prefix(from)
+                    .unwrap_or_else(|_| Path::new(""));
                 to.join(suffix)
             })
             .collect();

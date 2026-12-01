@@ -47,10 +47,7 @@ impl Drop for TtlWorkerHandle {
     }
 }
 
-fn run_ttl_worker<FS: FileSystem + 'static>(
-    inner: &Arc<DbInner<FS>>,
-    shutdown: &Arc<AtomicBool>,
-) {
+fn run_ttl_worker<FS: FileSystem + 'static>(inner: &Arc<DbInner<FS>>, shutdown: &Arc<AtomicBool>) {
     while !shutdown.load(Ordering::SeqCst) {
         let _ = inner.expire_due_keys();
         std::thread::sleep(Duration::from_millis(25));

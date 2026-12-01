@@ -217,6 +217,7 @@ mod tests {
         let l0: Vec<u64> = levels[&0].iter().map(|file| file.file_num).collect();
         assert_eq!(l0, vec![2], "a concurrent L0 flush must survive");
         let l1: Vec<u64> = levels[&1].iter().map(|file| file.file_num).collect();
+        drop(levels);
         assert_eq!(l1, vec![3, 4]);
     }
 }

@@ -39,6 +39,7 @@ impl MemTable {
         if oldest.is_none() || Some(seq) < *oldest {
             *oldest = Some(seq);
         }
+        drop(oldest);
 
         self.map.insert(encoded_internal_key, value);
         entry_size
@@ -92,11 +93,7 @@ impl MemTable {
     }
 
     /// Return entries at or after the encoded start key.
-    /// Return entries at or after the encoded start key.
-    pub fn range_from<'a>(
-        &'a self,
-        start_bound: Bytes,
-    ) -> impl Iterator<Item = (Bytes, Bytes)> + 'a {
+    pub fn range_from(&self, start_bound: Bytes) -> impl Iterator<Item = (Bytes, Bytes)> + '_ {
         self.map
             .range(start_bound..)
             .map(|entry| (entry.key().clone(), entry.value().clone()))

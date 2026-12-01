@@ -54,13 +54,12 @@ impl BackupManifest {
             });
         }
 
-        let manifest: Self =
-            serde_json::from_slice(&manifest_bytes).map_err(|error| {
-                StorkvError::BackupCorruption {
-                    path: manifest_path.display().to_string(),
-                    detail: error.to_string(),
-                }
-            })?;
+        let manifest: Self = serde_json::from_slice(&manifest_bytes).map_err(|error| {
+            StorkvError::BackupCorruption {
+                path: manifest_path.display().to_string(),
+                detail: error.to_string(),
+            }
+        })?;
         manifest.validate()?;
         Ok(manifest)
     }

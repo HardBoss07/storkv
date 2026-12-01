@@ -31,15 +31,16 @@ impl KvEngine for Db {
 }
 
 impl Db {
+    /// Open a named tree backed by a dedicated scope, creating it on first use.
     ///
     /// # Errors
     ///
     /// Returns `StorkvError::ScopeAlreadyExists` when a scope with `name` appears during creation.
     /// Returns `StorkvError::InvalidOperation` when `name` is not a valid scope name.
     /// Returns `StorkvError::Io` when the manifest cannot record the new scope.
-    /// Open a named tree backed by a dedicated scope, creating it on first use.
     pub fn open_tree(&self, name: &str) -> Result<Tree> {
-        if let Some(scope_id) = self.inner().scope_names.read().get(name).copied() {
+        let existing_scope_id = self.inner().scope_names.read().get(name).copied();
+        if let Some(scope_id) = existing_scope_id {
             return Ok(Tree {
                 db: self.clone(),
                 scope: ScopeHandle {
@@ -74,17 +75,18 @@ impl Tree {
         &self.scope.name
     }
 
+    /// Read one key. `None` means the key does not exist.
     ///
     /// # Errors
     ///
     /// Returns `StorkvError::ScopeNotFound` or `StorkvError::ScopeIdNotFound` when the scope is missing.
     /// Returns `StorkvError::ScopeDropped` after the scope is dropped.
     /// Returns `StorkvError::Corruption` or `StorkvError::Io` when a read fails.
-    /// Read one key. `None` means the key does not exist.
     pub fn get<K: AsRef<[u8]>>(&self, key: K) -> Result<Option<Bytes>> {
         self.db.get(&self.scope, key)
     }
 
+    /// Insert a value, returning the previous value if any.
     ///
     /// # Errors
     ///
@@ -92,7 +94,6 @@ impl Tree {
     /// Returns `StorkvError::KeyTooLarge` or `StorkvError::ValueTooLarge` when the entry exceeds a limit.
     /// Returns `StorkvError::WriteStalled` in non-blocking mode when a write watermark is exceeded.
     /// Returns `StorkvError::Io` when the commit cannot write the WAL.
-    /// Insert a value, returning the previous value if any.
     pub fn insert<K: AsRef<[u8]>, V: AsRef<[u8]>>(
         &self,
         key: K,
@@ -104,13 +105,13 @@ impl Tree {
         Ok(previous)
     }
 
+    /// Remove a key, returning the previous value if any.
     ///
     /// # Errors
     ///
     /// Returns the read errors of [`Tree::get`].
     /// Returns `StorkvError::ScopeDropped` after the scope is dropped.
     /// Returns `StorkvError::Io` when the delete cannot write the WAL.
-    /// Remove a key, returning the previous value if any.
     pub fn remove<K: AsRef<[u8]>>(&self, key: K) -> Result<Option<Bytes>> {
         let key = key.as_ref();
         let previous = self.db.get(&self.scope, key)?;
@@ -118,6 +119,10 @@ impl Tree {
         Ok(previous)
     }
 
+    /// Compare-and-swap using an atomic conditional write.
+    ///
+    /// Returns `false` when the observed value does not match `expected`. An
+    /// empty `new_value` deletes the key.
     ///
     /// # Errors
     ///
@@ -125,20 +130,15 @@ impl Tree {
     /// Returns `StorkvError::WriteStalled` in non-blocking mode when a write watermark is exceeded.
     /// Returns `StorkvError::ScopeNotFound` when the scope is missing.
     /// Returns `StorkvError::Io` when the conditional write fails.
-    /// Compare-and-swap using an atomic conditional write.
-    ///
-    /// Returns `false` when the observed value does not match `expected`. An
-    /// empty `new_value` deletes the key.
     pub fn compare_and_swap<K: AsRef<[u8]>, V: AsRef<[u8]>>(
         &self,
         key: K,
         expected: Option<&[u8]>,
         new_value: V,
     ) -> Result<bool> {
-        let condition = match expected {
-            Some(expected) => crate::PutCondition::ExpectedValue(Bytes::copy_from_slice(expected)),
-            None => crate::PutCondition::Absent,
-        };
+        let condition = expected.map_or(crate::PutCondition::Absent, |expected| {
+            crate::PutCondition::ExpectedValue(Bytes::copy_from_slice(expected))
+        });
         let value = match new_value.as_ref() {
             [] => None,
             value => Some(value),
@@ -149,28 +149,29 @@ impl Tree {
         }
     }
 
+    /// Read every key with the given prefix.
     ///
     /// # Errors
     ///
     /// Returns `StorkvError::ScopeNotFound` or `StorkvError::ScopeIdNotFound` when the scope is missing.
     /// Returns `StorkvError::Corruption` or `StorkvError::Io` when a table cannot be read.
-    /// Read every key with the given prefix.
     pub fn scan_prefix<K: AsRef<[u8]>>(&self, prefix: K) -> Result<Vec<(Bytes, Bytes)>> {
         self.db.scan_prefix(&self.scope, prefix)
     }
 
+    /// Read a half-open key range.
     ///
     /// # Errors
     ///
     /// Returns `StorkvError::ScopeNotFound` or `StorkvError::ScopeIdNotFound` when the scope is missing.
     /// Returns `StorkvError::Corruption` or `StorkvError::Io` when a table cannot be read.
-    /// Read a half-open key range.
     pub fn range<K: AsRef<[u8]>>(&self, start: K, end: K) -> Result<Vec<(Bytes, Bytes)>> {
         let start = start.as_ref().to_vec();
         let end = end.as_ref().to_vec();
         self.db.scan(&self.scope, Some(start), Some(end))
     }
 
+    /// Apply an atomic counter delta through the MVCC merge operator.
     ///
     /// # Errors
     ///
@@ -178,7 +179,6 @@ impl Tree {
     /// Returns `StorkvError::WriteStalled` in non-blocking mode when a write watermark is exceeded.
     /// Returns `StorkvError::InvalidOperation` when the merge operand is invalid.
     /// Returns `StorkvError::ScopeNotFound` when the scope is missing.
-    /// Apply an atomic counter delta through the MVCC merge operator.
     pub fn merge<K: AsRef<[u8]>>(&self, key: K, delta: i64) -> Result<()> {
         self.db.merge(&self.scope, key, MergeOp::CounterAdd(delta))
     }
@@ -191,6 +191,7 @@ impl Tree {
         }
     }
 
+    /// Apply a buffered batch in a single atomic WAL frame.
     ///
     /// # Errors
     ///
@@ -198,16 +199,15 @@ impl Tree {
     /// Returns `StorkvError::KeyTooLarge` or `StorkvError::ValueTooLarge` when an entry exceeds a limit.
     /// Returns `StorkvError::WriteStalled` in non-blocking mode when a write watermark is exceeded.
     /// Returns `StorkvError::Io` when the commit cannot write the WAL.
-    /// Apply a buffered batch in a single atomic WAL frame.
     pub fn apply_batch(&self, batch: Batch) -> Result<()> {
         batch.transaction.commit()
     }
 
+    /// Commit pending writes. `StorKV` writes are already durable.
     ///
     /// # Errors
     ///
     /// Never returns an error. `StorKV` commits are durable when they return. The signature matches the adapter trait.
-    /// Commit pending writes. `StorKV` writes are already durable.
     pub const fn flush(&self) -> Result<()> {
         Ok(())
     }

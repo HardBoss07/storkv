@@ -94,8 +94,8 @@ impl BackupSink for LocalFilesystemSink {
             if !segment_path.exists() {
                 continue;
             }
-            report.bytes_freed += std::fs::metadata(&segment_path)
-                .map_or_default(|metadata| metadata.len());
+            report.bytes_freed +=
+                std::fs::metadata(&segment_path).map_or_default(|metadata| metadata.len());
             std::fs::remove_file(&segment_path)?;
             remove_if_exists(&wal_directory.join(format!("{file_name}{MANIFEST_CRC_SUFFIX}")))?;
             remove_if_exists(&wal_directory.join(format!("{file_name}.manifest.json")))?;

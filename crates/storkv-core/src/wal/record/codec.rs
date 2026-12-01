@@ -170,9 +170,7 @@ fn read_sized_bytes(source: &mut impl Buf, field: &str) -> Result<Bytes> {
     }
     let field_length = source.get_u32_le() as usize;
     if source.remaining() < field_length {
-        return Err(StorkvError::Corruption(format!(
-            "Incomplete WalOp {field}"
-        )));
+        return Err(StorkvError::Corruption(format!("Incomplete WalOp {field}")));
     }
     let mut field_bytes = vec![0u8; field_length];
     source.copy_to_slice(&mut field_bytes);

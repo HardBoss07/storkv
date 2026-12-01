@@ -43,6 +43,10 @@
     clippy::map_entry,
     reason = "existing engine style predates the strict workspace lints"
 )]
+#![expect(
+    clippy::redundant_pub_crate,
+    reason = "private modules expose crate-wide helpers; pub(crate) is required while unreachable_pub is enabled"
+)]
 
 /// Continuous backup, WAL shipping, verification, and restore.
 pub mod backup;

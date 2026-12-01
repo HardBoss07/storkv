@@ -73,32 +73,30 @@ impl ChangeEvent {
     /// Return the commit sequence number of the event.
     pub const fn seq(&self) -> u64 {
         match self {
-            Self::Put { seq, .. } => *seq,
-            Self::Delete { seq, .. } => *seq,
-            Self::DropScope { seq, .. } => *seq,
-            Self::InvalidateScope { seq, .. } => *seq,
-            Self::Expired { seq, .. } => *seq,
+            Self::Put { seq, .. }
+            | Self::Delete { seq, .. }
+            | Self::DropScope { seq, .. }
+            | Self::InvalidateScope { seq, .. }
+            | Self::Expired { seq, .. } => *seq,
         }
     }
 
     /// Return the identifier of the changed scope.
     pub const fn scope_id(&self) -> u32 {
         match self {
-            Self::Put { scope_id, .. } => *scope_id,
-            Self::Delete { scope_id, .. } => *scope_id,
-            Self::DropScope { scope_id, .. } => *scope_id,
-            Self::InvalidateScope { scope_id, .. } => *scope_id,
-            Self::Expired { scope_id, .. } => *scope_id,
+            Self::Put { scope_id, .. }
+            | Self::Delete { scope_id, .. }
+            | Self::DropScope { scope_id, .. }
+            | Self::InvalidateScope { scope_id, .. }
+            | Self::Expired { scope_id, .. } => *scope_id,
         }
     }
 
     pub(crate) const fn payload_bytes(&self) -> usize {
         match self {
             Self::Put { key, value, .. } => key.len() + value.len(),
-            Self::Delete { key, .. } => key.len(),
-            Self::DropScope { .. } => 0,
-            Self::InvalidateScope { .. } => 0,
-            Self::Expired { key, .. } => key.len(),
+            Self::Delete { key, .. } | Self::Expired { key, .. } => key.len(),
+            Self::DropScope { .. } | Self::InvalidateScope { .. } => 0,
         }
     }
 }
@@ -164,6 +162,7 @@ impl WatchRegistry {
             });
         }
         subscribers.push(sender);
+        drop(subscribers);
         Ok(receiver)
     }
 
@@ -176,6 +175,10 @@ impl WatchRegistry {
     ///
     /// A subscriber that cannot accept the event is removed. Its receiver then
     /// observes a disconnect and its worker task stops.
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "public API takes ChangeEvent by value for ergonomic call sites"
+    )]
     pub fn broadcast(&self, event: ChangeEvent) {
         let mut subscribers = self.subscribers.write();
         subscribers.retain(|sender| match sender.try_send(event.clone()) {

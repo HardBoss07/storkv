@@ -156,11 +156,11 @@ fn decompress_zstd_payload(stored_payload: &[u8]) -> Result<Vec<u8>> {
             "Zstd payload exceeds the limit {MAX_VAL_LEN}"
         )));
     }
-    if decoded.len() != declared {
+    if output.len() != declared {
         return Err(StorkvError::Corruption(format!(
-            "Zstd payload length mismatch: declared {declared}, decoded {}",
-            decoded.len()
+            "Zstd decompressed length mismatch: expected {declared}, got {}",
+            output.len()
         )));
     }
-    Ok(decoded)
+    Ok(output)
 }

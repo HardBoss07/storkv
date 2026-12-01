@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-pub const SNAPSHOT_MAGIC: &[u8; 9] = b"STORKSNAP";
-pub const SNAPSHOT_VERSION: u16 = 1;
+pub(crate) const SNAPSHOT_MAGIC: &[u8; 9] = b"STORKSNAP";
+pub(crate) const SNAPSHOT_VERSION: u16 = 1;
 const SNAPSHOT_DIR: &str = "snapshots";
 /// Size of the fixed-width fields that follow the magic bytes: version,
 /// sequence number, and entry count.
@@ -24,10 +24,10 @@ const U32_SIZE: usize = 4;
 const U64_SIZE: usize = 8;
 
 /// Path of the recovery snapshot for one scope.
-pub fn snapshot_path(db_root: &Path, scope_id: u32) -> PathBuf {
+pub(crate) fn snapshot_path(db_root: &Path, scope_id: u32) -> PathBuf {
     db_root
         .join(SNAPSHOT_DIR)
-        .join(format!("{:08x}.snapshot", scope_id))
+        .join(format!("{scope_id:08x}.snapshot"))
 }
 
 impl<FS: FileSystem + 'static> DbInner<FS> {
@@ -70,8 +70,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
         for (key, value) in entries {
             let expires_at_ms = scope
                 .key_meta(key.as_ref(), SequenceNumber::new(read_seq), now_ms)?
-                .map(|meta| meta.expires_at_ms)
-                .unwrap_or(0);
+                .map_or(0, |meta| meta.expires_at_ms);
             body.put_u32_le(key.len() as u32);
             body.put_slice(&key);
             body.put_u32_le(value.len() as u32);
@@ -91,7 +90,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
 /// # Errors
 ///
 /// Returns an error when the snapshot is present but malformed.
-pub fn load_scope_snapshot<FS: FileSystem>(
+pub(crate) fn load_scope_snapshot<FS: FileSystem>(
     fs: &FS,
     db_root: &Path,
     scope: &Arc<Scope<FS>>,

@@ -59,9 +59,7 @@ fn read_name(source: &mut impl Buf, field: &str) -> Result<String> {
     }
     let name_length = source.get_u16_le() as usize;
     if source.remaining() < name_length {
-        return Err(StorkvError::Corruption(format!(
-            "Incomplete {field} name"
-        )));
+        return Err(StorkvError::Corruption(format!("Incomplete {field} name")));
     }
     let mut name_bytes = vec![0u8; name_length];
     source.copy_to_slice(&mut name_bytes);

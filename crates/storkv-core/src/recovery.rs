@@ -18,15 +18,15 @@ use std::time::Duration;
 
 mod replay;
 
-pub use replay::{apply_wal_op, replay_wal, scan_wal_segments};
+pub(crate) use replay::{apply_wal_op, replay_wal, scan_wal_segments};
 
-pub struct LoadedScopes<FS: FileSystem> {
+pub(crate) struct LoadedScopes<FS: FileSystem> {
     pub scopes: HashMap<u32, Arc<Scope<FS>>>,
     pub scope_names: HashMap<String, u32>,
     pub created_default: bool,
 }
 
-pub fn load_scopes<FS: FileSystem + 'static>(
+pub(crate) fn load_scopes<FS: FileSystem + 'static>(
     fs: Arc<FS>,
     scopes_dir: &Path,
     manifest_scopes: &HashMap<u32, ScopeMeta>,

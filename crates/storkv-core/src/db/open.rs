@@ -87,7 +87,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
                 max_seq = max_seq.max(snapshot_seq);
             }
         }
-        let max_seq = replay_wal(fs.clone(), &wal_dir, &loaded.scopes, max_seq);
+        let max_seq = replay_wal(&fs, &wal_dir, &loaded.scopes, max_seq);
 
         Ok(Self {
             fs,

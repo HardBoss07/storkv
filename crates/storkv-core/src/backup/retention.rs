@@ -68,8 +68,7 @@ pub fn build_plan(backup_root: &Path, retention: &BackupRetention) -> Result<Ret
         for file in &manifest.files {
             if file.kind == super::manifest::BackupFileKind::Wal {
                 if let Some(file_name) = file.path.rsplit('/').next() {
-                    if let Some(number) = wal_index::parse_file_number(Path::new(file_name))
-                    {
+                    if let Some(number) = wal_index::parse_file_number(Path::new(file_name)) {
                         referenced_segments.insert(number);
                     }
                 }
