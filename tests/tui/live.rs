@@ -35,7 +35,7 @@ async fn fetch_dashboard_after_writes_reports_counts_and_levels() {
     };
     for index in 0..200 {
         client
-            .put(&scope, format!("tui:{:03}", index).as_bytes(), b"v")
+            .put(&scope, format!("tui:{index:03}").as_bytes(), b"v")
             .await
             .unwrap();
     }

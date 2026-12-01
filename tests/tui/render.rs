@@ -26,7 +26,7 @@ fn render_dashboard_panel_titles_present() {
     let rendered: String = buffer
         .content
         .iter()
-        .map(|cell| cell.symbol().to_string())
+        .map(|cell| cell.symbol().to_owned())
         .collect();
 
     assert!(
@@ -63,7 +63,7 @@ fn render_dashboard_nonzero_values_visible() {
     let rendered: String = buffer
         .content
         .iter()
-        .map(|cell| cell.symbol().to_string())
+        .map(|cell| cell.symbol().to_owned())
         .collect();
 
     assert!(
@@ -117,7 +117,7 @@ fn render_dashboard_with_admin_stats() {
     let rendered: String = buffer
         .content
         .iter()
-        .map(|cell| cell.symbol().to_string())
+        .map(|cell| cell.symbol().to_owned())
         .collect();
 
     assert!(rendered.contains("L0"), "level 0 row missing");
@@ -179,7 +179,7 @@ fn render_dashboard_heavy_levels_and_long_scope_names() {
             .map(|level| LevelStats {
                 level,
                 file_count: (level as usize + 1) * 10,
-                size_bytes: (level as u64 + 1) * 1024 * 1024 * 1024,
+                size_bytes: (u64::from(level) + 1) * 1024 * 1024 * 1024,
             })
             .collect(),
         scopes: vec![
@@ -210,7 +210,7 @@ fn render_dashboard_heavy_levels_and_long_scope_names() {
     let rendered: String = buffer
         .content
         .iter()
-        .map(|cell| cell.symbol().to_string())
+        .map(|cell| cell.symbol().to_owned())
         .collect();
 
     for level in 0..=6 {

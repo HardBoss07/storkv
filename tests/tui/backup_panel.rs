@@ -60,7 +60,7 @@ fn backup_panel_handles_zero_values_and_long_errors() {
                 &TelemetryPoll::default(),
                 &AdminPoll::default(),
                 &backup,
-            )
+            );
         })
         .unwrap();
 
@@ -76,6 +76,6 @@ fn buffer_text(terminal: &Terminal<TestBackend>) -> String {
         .buffer()
         .content
         .iter()
-        .map(|cell| cell.symbol().to_string())
+        .map(|cell| cell.symbol().to_owned())
         .collect()
 }
