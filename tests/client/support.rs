@@ -3,9 +3,7 @@ use std::sync::Arc;
 use storkv_server::Server;
 use tokio::net::TcpListener;
 
-pub(super) async fn spawn_test_server(
-    prefix: &str,
-) -> (Arc<Server>, String, crate::common::TempDb) {
+pub async fn spawn_test_server(prefix: &str) -> (Arc<Server>, String, common::TempDb) {
     let mut temp_db = common::TempDb::new(prefix);
     let server = Arc::new(Server::with_db(Arc::new(temp_db.db.take().unwrap())));
 

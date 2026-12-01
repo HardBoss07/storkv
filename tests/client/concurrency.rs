@@ -17,8 +17,8 @@ async fn test_32_concurrent_async_clients() {
         let scope = default_scope.clone();
         tasks.push(tokio::spawn(async move {
             let client = AsyncClient::connect(&addr).await.unwrap();
-            let key = format!("parallel:{:02}", client_id);
-            let value = format!("value:{:02}", client_id);
+            let key = format!("parallel:{client_id:02}");
+            let value = format!("value:{client_id:02}");
             client
                 .put(&scope, key.as_bytes(), value.as_bytes())
                 .await

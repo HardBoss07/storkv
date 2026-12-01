@@ -64,7 +64,7 @@ fn test_sync_client_scans_range_ttl_and_delete_range() {
 
     for index in 0..50 {
         client
-            .put(&scope, format!("sync:{:02}", index).as_bytes(), b"v")
+            .put(&scope, format!("sync:{index:02}").as_bytes(), b"v")
             .unwrap();
     }
     assert_eq!(client.scan_prefix(&scope, b"sync:").unwrap().len(), 50);

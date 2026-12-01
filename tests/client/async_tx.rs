@@ -36,7 +36,7 @@ async fn test_async_client_transaction_occ_and_ryow() {
     let commit_error = transaction.commit().await.unwrap_err();
     match commit_error {
         ClientError::Server(StorkvWireError::WriteConflict { .. }) => {}
-        other => panic!("Expected WriteConflict, got {:?}", other),
+        other => panic!("Expected WriteConflict, got {other:?}"),
     }
 
     server.shutdown_handle().send(()).unwrap();
