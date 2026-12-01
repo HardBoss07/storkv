@@ -27,7 +27,7 @@ fn test_fifo_compaction_reclaims_expired_sstables_on_disk() {
     for index in 0..50 {
         db.put_with_ttl(
             &scope,
-            format!("expire:{}", index).as_bytes(),
+            format!("expire:{index}").as_bytes(),
             b"value",
             Duration::from_millis(10),
         )

@@ -9,7 +9,7 @@ use storkv_core::{
 fn default_scope() -> ScopeHandle {
     ScopeHandle {
         scope_id: 0,
-        name: "default".to_string(),
+        name: "default".to_owned(),
     }
 }
 
@@ -280,10 +280,7 @@ fn repeated_empty_flushes_do_not_duplicate_merge_operands() {
     );
     assert_eq!(
         db.scan(&scope, None::<&[u8]>, None::<&[u8]>).unwrap(),
-        vec![(
-            bytes::Bytes::from_static(b"counter"),
-            bytes::Bytes::from_static(b"5")
-        )]
+        vec![(Bytes::from_static(b"counter"), Bytes::from_static(b"5"))]
     );
 }
 

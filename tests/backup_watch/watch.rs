@@ -132,7 +132,7 @@ fn test_watch_from_reports_expired_cursor_without_wal_history() {
 #[test]
 fn test_slow_watch_subscriber_is_disconnected_without_stalling_broadcast() {
     let registry = WatchRegistry::new();
-    let receiver = registry.subscribe().expect("subscribe watch");
+    let watch_rx = registry.subscribe().expect("subscribe watch");
 
     for seq in 0..WATCH_CHANNEL_CAPACITY as u64 {
         registry.broadcast(ChangeEvent::Delete {
@@ -154,7 +154,7 @@ fn test_slow_watch_subscriber_is_disconnected_without_stalling_broadcast() {
     );
 
     let mut received = 0;
-    while receiver.recv_timeout(Duration::from_millis(100)).is_ok() {
+    while watch_rx.recv_timeout(Duration::from_millis(100)).is_ok() {
         received += 1;
     }
     assert_eq!(

@@ -60,6 +60,6 @@ fn test_wal_empty_batch_roundtrip() {
         let (decoded, consumed) = WalBatchFrame::decode(&encoded).unwrap();
         assert_eq!(consumed, encoded.len());
         assert_eq!(decoded.batch_seq, 0);
-        assert!(decoded.ops.is_empty());
+        assert_eq!(decoded.ops, [] as [WalOp; 0]);
     }
 }

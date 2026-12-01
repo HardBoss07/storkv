@@ -53,7 +53,7 @@ fn test_torn_wal_tail_truncation_vs_mid_segment_corruption() {
         write_file.sync_all().unwrap();
     }
 
-    let error = WalRecovery::recover_segment(fs_posix.clone(), &wal_path, false);
+    let error = WalRecovery::recover_segment(fs_posix, &wal_path, false);
     assert!(
         matches!(error, Err(StorkvError::Corruption(_))),
         "Mid-segment corruption must fail with StorkvError::Corruption"
@@ -92,7 +92,7 @@ fn test_wal_every_byte_flip_recovers_without_panic() {
 
     fs::write(&wal_path, &original).unwrap();
     assert_eq!(
-        WalRecovery::recover_segment(fs_posix.clone(), &wal_path, true)
+        WalRecovery::recover_segment(fs_posix, &wal_path, true)
             .unwrap()
             .len(),
         2

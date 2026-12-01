@@ -21,7 +21,7 @@ fn test_manifest_header_and_all_eight_edit_records() {
         durability: 0,
         sync_ms: 100,
         retention: 1,
-        default_ttl_ms: 60000,
+        default_ttl_ms: 60_000,
         compaction_style: 1,
         storage_mode: 0,
         name: "test_scope_10".into(),
@@ -37,7 +37,7 @@ fn test_manifest_header_and_all_eight_edit_records() {
         file_size: 8192,
         min_seq: 50,
         max_seq: 90,
-        max_expires_at_ms: 12345678,
+        max_expires_at_ms: 12_345_678,
         min_key: Bytes::from_static(b"k_start"),
         max_key: Bytes::from_static(b"k_end"),
     }));
@@ -48,7 +48,7 @@ fn test_manifest_header_and_all_eight_edit_records() {
     });
     edit.add(EditRecord::PinSnapshot {
         seq: 500,
-        created_at_ms: 999999,
+        created_at_ms: 999_999,
         name: "snap_important".into(),
     });
     edit.add(EditRecord::UnpinSnapshot {
@@ -58,7 +58,7 @@ fn test_manifest_header_and_all_eight_edit_records() {
     manager.log_edit(edit).unwrap();
     drop(manager);
 
-    let reopened = ManifestManager::open(fs_posix.clone(), &temp).unwrap();
+    let reopened = ManifestManager::open(fs_posix, &temp).unwrap();
     let state = reopened.state();
     assert_eq!(state.next_seq, 1000);
     assert_eq!(state.min_unflushed_wal_num, 42);
@@ -70,6 +70,7 @@ fn test_manifest_header_and_all_eight_edit_records() {
     assert_eq!(scope_meta.drop_seq, 1005);
     assert!(!state.sst_files.contains_key(&(10, 1, 99)));
     assert!(!state.pinned_snapshots.contains_key("snap_important"));
+    drop(state);
 
     let _ = fs::remove_dir_all(&temp);
 }

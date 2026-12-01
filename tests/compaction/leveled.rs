@@ -25,7 +25,7 @@ fn test_leveled_compaction_over_10k_keys() {
     for batch in 0..4u64 {
         for index in 0..2500u64 {
             let id = batch * 2500 + index;
-            db.put(&scope, format!("k:{:05}", id), format!("v:{:05}", id))
+            db.put(&scope, format!("k:{id:05}"), format!("v:{id:05}"))
                 .unwrap();
         }
         let scope_arc = db
@@ -69,8 +69,8 @@ fn test_leveled_compaction_over_10k_keys() {
     let all_entries = db.scan_prefix(&scope, b"k:").unwrap();
     assert_eq!(all_entries.len(), 10_000);
     for id in [0u64, 1, 1234, 7777, 9999] {
-        let key = format!("k:{:05}", id);
+        let key = format!("k:{id:05}");
         let value = db.get(&scope, key.as_bytes()).unwrap().unwrap();
-        assert_eq!(value.as_ref(), format!("v:{:05}", id).as_bytes());
+        assert_eq!(value.as_ref(), format!("v:{id:05}").as_bytes());
     }
 }

@@ -44,7 +44,7 @@ fn local_sink_publishes_generation_atomically() {
     assert_eq!(manifest.kind, BackupKind::Full);
     assert_eq!(manifest.max_seq, report.sequence);
     assert!(manifest.total_bytes > 0);
-    assert!(!manifest.files.is_empty());
+    assert_ne!(manifest.files, [] as [backup::BackupFileEntry; 0]);
 
     let sidecar = published.join("BACKUP_MANIFEST.json.crc32c");
     assert!(sidecar.exists(), "manifest sidecar must exist");

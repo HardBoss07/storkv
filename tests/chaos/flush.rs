@@ -18,7 +18,7 @@ fn temp_root(label: &str) -> std::path::PathBuf {
     root
 }
 
-/// A torn write while the MemTable is being flushed to a fresh SSTable must
+/// A torn write while the `MemTable` is being flushed to a fresh `SSTable` must
 /// surface as a structured error, leave the WAL authoritative, and recover
 /// without silent data loss once the filesystem heals.
 #[test]
@@ -37,7 +37,7 @@ fn torn_memtable_flush_is_reported_and_recoverable_from_wal() {
         .unwrap(),
     );
     let scope = db
-        .create_scope("flush_scope".to_string(), ScopeOptions::default())
+        .create_scope("flush_scope".to_owned(), ScopeOptions::default())
         .unwrap();
     let handle = ScopeHandle {
         scope_id: scope.scope_id,

@@ -25,7 +25,7 @@ fn background_scheduler_compacts_flushed_l0_files() {
     );
     let db = temp.db();
     let scope = db
-        .create_scope("background", storkv_core::ScopeOptions::default())
+        .create_scope("background", ScopeOptions::default())
         .unwrap();
 
     for batch in 0..4u64 {
@@ -54,8 +54,8 @@ fn background_scheduler_compacts_flushed_l0_files() {
     let deadline = Instant::now() + Duration::from_secs(10);
     loop {
         let levels = scope_arc.sst_levels.read();
-        let l0 = levels.get(&0).map(Vec::len).unwrap_or(0);
-        let l1 = levels.get(&1).map(Vec::len).unwrap_or(0);
+        let l0 = levels.get(&0).map_or(0, Vec::len);
+        let l1 = levels.get(&1).map_or(0, Vec::len);
         if l0 == 0 && l1 >= 1 {
             break;
         }
@@ -75,7 +75,7 @@ fn disabled_scheduler_makes_flush_trigger_a_noop() {
     let temp = common::TempDb::new("bg_disabled");
     let db = temp.db();
     let scope = db
-        .create_scope("no_background", storkv_core::ScopeOptions::default())
+        .create_scope("no_background", ScopeOptions::default())
         .unwrap();
 
     db.put(&scope, b"key", b"value").unwrap();
@@ -159,8 +159,7 @@ fn background_scheduler_drains_multi_scope_backlog() {
     loop {
         let drained = scope_arcs.iter().all(|scope_arc| {
             let levels = scope_arc.sst_levels.read();
-            levels.get(&0).map(Vec::len).unwrap_or(0) == 0
-                && levels.get(&1).map(Vec::len).unwrap_or(0) >= 1
+            levels.get(&0).map_or(0, Vec::len) == 0 && levels.get(&1).map_or(0, Vec::len) >= 1
         });
         if drained {
             break;
@@ -216,8 +215,7 @@ fn rate_limited_compaction_paces_writes_by_bytes() {
         .sst_levels
         .read()
         .get(&1)
-        .map(|files| files.iter().map(|meta| meta.file_size).sum())
-        .unwrap_or(0);
+        .map_or(0, |files| files.iter().map(|meta| meta.file_size).sum());
     assert!(
         l1_bytes > rate,
         "compacted output must exceed one second of budget, got {l1_bytes}"

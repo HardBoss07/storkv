@@ -30,20 +30,20 @@ fn test_fifty_scopes_isolated_with_drop_compaction() {
     let mut scopes = Vec::new();
     for index in 0..50 {
         let scope = db
-            .create_scope(format!("isolated_{:02}", index), ScopeOptions::default())
+            .create_scope(format!("isolated_{index:02}"), ScopeOptions::default())
             .unwrap();
-        let value = format!("value_{:02}", index);
+        let value = format!("value_{index:02}");
         db.put(&scope, b"same_key", value.as_bytes()).unwrap();
         scopes.push(scope);
     }
 
     for (index, scope) in scopes.iter().enumerate() {
         let value = db.get(scope, b"same_key").unwrap().unwrap();
-        assert_eq!(value.as_ref(), format!("value_{:02}", index).as_bytes());
+        assert_eq!(value.as_ref(), format!("value_{index:02}").as_bytes());
     }
 
     for index in (0..50).step_by(2) {
-        db.drop_scope(format!("isolated_{:02}", index)).unwrap();
+        db.drop_scope(format!("isolated_{index:02}")).unwrap();
     }
 
     for (index, scope) in scopes.iter().enumerate() {

@@ -23,7 +23,7 @@ fn test_sstable_binary_structure_and_blocks() {
         let mut writer = SstWriter::new(&mut file, 1, 0, CompressionType::None, Some(4));
 
         for index in 0..50 {
-            let user_key = format!("user:{:05}", index).into_bytes();
+            let user_key = format!("user:{index:05}").into_bytes();
             let internal_key = InternalKey::new(
                 Bytes::copy_from_slice(&user_key),
                 100 + index as u64,
@@ -31,7 +31,7 @@ fn test_sstable_binary_structure_and_blocks() {
                 0,
             );
             let encoded_key = internal_key.encode();
-            let value = format!("val:{:05}", index).into_bytes();
+            let value = format!("val:{index:05}").into_bytes();
             writer
                 .add(
                     &encoded_key,
@@ -102,7 +102,7 @@ fn test_multi_block_sstable_with_hundreds_of_restarts() {
         let mut file = fs_posix.create_file(&sst_path).unwrap();
         let mut writer = SstWriter::new(&mut file, 1, 0, CompressionType::Lz4, Some(8));
         for index in 0..500u64 {
-            let user_key = format!("key:{:05}", index).into_bytes();
+            let user_key = format!("key:{index:05}").into_bytes();
             let internal_key = InternalKey::new(
                 Bytes::copy_from_slice(&user_key),
                 10_000 - index,
@@ -156,7 +156,7 @@ fn test_sstable_single_bit_corruption_detected() {
         let mut file = fs_posix.create_file(&path).unwrap();
         let mut writer = SstWriter::new(&mut file, 1, 0, CompressionType::None, None);
         for index in 0..100u64 {
-            let user_key = format!("key:{:04}", index).into_bytes();
+            let user_key = format!("key:{index:04}").into_bytes();
             let internal_key = InternalKey::new(
                 Bytes::copy_from_slice(&user_key),
                 index + 1,

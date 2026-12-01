@@ -29,7 +29,7 @@ fn test_fault_injected_write_and_sync_failures_propagate_from_wal() {
 
     let healthy_dir = root.join("healthy");
     fs::create_dir_all(&healthy_dir).unwrap();
-    let healthy = WalManager::open(fs_handle.clone(), &healthy_dir, 1);
+    let healthy = WalManager::open(fs_handle, &healthy_dir, 1);
     assert!(healthy.is_ok(), "recovered filesystem must open");
 
     let _ = fs::remove_dir_all(&root);
@@ -44,7 +44,7 @@ fn test_fault_injected_sync_failure_aborts_db_open() {
     let fs_faulty = Arc::new(FaultInjectingFs::new(PosixFs));
     let fs_handle = Arc::new(fs_faulty.clone());
     fs_faulty.set_fail_syncs(true);
-    let result = storkv_core::DbInner::open(fs_handle.clone(), root.clone(), DbOptions::default());
+    let result = storkv_core::DbInner::open(fs_handle, root.clone(), DbOptions::default());
     assert!(
         result.is_err(),
         "injected sync failure during DbInner::open must propagate"

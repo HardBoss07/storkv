@@ -13,8 +13,8 @@ fn test_delete_range_and_scans() {
         .unwrap();
 
     for index in 0..10 {
-        let key = format!("user:{:02}", index);
-        let value = format!("val:{:02}", index);
+        let key = format!("user:{index:02}");
+        let value = format!("val:{index:02}");
         db.put(&scope, key.as_bytes(), value.as_bytes()).unwrap();
     }
 
@@ -50,15 +50,15 @@ fn test_large_scan_with_interleaved_delete_range_and_ttl() {
     for index in 0..1_000 {
         db.put(
             &scope,
-            format!("k:{:04}", index).as_bytes(),
-            format!("v:{:04}", index).as_bytes(),
+            format!("k:{index:04}").as_bytes(),
+            format!("v:{index:04}").as_bytes(),
         )
         .unwrap();
     }
     for index in 0..100 {
         db.put_with_ttl(
             &scope,
-            format!("t:{:04}", index).as_bytes(),
+            format!("t:{index:04}").as_bytes(),
             b"ttl",
             Duration::from_millis(20),
         )
@@ -87,7 +87,7 @@ fn test_range_tombstone_boundary_semantics() {
         .unwrap();
 
     for index in 0..10 {
-        db.put(&scope, format!("a{}", index).as_bytes(), b"v")
+        db.put(&scope, format!("a{index}").as_bytes(), b"v")
             .unwrap();
     }
     db.delete_range(&scope, b"a3", b"a7").unwrap();
@@ -179,7 +179,7 @@ fn point_get_honors_range_tombstone_after_flush_and_reopen() {
             .create_scope("range_reopen", ScopeOptions::default())
             .unwrap();
         for index in 0..20 {
-            db.put(&scope, format!("key:{:02}", index).as_bytes(), b"value")
+            db.put(&scope, format!("key:{index:02}").as_bytes(), b"value")
                 .unwrap();
         }
         db.delete_range(&scope, b"key:05", b"key:15").unwrap();
@@ -227,7 +227,7 @@ fn bounded_scan_stops_at_limit_and_can_omit_values() {
     let db = temp.db();
     let scope = db.create_scope("bounded", ScopeOptions::default()).unwrap();
     for index in 0..20 {
-        db.put(&scope, format!("k:{:02}", index).as_bytes(), b"value")
+        db.put(&scope, format!("k:{index:02}").as_bytes(), b"value")
             .unwrap();
     }
     db.delete(&scope, b"k:03").unwrap();
@@ -281,5 +281,5 @@ fn bounded_scan_stops_at_limit_and_can_omit_values() {
             },
         )
         .unwrap();
-    assert!(zero.is_empty());
+    assert_eq!(zero, [] as [(Bytes, Bytes); 0]);
 }

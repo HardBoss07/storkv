@@ -14,7 +14,7 @@ fn test_concurrent_scope_creation_across_16_threads() {
         let db = db.clone();
         handles.push(std::thread::spawn(move || {
             for index in 0..scopes_per_thread {
-                let name = format!("concurrent_{:02}_{}", thread, index);
+                let name = format!("concurrent_{thread:02}_{index}");
                 let scope = db.create_scope(name, ScopeOptions::default()).unwrap();
                 db.put(&scope, b"k", b"v").unwrap();
             }

@@ -20,7 +20,7 @@ fn test_wal_pinning_byte_and_time_watermarks() {
 
     let payload = vec![b'p'; 512];
     for index in 0..10 {
-        let key = format!("k_{}", index);
+        let key = format!("k_{index}");
         db.put(&scope, key.as_bytes(), &payload).unwrap();
     }
 
@@ -32,7 +32,7 @@ fn test_wal_pinning_byte_and_time_watermarks() {
 
     let sst_files: Vec<_> = std::fs::read_dir(&scope_dir)
         .unwrap()
-        .filter_map(|entry| entry.ok())
+        .filter_map(Result::ok)
         .filter(|entry| entry.file_name().to_string_lossy().ends_with(".sst"))
         .collect();
 

@@ -1,4 +1,7 @@
-#![allow(dead_code)]
+#![allow(
+    dead_code,
+    reason = "shared test helpers are only partially used by individual integration test binaries"
+)]
 
 use std::fs;
 use std::path::PathBuf;
@@ -8,12 +11,12 @@ use storkv_core::{Db, DbOptions};
 static TEMP_COUNTER: AtomicU64 = AtomicU64::new(1);
 
 pub struct TempDb {
-    pub path: PathBuf,
-    pub db: Option<Db>,
+    pub(crate) path: PathBuf,
+    pub(crate) db: Option<Db>,
 }
 
 impl TempDb {
-    pub fn new(prefix: &str) -> Self {
+    pub(crate) fn new(prefix: &str) -> Self {
         let count = TEMP_COUNTER.fetch_add(1, Ordering::SeqCst);
         let path = std::env::temp_dir().join(format!(
             "storkv_test_{}_{}_{}",
@@ -28,7 +31,7 @@ impl TempDb {
         Self { path, db: Some(db) }
     }
 
-    pub fn open_with_options(prefix: &str, options: DbOptions) -> Self {
+    pub(crate) fn open_with_options(prefix: &str, options: DbOptions) -> Self {
         let count = TEMP_COUNTER.fetch_add(1, Ordering::SeqCst);
         let path = std::env::temp_dir().join(format!(
             "storkv_test_{}_{}_{}",
@@ -43,11 +46,11 @@ impl TempDb {
         Self { path, db: Some(db) }
     }
 
-    pub fn db(&self) -> &Db {
+    pub(crate) const fn db(&self) -> &Db {
         self.db.as_ref().expect("Db is closed")
     }
 
-    pub fn close(&mut self) {
+    pub(crate) fn close(&mut self) {
         self.db.take();
     }
 }

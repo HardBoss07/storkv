@@ -21,8 +21,7 @@ fn file_numbers(scope: &TestScope, level: u8) -> Vec<u64> {
         .sst_levels
         .read()
         .get(&level)
-        .map(|files| files.iter().map(|file| file.file_num).collect())
-        .unwrap_or_default();
+        .map_or_default(|files| files.iter().map(|file| file.file_num).collect());
     numbers.sort_unstable();
     numbers
 }
@@ -60,6 +59,7 @@ fn sst_entries(scope: &TestScope) -> Vec<(InternalKey, Bytes)> {
             }
         }
     }
+    drop(levels);
     entries
 }
 

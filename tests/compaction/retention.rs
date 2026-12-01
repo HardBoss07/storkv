@@ -24,7 +24,7 @@ fn test_retention_modes_leveled_and_fifo() {
         .unwrap();
 
     for index in 0..20 {
-        let key = format!("fifo_k_{}", index);
+        let key = format!("fifo_k_{index}");
         db.put_with_ttl(
             &fifo_scope,
             key.as_bytes(),
@@ -49,7 +49,7 @@ fn test_retention_modes_leveled_and_fifo() {
         .join(format!("{:08x}", fifo_scope.scope_id));
     let initial_ssts: Vec<_> = std::fs::read_dir(&scope_dir)
         .unwrap()
-        .filter_map(|entry| entry.ok())
+        .filter_map(Result::ok)
         .filter(|entry| entry.file_name().to_string_lossy().ends_with(".sst"))
         .collect();
     assert!(!initial_ssts.is_empty());

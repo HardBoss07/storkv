@@ -47,7 +47,7 @@ fn test_internal_key_layout_and_lexicographical_order() {
     let key_a_seq100 = InternalKey::new(key_a.clone(), 100, ValueType::Value, 0);
     let key_a_seq200 = InternalKey::new(key_a.clone(), 200, ValueType::Value, 0);
     let key_a_seq100_delete = InternalKey::new(key_a.clone(), 100, ValueType::Tombstone, 0);
-    let key_b_seq50 = InternalKey::new(key_b.clone(), 50, ValueType::Value, 0);
+    let key_b_seq50 = InternalKey::new(key_b, 50, ValueType::Value, 0);
 
     let encoded_a100 = key_a_seq100.encode();
     let encoded_a200 = key_a_seq200.encode();

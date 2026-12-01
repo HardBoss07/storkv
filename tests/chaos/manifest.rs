@@ -12,7 +12,7 @@ fn test_atomic_manifest_rolling_current() {
     fs::create_dir_all(&temp).unwrap();
 
     let fs_posix = Arc::new(PosixFs);
-    let manager = ManifestManager::open(fs_posix.clone(), &temp).unwrap();
+    let manager = ManifestManager::open(fs_posix, &temp).unwrap();
 
     let current_path = temp.join("CURRENT");
     assert!(current_path.exists());
@@ -89,7 +89,7 @@ fn test_manifest_manager_rejects_bad_magic_and_short_header() {
     let mut header = b"BADMAGIC".to_vec();
     header.extend_from_slice(&[0u8; 8]);
     fs::write(root.join("MANIFEST-0000000000000002"), &header).unwrap();
-    let bad_magic = ManifestManager::open(fs_posix.clone(), &root);
+    let bad_magic = ManifestManager::open(fs_posix, &root);
     assert!(matches!(bad_magic, Err(StorkvError::Corruption(_))));
 
     let _ = fs::remove_dir_all(&root);

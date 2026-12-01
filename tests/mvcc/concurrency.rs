@@ -48,7 +48,7 @@ fn test_50_worker_occ_contention_storm_converges() {
                             committed = true;
                             break;
                         }
-                        Err(StorkvError::WriteConflict { .. }) => continue,
+                        Err(StorkvError::WriteConflict { .. }) => {}
                         Err(other) => panic!("unexpected commit error: {other:?}"),
                     }
                 }
@@ -81,7 +81,7 @@ fn test_50_worker_blind_writes_never_conflict() {
         let scope = scope.clone();
         handles.push(std::thread::spawn(move || {
             for index in 0..keys_per_worker {
-                let key = format!("blind:{:03}:{:03}", worker, index);
+                let key = format!("blind:{worker:03}:{index:03}");
                 db.put(&scope, key.as_bytes(), b"value").unwrap();
             }
         }));
@@ -102,7 +102,7 @@ fn test_atomic_transaction_spanning_ten_scopes() {
     let mut scopes = Vec::new();
     for index in 0..10 {
         scopes.push(
-            db.create_scope(format!("tx_scope_{}", index), ScopeOptions::default())
+            db.create_scope(format!("tx_scope_{index}"), ScopeOptions::default())
                 .unwrap(),
         );
     }
@@ -110,14 +110,14 @@ fn test_atomic_transaction_spanning_ten_scopes() {
     let mut transaction = db.begin_tx();
     for (index, scope) in scopes.iter().enumerate() {
         transaction
-            .put(scope, format!("key:{}", index).as_bytes(), b"committed")
+            .put(scope, format!("key:{index}").as_bytes(), b"committed")
             .unwrap();
     }
     transaction.commit().unwrap();
 
     for (index, scope) in scopes.iter().enumerate() {
         let value = db
-            .get(scope, format!("key:{}", index).as_bytes())
+            .get(scope, format!("key:{index}").as_bytes())
             .unwrap()
             .unwrap();
         assert_eq!(value.as_ref(), b"committed");

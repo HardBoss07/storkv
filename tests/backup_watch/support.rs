@@ -4,11 +4,11 @@ use std::path::{Path, PathBuf};
 use bytes::Bytes;
 use storkv_core::wal::{WAL_HEADER_SIZE, WAL_MAGIC, WalBatchFrame, WalOp};
 
-pub(crate) fn backup_root(temp: &crate::common::TempDb) -> PathBuf {
+pub fn backup_root(temp: &crate::common::TempDb) -> PathBuf {
     temp.path.join("backups")
 }
 
-pub(crate) fn generation_directories(root: &Path) -> Vec<PathBuf> {
+pub fn generation_directories(root: &Path) -> Vec<PathBuf> {
     let generations = root.join("generations");
     let Ok(entries) = fs::read_dir(&generations) else {
         return Vec::new();
@@ -23,11 +23,7 @@ pub(crate) fn generation_directories(root: &Path) -> Vec<PathBuf> {
 }
 
 /// Write a synthetic sealed WAL segment into `<backup_root>/wal`.
-pub(crate) fn write_wal_segment(
-    backup_root: &Path,
-    file_num: u64,
-    frame: WalBatchFrame,
-) -> PathBuf {
+pub fn write_wal_segment(backup_root: &Path, file_num: u64, frame: &WalBatchFrame) -> PathBuf {
     let wal_dir = backup_root.join("wal");
     fs::create_dir_all(&wal_dir).unwrap();
     let mut bytes = Vec::new();
@@ -43,11 +39,11 @@ pub(crate) fn write_wal_segment(
     path
 }
 
-pub(crate) fn put_op(scope_id: u32, key: &str, value: &str) -> WalOp {
+pub fn put_op(scope_id: u32, key: &str, value: &str) -> WalOp {
     WalOp::Put {
         scope_id,
         expires_at_ms: 0,
-        key: Bytes::from(key.to_string()),
-        val: Bytes::from(value.to_string()),
+        key: Bytes::from(key.to_owned()),
+        val: Bytes::from(value.to_owned()),
     }
 }

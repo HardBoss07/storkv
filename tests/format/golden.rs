@@ -21,9 +21,9 @@ fn fixture(name: &str) -> Vec<u8> {
     std::fs::read(PathBuf::from(FIXTURE_DIR).join(name)).expect("read golden fixture")
 }
 
-fn assert_header(bytes: &[u8], magic: &[u8; 8], size: usize) {
+fn assert_header(bytes: &[u8], magic: [u8; 8], size: usize) {
     assert!(bytes.len() >= size);
-    assert_eq!(&bytes[0..8], magic);
+    assert_eq!(&bytes[0..8], &magic);
     let mut header = &bytes[8..size];
     assert_eq!(header.get_u16_le(), 1, "format version");
     assert_eq!(header.get_u16_le(), 0, "header flags");
@@ -33,7 +33,7 @@ fn assert_header(bytes: &[u8], magic: &[u8; 8], size: usize) {
 #[test]
 fn v0_1_0_wal_fixture_decodes_all_record_kinds() {
     let bytes = fixture("v0_1_0.wal");
-    assert_header(&bytes, WAL_MAGIC, WAL_HEADER_SIZE);
+    assert_header(&bytes, *WAL_MAGIC, WAL_HEADER_SIZE);
 
     let frame_bytes = &bytes[WAL_HEADER_SIZE..];
     let (frame, consumed) = WalBatchFrame::decode(frame_bytes).expect("decode WAL frame");
@@ -121,7 +121,7 @@ fn v0_1_0_sst_fixture_decodes_blocks_and_footer() {
 #[test]
 fn v0_1_0_manifest_fixture_replays_scope_and_sstable_edits() {
     let bytes = fixture("v0_1_0.mnf");
-    assert_header(&bytes, b"STORKMNF", 16);
+    assert_header(&bytes, *b"STORKMNF", 16);
 
     let (edit, consumed) = VersionEdit::decode(&bytes[16..]).expect("decode manifest edit");
     assert_eq!(consumed, bytes.len() - 16, "no trailing manifest bytes");

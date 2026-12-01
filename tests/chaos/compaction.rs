@@ -31,7 +31,7 @@ fn flush_batch(db: &Arc<DbInner<ChaosFs>>, handle: &ScopeHandle, from: usize) {
     db.flush_scope_memtable(&scope).unwrap();
 }
 
-/// A failed removal of an obsolete SSTable after the manifest commit must not
+/// A failed removal of an obsolete `SSTable` after the manifest commit must not
 /// abort compaction. Cache invalidation and stall relief must still run.
 #[test]
 fn failed_sstable_removal_does_not_abort_compaction() {
@@ -49,7 +49,7 @@ fn failed_sstable_removal_does_not_abort_compaction() {
         .unwrap(),
     );
     let scope = db
-        .create_scope("remove_scope".to_string(), ScopeOptions::default())
+        .create_scope("remove_scope".to_owned(), ScopeOptions::default())
         .unwrap();
     let handle = ScopeHandle {
         scope_id: scope.scope_id,
@@ -98,7 +98,7 @@ fn failed_leveled_compaction_preserves_inputs_and_can_be_retried() {
         .unwrap(),
     );
     let scope = db
-        .create_scope("compact_scope".to_string(), ScopeOptions::default())
+        .create_scope("compact_scope".to_owned(), ScopeOptions::default())
         .unwrap();
     let handle = ScopeHandle {
         scope_id: scope.scope_id,

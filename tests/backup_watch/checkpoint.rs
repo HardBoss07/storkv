@@ -12,8 +12,8 @@ fn test_zero_copy_checkpoint_hard_links() {
         .unwrap();
 
     for index in 0..50 {
-        let k = format!("cp_key_{}", index);
-        let v = format!("cp_val_{}", index);
+        let k = format!("cp_key_{index}");
+        let v = format!("cp_val_{index}");
         db.put(&scope, k.as_bytes(), v.as_bytes()).unwrap();
     }
 

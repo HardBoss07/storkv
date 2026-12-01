@@ -73,20 +73,20 @@ fn binary_keys_and_multi_megabyte_values_survive_flush_and_reopen() {
 fn test_bloom_filter_false_positive_rate_below_two_percent() {
     let mut builder = BloomFilterBuilder::new();
     for index in 0..10_000 {
-        builder.add_key(format!("present:{:05}", index).as_bytes());
+        builder.add_key(format!("present:{index:05}").as_bytes());
     }
     let reader = BloomFilterReader::new(Bytes::from(builder.build())).unwrap();
 
     for index in 0..10_000 {
         assert!(
-            reader.may_contain(format!("present:{:05}", index).as_bytes()),
+            reader.may_contain(format!("present:{index:05}").as_bytes()),
             "inserted key must never be reported absent"
         );
     }
 
     let mut false_positives = 0usize;
     for index in 0..10_000 {
-        if reader.may_contain(format!("absent:{:05}", index).as_bytes()) {
+        if reader.may_contain(format!("absent:{index:05}").as_bytes()) {
             false_positives += 1;
         }
     }

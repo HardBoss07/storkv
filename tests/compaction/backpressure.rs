@@ -213,7 +213,7 @@ fn close_unblocks_stalled_writer() {
     }
 
     let writer_db = db.clone();
-    let writer_scope = scope.clone();
+    let writer_scope = scope;
     let (started_tx, started_rx) = mpsc::channel();
     let writer = std::thread::spawn(move || {
         started_tx.send(()).unwrap();

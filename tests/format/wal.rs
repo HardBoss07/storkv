@@ -14,7 +14,7 @@ fn test_wal_header_and_batch_frame_binary_layout() {
     fs::create_dir_all(&temp).unwrap();
 
     let fs_posix = Arc::new(PosixFs);
-    let wal_manager = WalManager::open(fs_posix.clone(), &temp, 1).unwrap();
+    let wal_manager = WalManager::open(fs_posix, &temp, 1).unwrap();
 
     let ops = vec![
         WalOp::Put {

@@ -36,10 +36,8 @@ fn test_backup_telemetry_counters_update() {
     db.put(&scope, b"key", b"val").unwrap();
 
     let backup_root = temp.path.join("backups");
-    db.start_auto_backup(storkv_core::backup::BackupConfig::local(
-        backup_root.clone(),
-    ))
-    .unwrap();
+    db.start_auto_backup(storkv_core::backup::BackupConfig::local(backup_root))
+        .unwrap();
 
     let before = db
         .telemetry()

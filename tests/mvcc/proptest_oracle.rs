@@ -92,8 +92,8 @@ fn apply(db: &Db, scope: &ScopeHandle, model: &mut BTreeMap<Vec<u8>, Vec<u8>>, o
         Operation::Merge { key, delta } => {
             db.merge(scope, key, MergeOp::CounterAdd(*delta))
                 .expect("model merge");
-            let total = signed_counter(model.get(key).map(Vec::as_slice).unwrap_or_default())
-                .wrapping_add(*delta);
+            let total =
+                signed_counter(model.get(key).map_or_default(Vec::as_slice)).wrapping_add(*delta);
             model.insert(key.clone(), total.to_string().into_bytes());
         }
         Operation::Flush => db.flush().expect("model flush"),

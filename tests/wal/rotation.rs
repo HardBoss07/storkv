@@ -11,7 +11,7 @@ fn test_wal_segment_rotation_and_sealed_flag() {
     fs::create_dir_all(&temp).unwrap();
 
     let fs_posix = Arc::new(storkv_core::vfs::PosixFs);
-    let wal_manager = WalManager::open(fs_posix.clone(), &temp, 1).unwrap();
+    let wal_manager = WalManager::open(fs_posix, &temp, 1).unwrap();
 
     assert_eq!(wal_manager.current_file_num(), 1);
 
@@ -22,7 +22,7 @@ fn test_wal_segment_rotation_and_sealed_flag() {
             vec![WalOp::Put {
                 scope_id: 0,
                 expires_at_ms: 0,
-                key: Bytes::from(format!("key_{}", index)),
+                key: Bytes::from(format!("key_{index}")),
                 val: Bytes::copy_from_slice(&big_value),
             }],
         );

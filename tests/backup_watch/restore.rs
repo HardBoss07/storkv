@@ -38,7 +38,7 @@ fn restore_latest_replays_every_archived_operation() {
     write_wal_segment(
         &root,
         0xffff,
-        WalBatchFrame::new(
+        &WalBatchFrame::new(
             base_seq + 1,
             vec![
                 put_op(scope_id, "pitr-a", "a"),
@@ -77,7 +77,7 @@ fn restore_mid_batch_truncates_operations_above_target() {
     write_wal_segment(
         &root,
         0xffff,
-        WalBatchFrame::new(
+        &WalBatchFrame::new(
             base_seq + 1,
             vec![
                 put_op(scope_id, "pitr-a", "a"),
@@ -133,7 +133,7 @@ fn manifest_rejects_path_traversal_generation_id() {
         "nested\\path",
     ] {
         let manifest =
-            BackupManifest::new(generation_id.to_string(), BackupKind::Full, 0, 1, 1, "none");
+            BackupManifest::new(generation_id.to_owned(), BackupKind::Full, 0, 1, 1, "none");
         let error = manifest
             .validate()
             .expect_err("unsafe generation identifier must fail");
@@ -151,12 +151,12 @@ fn manifest_rejects_path_traversal_generation_id() {
         "\\absolute.sst",
         "C:/windows.sst",
     ] {
-        manifest.files = vec![storkv_core::backup::BackupFileEntry {
+        manifest.files = vec![backup::BackupFileEntry {
             size_bytes: 1,
             min_seq: None,
             max_seq: None,
-            path: path.to_string(),
-            kind: storkv_core::backup::BackupFileKind::Sst,
+            path: path.to_owned(),
+            kind: backup::BackupFileKind::Sst,
             crc32c: "0x00000000".into(),
         }];
         let error = manifest.validate().expect_err("unsafe file path must fail");

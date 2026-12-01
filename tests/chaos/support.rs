@@ -4,7 +4,7 @@ use std::sync::Arc;
 use storkv_core::vfs::PosixFs;
 use storkv_core::wal::{Durability, WalBatchFrame, WalManager, WalOp};
 
-pub(super) fn write_two_frame_wal(directory: &Path) -> PathBuf {
+pub fn write_two_frame_wal(directory: &Path) -> PathBuf {
     let fs_posix = Arc::new(PosixFs);
     let manager = WalManager::open(fs_posix, directory, 1).unwrap();
     for batch in 0..2u64 {

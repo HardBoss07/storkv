@@ -81,7 +81,7 @@ fn test_in_memory_persistent_scope_recovers_from_snapshot() {
         snapshot_path = temp
             .path
             .join("snapshots")
-            .join(format!("{:08x}.snapshot", scope_id));
+            .join(format!("{scope_id:08x}.snapshot"));
         for index in 0..32 {
             let key = format!("key-{index:02}");
             let value = format!("value-{index}");
@@ -95,15 +95,13 @@ fn test_in_memory_persistent_scope_recovers_from_snapshot() {
     }
     temp.close();
 
-    let scope_dir = temp.path.join("scopes").join(format!("{:08x}", scope_id));
-    let disk_ssts: Vec<_> = std::fs::read_dir(&scope_dir)
-        .map(|entries| {
-            entries
-                .filter_map(Result::ok)
-                .filter(|entry| entry.file_name().to_string_lossy().ends_with(".sst"))
-                .collect()
-        })
-        .unwrap_or_default();
+    let scope_dir = temp.path.join("scopes").join(format!("{scope_id:08x}"));
+    let disk_ssts: Vec<_> = std::fs::read_dir(&scope_dir).map_or_default(|entries| {
+        entries
+            .filter_map(Result::ok)
+            .filter(|entry| entry.file_name().to_string_lossy().ends_with(".sst"))
+            .collect()
+    });
     assert!(
         disk_ssts.is_empty(),
         "memory-backed scopes must not write SSTables to disk"

@@ -40,7 +40,7 @@ fn round_trip(compression: BackupCompression) {
     let root = backup_root(&temp);
     let archive_path = temp.path.join("archive with spaces.bin");
     let config = capture_command(&archive_path, compression);
-    db.start_auto_backup(BackupConfig::command(root.clone(), config).unwrap())
+    db.start_auto_backup(BackupConfig::command(root, config).unwrap())
         .unwrap();
     db.trigger_backup(true).unwrap();
     db.stop_auto_backup().unwrap();
@@ -66,9 +66,9 @@ fn round_trip(compression: BackupCompression) {
         1 => zstd::decode_all(&archive[11..]).unwrap(),
         2 => {
             use std::io::Read;
-            let mut decoder = lz4_flex::frame::FrameDecoder::new(&archive[11..]);
+            let mut lz4_reader = lz4_flex::frame::FrameDecoder::new(&archive[11..]);
             let mut decoded = Vec::new();
-            decoder.read_to_end(&mut decoded).unwrap();
+            lz4_reader.read_to_end(&mut decoded).unwrap();
             decoded
         }
         other => panic!("unexpected compression tag {other}"),
@@ -82,9 +82,12 @@ fn round_trip(compression: BackupCompression) {
         "archive must include the manifest"
     );
     assert!(
-        entries
-            .iter()
-            .any(|(kind, path, _)| *kind == 1 && path.ends_with(".sst")),
+        entries.iter().any(|(kind, path, _)| {
+            *kind == 1
+                && Path::new(path)
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("sst"))
+        }),
         "archive must include SSTables"
     );
     for (kind, path, bytes) in &entries {
@@ -93,7 +96,7 @@ fn round_trip(compression: BackupCompression) {
             assert_eq!(manifest["format"], "STORKBACKUP");
             assert_eq!(manifest["compression"], compression.as_str());
         }
-        assert!(!path.is_empty());
+        assert_ne!(path, "");
     }
 }
 
