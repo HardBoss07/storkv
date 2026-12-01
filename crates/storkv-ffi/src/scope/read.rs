@@ -41,7 +41,7 @@ pub unsafe extern "C" fn storkv_get(
                 unsafe { *out_value = bytes_to_ffi(value) };
                 StorkvStatus::Ok
             }
-            Err(error) => fail_with(error),
+            Err(error) => fail_with(&error),
         }
     })
 }
@@ -79,10 +79,10 @@ pub unsafe extern "C" fn storkv_exists(
             Ok(exists) => {
                 clear_error();
                 // SAFETY: `out_exists` is non-null, aligned, and writable.
-                unsafe { *out_exists = if exists { 1 } else { 0 } };
+                unsafe { *out_exists = i32::from(exists) };
                 StorkvStatus::Ok
             }
-            Err(error) => fail_with(error),
+            Err(error) => fail_with(&error),
         }
     })
 }
@@ -124,7 +124,7 @@ pub unsafe extern "C" fn storkv_scan_prefix(
                 unsafe { *out_entries = entries_to_ffi(entries) };
                 StorkvStatus::Ok
             }
-            Err(error) => fail_with(error),
+            Err(error) => fail_with(&error),
         }
     })
 }
@@ -172,7 +172,7 @@ pub unsafe extern "C" fn storkv_scan_range(
                 unsafe { *out_entries = entries_to_ffi(entries) };
                 StorkvStatus::Ok
             }
-            Err(error) => fail_with(error),
+            Err(error) => fail_with(&error),
         }
     })
 }

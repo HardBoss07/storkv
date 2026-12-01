@@ -369,7 +369,7 @@ void storkv_bytes_free(struct StorkvBytes value);
 void storkv_entries_free(struct StorkvEntries entries);
 
 /**
- * Open a pooled connection to an embedded or networked StorKV backend.
+ * Open a pooled connection to an embedded or networked `StorKV` backend.
  *
  * # Safety
  *
@@ -524,9 +524,9 @@ StorkvStatus storkv_tx_begin(struct StorkvPoolHandle *pool, struct StorkvTxHandl
 /**
  * Run a callback inside a transaction with automatic OCC retries.
  *
- * The callback must call [`storkv_tx_get`](crate::transaction::storkv_tx_get),
- * [`storkv_tx_put`](crate::transaction::storkv_tx_put), and
- * [`storkv_tx_delete`](crate::transaction::storkv_tx_delete) on the handle it
+ * The callback must call [`storkv_tx_get`],
+ * [`storkv_tx_put`], and
+ * [`storkv_tx_delete`] on the handle it
  * receives. It must not commit or roll back. The helper commits when the
  * callback returns [`StorkvStatus::Ok`] and rolls back otherwise.
  *

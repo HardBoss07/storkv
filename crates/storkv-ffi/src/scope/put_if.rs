@@ -76,7 +76,7 @@ pub unsafe extern "C" fn storkv_put_if(
                 unsafe { *out_result = StorkvPutIfResult { applied, seq } };
                 StorkvStatus::Ok
             }
-            Err(error) => fail_with(error),
+            Err(error) => fail_with(&error),
         }
     })
 }

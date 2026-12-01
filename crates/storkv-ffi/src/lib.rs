@@ -1,4 +1,4 @@
-//! C ABI for the StorKV SDK.
+//! C ABI for the `StorKV` SDK.
 //!
 //! The crate builds a `cdylib` and a `staticlib`. Every exported function
 //! returns [`StorkvStatus`]. Each function records a message for the calling
@@ -55,14 +55,14 @@
 #![warn(missing_docs)]
 #![expect(unsafe_code, reason = "C ABI FFI boundary")]
 
-mod error;
-mod handles;
-mod memory;
-mod pool;
-mod scope;
-mod transaction;
-mod types;
-mod watch;
+pub mod error;
+pub mod handles;
+pub mod memory;
+pub mod pool;
+pub mod scope;
+pub mod transaction;
+pub mod types;
+pub mod watch;
 
 pub use error::{storkv_last_error_message, storkv_string_free};
 pub use memory::{storkv_bytes_free, storkv_entries_free};

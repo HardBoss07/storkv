@@ -14,8 +14,8 @@ use crate::types::{
     StorkvPoolHandle, StorkvRetryConfig, StorkvStatus, StorkvTxCallback, StorkvTxHandle,
 };
 
-mod read;
-mod write;
+pub mod read;
+pub mod write;
 
 pub use read::storkv_tx_get;
 pub use write::{storkv_tx_delete, storkv_tx_put, storkv_tx_put_with_ttl, storkv_tx_rollback};
@@ -54,11 +54,11 @@ pub unsafe extern "C" fn storkv_tx_begin(
         };
         let connection = match exec(&handle.runtime, handle.pool.acquire()) {
             Ok(connection) => connection,
-            Err(error) => return fail_with(error),
+            Err(error) => return fail_with(&error),
         };
         let transaction = match exec(&handle.runtime, connection.begin()) {
             Ok(transaction) => transaction,
-            Err(error) => return fail_with(error),
+            Err(error) => return fail_with(&error),
         };
         clear_error();
         // SAFETY: `out` is non-null, aligned, and writable (checked above).
@@ -66,7 +66,7 @@ pub unsafe extern "C" fn storkv_tx_begin(
             *out = tx_into_raw(TxHandle {
                 runtime: handle.runtime.clone(),
                 source: Mutex::new(TxSource::Owned(Some(Box::new(transaction)))),
-            })
+            });
         };
         StorkvStatus::Ok
     })
@@ -74,9 +74,9 @@ pub unsafe extern "C" fn storkv_tx_begin(
 
 /// Run a callback inside a transaction with automatic OCC retries.
 ///
-/// The callback must call [`storkv_tx_get`](crate::transaction::storkv_tx_get),
-/// [`storkv_tx_put`](crate::transaction::storkv_tx_put), and
-/// [`storkv_tx_delete`](crate::transaction::storkv_tx_delete) on the handle it
+/// The callback must call [`storkv_tx_get`],
+/// [`storkv_tx_put`], and
+/// [`storkv_tx_delete`] on the handle it
 /// receives. It must not commit or roll back. The helper commits when the
 /// callback returns [`StorkvStatus::Ok`] and rolls back otherwise.
 ///
@@ -124,14 +124,21 @@ pub unsafe extern "C" fn storkv_tx_run(
                 let reported = reported_in.clone();
                 let runtime = runtime_in.clone();
                 let user = user;
-                let callback_handle = allocate(TxHandle {
-                    runtime,
-                    source: Mutex::new(TxSource::Borrowed(transaction as *mut Transaction)),
-                });
                 // SAFETY: `callback` is a valid function pointer and the
                 // handle stays live for the call.
-                let status = unsafe { callback(callback_handle.cast(), user.0) };
-                dispose(callback_handle);
+                let status = {
+                    let callback_handle = allocate(TxHandle {
+                        runtime,
+                        source: Mutex::new(TxSource::Borrowed(std::ptr::from_mut::<Transaction>(
+                            transaction,
+                        ))),
+                    });
+                    // SAFETY: `callback` is a valid function pointer and the
+                    // handle stays live for the call.
+                    let status = unsafe { callback(callback_handle.cast(), user.0) };
+                    dispose(callback_handle);
+                    status
+                };
                 reported.store(status as i32, Ordering::SeqCst);
                 let outcome = if status == StorkvStatus::Ok {
                     Ok(())
@@ -153,7 +160,7 @@ pub unsafe extern "C" fn storkv_tx_run(
             Err(error) => {
                 let reported = reported.load(Ordering::SeqCst);
                 if reported == StorkvStatus::Ok as i32 {
-                    fail_with(error)
+                    fail_with(&error)
                 } else {
                     failure(status_from_code(reported), "transaction callback failed")
                 }
@@ -162,7 +169,7 @@ pub unsafe extern "C" fn storkv_tx_run(
     })
 }
 
-fn status_from_code(code: i32) -> StorkvStatus {
+const fn status_from_code(code: i32) -> StorkvStatus {
     match code {
         0 => StorkvStatus::Ok,
         1 => StorkvStatus::NullPointer,
@@ -215,7 +222,7 @@ pub unsafe extern "C" fn storkv_tx_commit(tx: *mut StorkvTxHandle) -> StorkvStat
                 clear_error();
                 StorkvStatus::Ok
             }
-            Err(error) => fail_with(error),
+            Err(error) => fail_with(&error),
         }
     })
 }

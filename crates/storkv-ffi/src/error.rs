@@ -42,10 +42,8 @@ pub(crate) fn guard_status<F>(body: F) -> StorkvStatus
 where
     F: FnOnce() -> StorkvStatus,
 {
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(body)) {
-        Ok(status) => status,
-        Err(_) => failure(StorkvStatus::Internal, "panic in FFI call"),
-    }
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(body))
+        .unwrap_or_else(|_| failure(StorkvStatus::Internal, "panic in FFI call"))
 }
 
 /// Run a void FFI entry point body and record a panic instead of unwinding.
@@ -58,7 +56,7 @@ where
     }
 }
 
-pub(crate) fn status_for(error: &SdkError) -> StorkvStatus {
+pub(crate) const fn status_for(error: &SdkError) -> StorkvStatus {
     match error {
         SdkError::AcquireTimeout => StorkvStatus::Timeout,
         SdkError::PoolClosed => StorkvStatus::Pool,
@@ -66,13 +64,12 @@ pub(crate) fn status_for(error: &SdkError) -> StorkvStatus {
         SdkError::Serialization(_) => StorkvStatus::Serialization,
         SdkError::WatchClosed => StorkvStatus::Watch,
         SdkError::InvalidUri(_) | SdkError::Unsupported(_) => StorkvStatus::InvalidArgument,
-        SdkError::Core(_) | SdkError::Client(_) | SdkError::Task(_) => StorkvStatus::Internal,
         _ => StorkvStatus::Internal,
     }
 }
 
-pub(crate) fn fail_with(error: SdkError) -> StorkvStatus {
-    let status = status_for(&error);
+pub(crate) fn fail_with(error: &SdkError) -> StorkvStatus {
+    let status = status_for(error);
     failure(status, error.to_string())
 }
 
@@ -85,7 +82,7 @@ pub(crate) fn fail_with(error: SdkError) -> StorkvStatus {
 /// thread-local, so call this function on the thread that recorded the error.
 #[unsafe(no_mangle)]
 pub extern "C" fn storkv_last_error_message() -> StorkvString {
-    match std::panic::catch_unwind(|| {
+    std::panic::catch_unwind(|| {
         LAST_ERROR.with(|slot| {
             let borrowed = slot.borrow();
             let Some(message) = borrowed.as_ref() else {
@@ -98,10 +95,8 @@ pub extern "C" fn storkv_last_error_message() -> StorkvString {
             let data = copy.into_raw();
             StorkvString { data, len }
         })
-    }) {
-        Ok(value) => value,
-        Err(_) => StorkvString::EMPTY,
-    }
+    })
+    .unwrap_or(StorkvString::EMPTY)
 }
 
 /// Release a string returned by [`storkv_last_error_message`].

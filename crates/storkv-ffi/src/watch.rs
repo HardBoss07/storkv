@@ -21,7 +21,7 @@ enum NextOutcome {
     Closed,
 }
 
-fn empty_event() -> StorkvWatchEvent {
+const fn empty_event() -> StorkvWatchEvent {
     StorkvWatchEvent {
         kind: StorkvEventKind::Put,
         scope_id: 0,
@@ -70,11 +70,11 @@ pub unsafe extern "C" fn storkv_watch_prefix(
                         runtime: handle.runtime.clone(),
                         stream: tokio::sync::Mutex::new(stream),
                         cancel: tokio::sync::Notify::new(),
-                    })
+                    });
                 };
                 StorkvStatus::Ok
             }
-            Err(error) => fail_with(error),
+            Err(error) => fail_with(&error),
         }
     })
 }
@@ -129,7 +129,7 @@ pub unsafe extern "C" fn storkv_watch_next(
                 };
                 StorkvStatus::Ok
             }
-            NextOutcome::Ready(Some(Some(Err(error)))) => fail_with(error),
+            NextOutcome::Ready(Some(Some(Err(error)))) => fail_with(&error),
             NextOutcome::Ready(Some(None)) => failure(StorkvStatus::Watch, "watch stream ended"),
             NextOutcome::Ready(None) => failure(StorkvStatus::Timeout, "watch timed out"),
         }

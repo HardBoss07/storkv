@@ -78,7 +78,7 @@ fn write(
             clear_error();
             StorkvStatus::Ok
         }
-        Some(Err(error)) => fail_with(error),
+        Some(Err(error)) => fail_with(&error),
         None => failure(StorkvStatus::Transaction, "transaction is finished"),
     }
 }
@@ -120,7 +120,7 @@ pub unsafe extern "C" fn storkv_tx_delete(
                 clear_error();
                 StorkvStatus::Ok
             }
-            Some(Err(error)) => fail_with(error),
+            Some(Err(error)) => fail_with(&error),
             None => failure(StorkvStatus::Transaction, "transaction is finished"),
         }
     })

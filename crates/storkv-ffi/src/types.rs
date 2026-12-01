@@ -2,8 +2,8 @@
 
 use std::ffi::c_void;
 
-mod config;
-mod put_if;
+pub mod config;
+pub mod put_if;
 
 pub use config::{StorkvPoolConfig, StorkvRetryConfig};
 pub use put_if::{StorkvPutCondition, StorkvPutConditionKind, StorkvPutIfResult};
@@ -135,7 +135,7 @@ impl StorkvSlice {
     ///
     /// The pointer must reference `len` initialised bytes for the lifetime of
     /// the returned slice.
-    pub unsafe fn as_bytes(&self) -> &[u8] {
+    pub const unsafe fn as_bytes(&self) -> &[u8] {
         if self.data.is_null() || self.len == 0 {
             return &[];
         }
@@ -145,7 +145,7 @@ impl StorkvSlice {
 
     /// Return `true` when the slice is null and therefore an open bound.
     #[must_use]
-    pub fn is_null(&self) -> bool {
+    pub const fn is_null(&self) -> bool {
         self.data.is_null()
     }
 }

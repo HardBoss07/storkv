@@ -26,13 +26,13 @@ fn c_string(pointer: *const c_char) -> Result<String, StorkvStatus> {
     // SAFETY: The caller guarantees a NUL-terminated string. Alignment was
     // checked above.
     let text = unsafe { CStr::from_ptr(pointer) };
-    match text.to_str() {
-        Ok(text) => Ok(text.to_owned()),
-        Err(_) => Err(StorkvStatus::InvalidArgument),
-    }
+    text.to_str()
+        .map_or(Err(StorkvStatus::InvalidArgument), |text| {
+            Ok(text.to_owned())
+        })
 }
 
-/// Open a pooled connection to an embedded or networked StorKV backend.
+/// Open a pooled connection to an embedded or networked `StorKV` backend.
 ///
 /// # Safety
 ///
@@ -77,7 +77,7 @@ pub unsafe extern "C" fn storkv_pool_open(
                 unsafe { *out = handle };
                 StorkvStatus::Ok
             }
-            Err(error) => fail_with(error),
+            Err(error) => fail_with(&error),
         }
     })
 }
@@ -123,7 +123,7 @@ pub unsafe extern "C" fn storkv_pool_is_closed(
             return failure(StorkvStatus::NullPointer, "pool handle is closed");
         };
         // SAFETY: `out_closed` is non-null, aligned, and writable (checked above).
-        unsafe { *out_closed = if handle.pool.is_closed() { 1 } else { 0 } };
+        unsafe { *out_closed = i32::from(handle.pool.is_closed()) };
         clear_error();
         StorkvStatus::Ok
     })
@@ -164,7 +164,7 @@ pub unsafe extern "C" fn storkv_scope_open(
             *out = scope_into_raw(ScopeHandle {
                 runtime: handle.runtime.clone(),
                 scope,
-            })
+            });
         };
         StorkvStatus::Ok
     })

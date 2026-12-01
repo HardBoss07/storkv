@@ -50,7 +50,7 @@ pub unsafe extern "C" fn storkv_tx_get(
                 unsafe { *out_value = crate::memory::bytes_to_ffi(value) };
                 StorkvStatus::Ok
             }
-            Some(Err(error)) => fail_with(error),
+            Some(Err(error)) => fail_with(&error),
             None => failure(StorkvStatus::Transaction, "transaction is finished"),
         }
     })

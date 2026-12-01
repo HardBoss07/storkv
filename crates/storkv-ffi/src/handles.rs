@@ -1,6 +1,6 @@
 //! Opaque handle allocation, lifecycle, and ownership helpers for the C ABI.
 //!
-//! Each opaque handle points to a [`HandleCell`] that owns an `Arc` of the real
+//! Each opaque handle points to an internal cell that owns an `Arc` of the real
 //! handle state. An FFI call clones the `Arc` before it runs. A close call
 //! takes the `Arc` out of the cell. The cell itself stays allocated, so a
 //! concurrent call never reads freed memory. The `Arc` drops when the last
@@ -43,6 +43,10 @@ pub(crate) struct TxHandle {
     pub(crate) source: Mutex<TxSource>,
 }
 
+#[expect(
+    clippy::non_send_fields_in_send_ty,
+    reason = "the mutex serialises the borrowed transaction pointer"
+)]
 // SAFETY: `Mutex` serialises access to the `TxSource`. The only raw pointer in
 // `TxSource` points to a transaction that the retry helper owns for the whole
 // duration of the callback.
@@ -53,6 +57,10 @@ unsafe impl Sync for TxHandle {}
 
 impl TxHandle {
     /// Run `body` with exclusive access to the transaction.
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "the mutex guard must stay locked while `body` runs"
+    )]
     pub(crate) fn with_transaction<R>(
         &self,
         body: impl FnOnce(&mut Transaction) -> R,
@@ -118,9 +126,7 @@ impl<T> HandleCell<T> {
 }
 
 fn cell_of<T>(pointer: *mut T) -> Option<*mut HandleCell<T>> {
-    if pointer.is_null()
-        || !(pointer as usize).is_multiple_of(std::mem::align_of::<HandleCell<T>>())
-    {
+    if pointer.is_null() || !(pointer as usize).is_multiple_of(align_of::<HandleCell<T>>()) {
         return None;
     }
     Some(pointer.cast::<HandleCell<T>>())

@@ -60,16 +60,16 @@ fn store(
     let Some(handle) = scope_from_raw(scope) else {
         return failure(StorkvStatus::NullPointer, "scope handle is null");
     };
-    let result = match ttl {
-        Some(ttl) => exec(&handle.runtime, handle.scope.put_with_ttl(key, value, ttl)),
-        None => exec(&handle.runtime, handle.scope.put(key, value)),
-    };
+    let result = ttl.map_or_else(
+        || exec(&handle.runtime, handle.scope.put(key, value)),
+        |ttl| exec(&handle.runtime, handle.scope.put_with_ttl(key, value, ttl)),
+    );
     match result {
         Ok(()) => {
             clear_error();
             StorkvStatus::Ok
         }
-        Err(error) => fail_with(error),
+        Err(error) => fail_with(&error),
     }
 }
 
@@ -115,7 +115,7 @@ pub unsafe extern "C" fn storkv_get_and_touch(
                 unsafe { *out_value = bytes_to_ffi(value) };
                 StorkvStatus::Ok
             }
-            Err(error) => fail_with(error),
+            Err(error) => fail_with(&error),
         }
     })
 }
@@ -147,7 +147,7 @@ pub unsafe extern "C" fn storkv_delete(
                 clear_error();
                 StorkvStatus::Ok
             }
-            Err(error) => fail_with(error),
+            Err(error) => fail_with(&error),
         }
     })
 }

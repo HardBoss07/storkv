@@ -69,13 +69,13 @@ pub unsafe extern "C" fn storkv_entries_free(entries: StorkvEntries) {
         let slice = std::ptr::slice_from_raw_parts_mut(entries.entries, entries.len);
         // SAFETY: The array was allocated by `entries_to_ffi` and is freed once.
         let boxed = unsafe { Box::from_raw(slice) };
-        for entry in boxed.iter() {
+        for entry in &boxed {
             // SAFETY: Each entry buffer came from `bytes_to_ffi` and is freed
             // once.
-            unsafe {
-                free_bytes(entry.key);
-                free_bytes(entry.value);
-            }
+            unsafe { free_bytes(entry.key) };
+            // SAFETY: Each entry buffer came from `bytes_to_ffi` and is freed
+            // once.
+            unsafe { free_bytes(entry.value) };
         }
         drop(boxed);
     });
