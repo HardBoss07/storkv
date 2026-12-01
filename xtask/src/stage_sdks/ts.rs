@@ -27,9 +27,13 @@ pub(super) fn stage(root: &Path, sdk: &Path) -> Result<()> {
         .lines()
         .rev()
         .map(str::trim)
-        .find(|line| line.ends_with(".tgz"))
+        .find(|line| {
+            Path::new(line)
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("tgz"))
+        })
         .ok_or_else(|| XtaskError::Layout("npm pack printed no tarball name".into()))?
-        .to_string();
+        .to_owned();
     let destination = sdk.join("ts");
     std::fs::create_dir_all(&destination)?;
     std::fs::rename(binding.join(&archive), destination.join(&archive))?;

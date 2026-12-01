@@ -19,7 +19,7 @@ pub fn run(mut command: Command, label: &str) -> Result<Output> {
         return Ok(output);
     }
     Err(XtaskError::Command {
-        program: label.to_string(),
+        program: label.to_owned(),
         status: output.status.code(),
         stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
     })
@@ -41,8 +41,7 @@ pub fn available(program: &str) -> bool {
     tool(program)
         .arg("--version")
         .output()
-        .map(|output| output.status.success())
-        .unwrap_or(false)
+        .is_ok_and(|output| output.status.success())
 }
 
 /// Return `true` when a program file exists on `PATH`.

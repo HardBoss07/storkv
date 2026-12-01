@@ -52,7 +52,7 @@ pub(super) fn stage(root: &Path, target: &str, sdk: &Path) -> Result<()> {
 fn interpreter() -> Result<String> {
     for candidate in ["python", "python3"] {
         if tools::available(candidate) {
-            return Ok(candidate.to_string());
+            return Ok(candidate.to_owned());
         }
     }
     Err(XtaskError::MissingTool("python".into()))

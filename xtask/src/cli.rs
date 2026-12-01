@@ -82,7 +82,7 @@ pub fn parse(arguments: impl Iterator<Item = String>) -> Result<Action> {
 }
 
 /// Return the usage text for every command.
-pub fn usage() -> &'static str {
+pub const fn usage() -> &'static str {
     "usage: cargo xtask <command>\n\n\
      Commands:\n\
      \x20 dist [--target <TRIPLE>] [--strict-sdks] [--skip-archive]\n\
@@ -110,7 +110,7 @@ fn parse_dist(mut arguments: impl Iterator<Item = String>) -> Result<DistOptions
 }
 
 fn parse_test(mut arguments: impl Iterator<Item = String>) -> Result<TestOptions> {
-    let tier = parse_tier(arguments.next())?;
+    let tier = parse_tier(arguments.next().as_deref())?;
     let mut live_uri = None;
     let mut with_server = false;
     let mut proptest_cases = None;
@@ -157,8 +157,8 @@ fn parse_test(mut arguments: impl Iterator<Item = String>) -> Result<TestOptions
     })
 }
 
-fn parse_tier(value: Option<String>) -> Result<Tier> {
-    match value.as_deref() {
+fn parse_tier(value: Option<&str>) -> Result<Tier> {
+    match value {
         Some("fast") => Ok(Tier::Fast),
         Some("pr") => Ok(Tier::Pr),
         Some("full") => Ok(Tier::Full),
@@ -180,7 +180,7 @@ fn parse_sandbox(mut arguments: impl Iterator<Item = String>) -> Result<SandboxO
             "--tls" => options.tls = true,
             "--strict-admin" => options.strict_admin = true,
             "--admin-token" => {
-                options.admin_token = Some(required_value(&mut arguments, "--admin-token")?)
+                options.admin_token = Some(required_value(&mut arguments, "--admin-token")?);
             }
             other => {
                 return Err(XtaskError::InvalidArgument(format!(

@@ -91,7 +91,7 @@ fn generate_certificate(directory: &Path) -> Result<Certificate> {
     let tls = directory.join("tls");
     std::fs::create_dir_all(&tls)?;
     let generated =
-        rcgen::generate_simple_self_signed(vec!["localhost".to_string(), "127.0.0.1".to_string()])
+        rcgen::generate_simple_self_signed(vec!["localhost".to_owned(), "127.0.0.1".to_owned()])
             .map_err(|error| {
                 XtaskError::Layout(format!("certificate generation failed: {error}"))
             })?;
@@ -105,8 +105,7 @@ fn generate_certificate(directory: &Path) -> Result<Certificate> {
 fn generated_token() -> String {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos())
-        .unwrap_or(0);
+        .map_or(0, |elapsed| elapsed.as_nanos());
     format!("sandbox-{nanos:x}")
 }
 

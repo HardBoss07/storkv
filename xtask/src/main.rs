@@ -1,17 +1,17 @@
-//! Build and release automation for the StorKV workspace.
+//! Build and release automation for the `StorKV` workspace.
 
 #![warn(missing_docs)]
 
-mod archive;
-mod build_rust;
-mod cli;
-mod error;
-mod metadata;
-mod sandbox;
-mod stage_native;
-mod stage_sdks;
-mod test_runner;
-mod tools;
+pub mod archive;
+pub mod build_rust;
+pub mod cli;
+pub mod error;
+pub mod metadata;
+pub mod sandbox;
+pub mod stage_native;
+pub mod stage_sdks;
+pub mod test_runner;
+pub mod tools;
 
 use std::process::ExitCode;
 
@@ -37,13 +37,13 @@ fn run() -> Result<()> {
             Ok(())
         }
         Action::VerifyHeaders => build_rust::verify_header(&root),
-        Action::Dist(options) => run_dist(&root, options),
-        Action::Test(options) => run_test(&root, options),
+        Action::Dist(options) => run_dist(&root, &options),
+        Action::Test(options) => run_test(&root, &options),
         Action::Sandbox(options) => sandbox::run(&root, &options),
     }
 }
 
-fn run_dist(root: &std::path::Path, options: DistOptions) -> Result<()> {
+fn run_dist(root: &std::path::Path, options: &DistOptions) -> Result<()> {
     let version = metadata::workspace_version(root)?;
     let target = metadata::target_triple(options.target.as_deref())?;
     build_rust::build_workspace(root, &target)?;
@@ -57,7 +57,7 @@ fn run_dist(root: &std::path::Path, options: DistOptions) -> Result<()> {
     Ok(())
 }
 
-fn run_test(root: &std::path::Path, options: TestOptions) -> Result<()> {
+fn run_test(root: &std::path::Path, options: &TestOptions) -> Result<()> {
     test_runner::run(
         root,
         options.tier,

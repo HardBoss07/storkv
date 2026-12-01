@@ -11,7 +11,7 @@ use crate::tools;
 
 use languages::{executable, run_c, run_cpp, run_java, run_python, run_typescript};
 
-mod languages;
+pub mod languages;
 
 const SERVER_ADDR: &str = "127.0.0.1:7888";
 const LIBRARY_NAMES: [&str; 3] = ["storkv_ffi.dll", "libstorkv_ffi.so", "libstorkv_ffi.dylib"];
@@ -53,7 +53,7 @@ impl Context {
 /// # Errors
 ///
 /// Returns an error when the FFI library or one available test fails.
-pub fn run(root: &Path, live_uri: Option<&str>, with_server: bool) -> Result<()> {
+pub(super) fn run(root: &Path, live_uri: Option<&str>, with_server: bool) -> Result<()> {
     test_runner::cargo(
         root,
         &["build", "-p", "storkv-ffi"],
@@ -69,8 +69,8 @@ pub fn run(root: &Path, live_uri: Option<&str>, with_server: bool) -> Result<()>
         root: root.to_path_buf(),
         library,
         uri: live_uri
-            .map(str::to_string)
-            .or_else(|| server.as_ref().map(ServerGuard::uri)),
+            .map(str::to_owned)
+            .or_else(|| server.as_ref().map(|_| ServerGuard::uri())),
     };
     run_c(&context)?;
     run_cpp(&context)?;
@@ -126,7 +126,7 @@ impl ServerGuard {
         Ok(guard)
     }
 
-    fn uri(&self) -> String {
+    fn uri() -> String {
         format!("storkv://{SERVER_ADDR}")
     }
 

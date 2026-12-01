@@ -7,7 +7,7 @@ use crate::build_rust;
 use crate::error::Result;
 use crate::tools;
 
-mod bindings;
+pub mod bindings;
 
 /// Test tier selected on the command line.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -118,7 +118,7 @@ fn all(root: &Path, live_uri: Option<&str>, with_server: bool, proptest_cases: u
     if live_uri.is_some() || with_server {
         let mut environment = vec![("PROPTEST_CASES", proptest_cases.to_string())];
         if let Some(uri) = live_uri {
-            environment.push(("STORKV_TEST_URI", uri.to_string()));
+            environment.push(("STORKV_TEST_URI", uri.to_owned()));
         }
         cargo_with_env(
             root,

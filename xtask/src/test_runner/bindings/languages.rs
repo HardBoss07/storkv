@@ -11,7 +11,7 @@ pub(super) fn executable(name: &str) -> String {
     if cfg!(windows) {
         format!("{name}.exe")
     } else {
-        name.to_string()
+        name.to_owned()
     }
 }
 
@@ -19,14 +19,14 @@ fn first_available(candidates: &[&str]) -> Option<String> {
     candidates
         .iter()
         .find(|name| tools::available(name))
-        .map(|name| (*name).to_string())
+        .map(|name| (*name).to_owned())
 }
 
 fn first_on_path(candidates: &[&str]) -> Option<String> {
     candidates
         .iter()
         .find(|name| tools::on_path(name))
-        .map(|name| (*name).to_string())
+        .map(|name| (*name).to_owned())
 }
 
 fn skip(what: &str, tool: &str) {

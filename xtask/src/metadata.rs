@@ -35,7 +35,7 @@ pub fn workspace_version(root: &Path) -> Result<String> {
             && let Some(value) = trimmed.strip_prefix("version")
             && let Some(value) = value.trim().strip_prefix('=')
         {
-            return Ok(value.trim().trim_matches('"').to_string());
+            return Ok(value.trim().trim_matches('"').to_owned());
         }
     }
     Err(XtaskError::Layout(format!(
@@ -51,7 +51,7 @@ pub fn workspace_version(root: &Path) -> Result<String> {
 /// Returns an error when `rustc` does not report a host triple.
 pub fn target_triple(requested: Option<&str>) -> Result<String> {
     if let Some(target) = requested {
-        return Ok(target.to_string());
+        return Ok(target.to_owned());
     }
     let output = std::process::Command::new("rustc")
         .arg("-vV")
@@ -60,7 +60,7 @@ pub fn target_triple(requested: Option<&str>) -> Result<String> {
     let text = String::from_utf8_lossy(&output.stdout);
     for line in text.lines() {
         if let Some(host) = line.strip_prefix("host: ") {
-            return Ok(host.trim().to_string());
+            return Ok(host.trim().to_owned());
         }
     }
     Err(XtaskError::Layout(
