@@ -25,9 +25,7 @@ storkv-proto = { path = "crates/storkv-proto" }
 storkv-client = { path = "crates/storkv-client" }
 storkv-server = { path = "crates/storkv-server" }
 storkv-cli = { path = "crates/storkv-cli" }
-storkv-tui = { path = "crates/storkv-tui" }
 storkv-sdk = { path = "crates/storkv-sdk" }
-storkv-ffi = { path = "crates/storkv-ffi" }
 
 axum = { version = "0.8", default-features = false, features = [
     "http1",
@@ -81,7 +79,6 @@ tokio-tungstenite = { version = "0.30", default-features = false, features = [
 ] }
 toml = "0.8"
 tonic = { version = "0.14", features = ["transport", "codegen"] }
-tonic-build = "0.14"
 tonic-prost = "0.14"
 tonic-prost-build = "0.14"
 tower = { version = "0.5", features = ["util"] }
