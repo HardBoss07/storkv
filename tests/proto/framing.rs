@@ -136,9 +136,8 @@ fn test_every_prefix_of_every_representative_frame() {
         for length in 0..encoded.len() {
             let mut buffer = BytesMut::from(&encoded[..length]);
             match Message::decode(&mut buffer) {
-                Ok(None) => {}
+                Ok(None) | Err(_) => {}
                 Ok(Some(_)) => panic!("prefix {length} of {} decoded early", encoded.len()),
-                Err(_) => {}
             }
         }
         let mut full = BytesMut::from(encoded.as_ref());

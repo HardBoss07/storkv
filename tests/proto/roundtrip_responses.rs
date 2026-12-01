@@ -6,6 +6,10 @@ use storkv_proto::{
     WireTelemetrySnapshot, WireTransportStat,
 };
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one test round-trips every response variant"
+)]
 #[test]
 fn test_round_trip_all_responses_and_errors() {
     let responses = vec![
@@ -163,8 +167,8 @@ fn test_round_trip_all_responses_and_errors() {
             actual: 70000,
         }),
         Response::Error(StorkvWireError::ValueTooLarge {
-            max: 268435456,
-            actual: 300000000,
+            max: 268_435_456,
+            actual: 300_000_000,
         }),
         Response::Error(StorkvWireError::InvalidOperation("bad op".into())),
         Response::Error(StorkvWireError::Io("disk full".into())),
@@ -185,7 +189,7 @@ fn test_round_trip_all_responses_and_errors() {
             MessagePayload::Response(decoded_response) => {
                 assert_eq!(decoded_response, response);
             }
-            _ => panic!("Expected Response payload"),
+            MessagePayload::Request(_) => panic!("Expected Response payload"),
         }
         assert!(buffer.is_empty());
     }

@@ -5,6 +5,10 @@ use storkv_proto::{
     WireDurability, WireMergeOp, WireRetention, WireScopeOptions, WireTxMutation,
 };
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one test round-trips every request variant"
+)]
 #[test]
 fn test_round_trip_all_requests() {
     let requests = vec![
@@ -102,7 +106,7 @@ fn test_round_trip_all_requests() {
                     (1, Bytes::from_static(b"write_k")),
                     WireTxMutation::Put {
                         val: Bytes::from_static(b"write_v"),
-                        expires_at_ms: 123456789,
+                        expires_at_ms: 123_456_789,
                     },
                 ),
                 ((1, Bytes::from_static(b"del_k")), WireTxMutation::Delete),
@@ -132,7 +136,7 @@ fn test_round_trip_all_requests() {
                 },
                 prefix_bloom_len: Some(8),
                 min_ttl: Some(Duration::from_millis(10)),
-                max_ttl: Some(Duration::from_secs(86400)),
+                max_ttl: Some(Duration::from_hours(24)),
                 allow_permanent: false,
                 active_ttl_tracking: false,
             },
@@ -152,8 +156,8 @@ fn test_round_trip_all_requests() {
         Request::Compact,
         Request::CompactRange {
             scope: "analytics".into(),
-            start: Some(bytes::Bytes::from_static(b"a")),
-            end: Some(bytes::Bytes::from_static(b"z")),
+            start: Some(Bytes::from_static(b"a")),
+            end: Some(Bytes::from_static(b"z")),
         },
         Request::CompactRange {
             scope: "analytics".into(),
@@ -188,7 +192,7 @@ fn test_round_trip_all_requests() {
             MessagePayload::Request(decoded_request) => {
                 assert_eq!(decoded_request, request);
             }
-            _ => panic!("Expected Request payload"),
+            MessagePayload::Response(_) => panic!("Expected Request payload"),
         }
         assert!(buffer.is_empty(), "Buffer should be fully consumed");
     }
