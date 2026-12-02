@@ -80,7 +80,7 @@ impl WatchStream {
     ///
     /// # Errors
     ///
-    /// Returns [`crate::ClientError::Protocol`] when a frame is malformed.
+    /// Returns [`crate::ClientError::Protocol`] when a frame is invalid.
     /// Returns [`crate::ClientError::Io`] or [`crate::ClientError::Http`] when the read fails.
     pub async fn next(&mut self) -> ClientResult<Option<storkv_proto::WireChangeEvent>> {
         let mut backend = self.backend.lock().await;
@@ -100,7 +100,7 @@ impl ReplicationStream {
     ///
     /// # Errors
     ///
-    /// Returns [`crate::ClientError::Protocol`] when a frame is malformed.
+    /// Returns [`crate::ClientError::Protocol`] when a frame is invalid.
     /// Returns [`crate::ClientError::Io`] when the read fails.
     pub async fn next(&mut self) -> ClientResult<Option<storkv_proto::Response>> {
         let mut backend = self.backend.lock().await;

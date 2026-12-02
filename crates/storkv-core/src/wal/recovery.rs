@@ -15,7 +15,7 @@ pub struct WalRecovery;
 impl WalRecovery {
     /// Read every complete batch from one WAL segment.
     ///
-    /// A torn tail on the last segment is truncated and ignored. A checksum
+    /// The engine drops a torn tail on the last segment and ignores it. A checksum
     /// failure in a non-last segment returns `StorkvError::Corruption`.
     ///
     /// # Errors

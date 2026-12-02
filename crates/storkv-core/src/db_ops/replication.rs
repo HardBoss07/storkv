@@ -42,8 +42,8 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
 
     /// Apply one replicated WAL frame in sequence order.
     ///
-    /// The frame is appended to the local WAL and then applied to the scope
-    /// memtables. Frames that the replica already applied are ignored.
+    /// The engine appends the frame to the local WAL and then applies it to the scope
+    /// memtables. The engine ignores frames that the replica already applied.
     ///
     /// # Errors
     ///
@@ -125,8 +125,8 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
 
     /// Apply a base snapshot from a primary.
     ///
-    /// Snapshot entries are written at `snapshot_seq`. Local keys and scopes
-    /// absent from the snapshot are removed, and `last_visible_seq` is advanced
+    /// Snapshot entries are written at `snapshot_seq`. The engine removes local keys and scopes that are
+    /// absent from the snapshot, and it advances `last_visible_seq`
     /// to `snapshot_seq`.
     ///
     /// # Errors

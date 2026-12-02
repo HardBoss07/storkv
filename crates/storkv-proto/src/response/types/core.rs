@@ -43,11 +43,11 @@ pub enum WireChangeEvent {
         /// Absolute Unix epoch milliseconds, `0` when the key is permanent.
         expires_at_ms: u64,
     },
-    /// A key was deleted.
+    /// A delete event for a key.
     Delete {
         /// Identifier of the scope.
         scope_id: u32,
-        /// User key that was deleted.
+        /// User key of the deleted entry.
         key: Bytes,
         /// Commit sequence number of the change.
         seq: u64,

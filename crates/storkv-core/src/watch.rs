@@ -30,9 +30,9 @@ pub enum ChangeEvent {
         /// Absolute Unix epoch milliseconds, `0` when the key is permanent.
         expires_at_ms: u64,
     },
-    /// A key was deleted.
+    /// A delete event for a key.
     Delete {
-        /// User key that was deleted.
+        /// User key of the deleted entry.
         key: Bytes,
         /// Commit sequence number of the change.
         seq: u64,
@@ -173,7 +173,7 @@ impl WatchRegistry {
 
     /// Send one event to every live subscriber.
     ///
-    /// A subscriber that cannot accept the event is removed. Its receiver then
+    /// The registry removes a subscriber that cannot accept the event. Its receiver then
     /// observes a disconnect and its worker task stops.
     #[expect(
         clippy::needless_pass_by_value,

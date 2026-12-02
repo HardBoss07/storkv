@@ -18,7 +18,7 @@ pub enum ConfigError {
     /// The configuration file is not valid TOML or has an unknown key.
     #[error("cannot parse configuration file: {0}")]
     Parse(#[from] toml::de::Error),
-    /// A listen address is empty or cannot be parsed.
+    /// A listen address is empty or the parser rejects it.
     #[error("{name} is not a valid listen address `{value}`: {detail}")]
     Listen {
         /// Flag or setting name.

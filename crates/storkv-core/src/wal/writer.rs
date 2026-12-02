@@ -34,7 +34,7 @@ pub struct WalSegment<FS: FileSystem> {
     pub file_num: u64,
     /// Bytes written to the segment, including the header.
     pub written_bytes: u64,
-    /// Monotonic time when the segment was created or reopened.
+    /// Monotonic time of segment creation or reopen.
     pub created_at: Instant,
     /// Filesystem path of the segment.
     pub path: PathBuf,
@@ -50,7 +50,7 @@ impl<FS: FileSystem> WalSegment<FS> {
     ///
     /// # Errors
     ///
-    /// Returns an error when the file cannot be created or synced.
+    /// Returns an error when file creation or sync fails.
     pub fn create(fs: Arc<FS>, wal_dir: &Path, file_num: u64) -> Result<Self> {
         let path = segment_path(wal_dir, file_num);
         let mut file = fs.create_file(&path)?;
@@ -70,7 +70,7 @@ impl<FS: FileSystem> WalSegment<FS> {
     ///
     /// # Errors
     ///
-    /// Returns `StorkvError::Io` when the segment cannot be opened or read.
+    /// Returns `StorkvError::Io` when the segment fails to open or read.
     /// Returns `Ok(None)` when the segment is missing or has no valid header.
     /// Attach to an existing segment instead of truncating it.
     ///
@@ -108,7 +108,7 @@ impl<FS: FileSystem> WalSegment<FS> {
     ///
     /// # Errors
     ///
-    /// Returns an error when the frame cannot be encoded or written.
+    /// Returns an error when frame encoding or write fails.
     pub fn write_frame(&mut self, frame: &WalBatchFrame) -> Result<()> {
         let frame_bytes = frame.encode(false)?;
         self.file.write_all(&frame_bytes)?;
@@ -157,7 +157,7 @@ impl<FS: FileSystem> WalManager<FS> {
     ///
     /// # Errors
     ///
-    /// Returns an error when the WAL directory or segment cannot be opened.
+    /// Returns an error when the WAL directory or segment fails to open.
     pub fn open(fs: Arc<FS>, wal_dir: &Path, active_wal_num: u64) -> Result<Self> {
         fs.create_dir_all(wal_dir)?;
         let active_segment = match WalSegment::open_existing(fs.clone(), wal_dir, active_wal_num)? {

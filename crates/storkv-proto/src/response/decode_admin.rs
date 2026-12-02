@@ -1,6 +1,6 @@
 //! Administrative and backup response decoding.
 //!
-//! Collection counts are checked against the remaining payload before the
+//! The decoder checks collection counts against the remaining payload before the
 //! decoder reserves memory. Trailing fields are append-only extensions.
 
 use bytes::BytesMut;

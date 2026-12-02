@@ -2,7 +2,7 @@
 //! Memcached protocols.
 //!
 //! Each front end converts its wire format into a [`storkv_proto::Request`] and
-//! calls `Server::dispatch_request`. Per-transport counters are keyed
+//! calls `Server::dispatch_request`. Per-transport counters use keys
 //! by [`TransportKind`].
 
 use std::sync::Arc;
@@ -42,7 +42,7 @@ impl TransportKind {
 /// Access policy shared by the HTTP, WebSocket, and gRPC transports.
 #[derive(Debug, Clone, Default)]
 pub struct TransportOptions {
-    /// Every connection on this listener is treated as admin (for example a
+    /// The server treats every connection on this listener as admin (for example a
     /// dedicated `--http-admin` listener).
     pub admin: bool,
     /// Optional shared secret accepted in `x-storkv-admin-token` or as a

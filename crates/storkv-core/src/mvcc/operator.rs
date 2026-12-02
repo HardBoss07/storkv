@@ -1,7 +1,7 @@
 //! Built-in merge operator for the typed operands in [`MergeOp`].
 //!
 //! Values are read as 8-byte little-endian integers or as ASCII integers.
-//! Counter results are stored as ASCII decimal strings.
+//! Counter results use ASCII decimal strings.
 
 use bytes::Bytes;
 

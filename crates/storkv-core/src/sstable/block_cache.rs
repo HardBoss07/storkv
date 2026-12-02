@@ -1,6 +1,6 @@
 //! Sharded bounded LRU cache for `SSTable` data and index blocks.
 //!
-//! The cache is owned by one database and keyed by `(scope_id, sst_id,
+//! One database owns the cache and keys it by `(scope_id, sst_id,
 //! block_offset)`. It stores decompressed block bytes so repeated reads avoid a
 //! disk read and decompression. Each shard uses an independent LRU ordering and
 //! byte budget to reduce lock contention between readers.

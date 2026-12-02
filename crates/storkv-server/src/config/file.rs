@@ -84,7 +84,7 @@ impl FileConfig {
     ///
     /// # Errors
     ///
-    /// Returns [`ConfigError::Parse`] when the TOML is malformed or contains an
+    /// Returns [`ConfigError::Parse`] when the TOML is invalid or contains an
     /// unknown key.
     pub fn parse(contents: &str) -> Result<Self, ConfigError> {
         Ok(toml::from_str(contents)?)

@@ -9,7 +9,7 @@ impl AsyncClient {
     ///
     /// # Errors
     ///
-    /// Returns [`crate::ClientError::Server`] when the write is rejected.
+    /// Returns [`crate::ClientError::Server`] when the write fails.
     /// Returns [`crate::ClientError::Protocol`] when the reply is not empty.
     /// Returns [`crate::ClientError::Io`] or [`crate::ClientError::Http`] when the send fails.
     pub async fn put<K: AsRef<[u8]>, V: AsRef<[u8]>>(
@@ -33,7 +33,7 @@ impl AsyncClient {
     ///
     /// # Errors
     ///
-    /// Returns [`crate::ClientError::Server`] when the write is rejected.
+    /// Returns [`crate::ClientError::Server`] when the write fails.
     /// Returns [`crate::ClientError::Protocol`] when the reply is not empty.
     /// Returns [`crate::ClientError::Io`] or [`crate::ClientError::Http`] when the send fails.
     pub async fn put_with_ttl<K: AsRef<[u8]>, V: AsRef<[u8]>>(
@@ -59,7 +59,7 @@ impl AsyncClient {
     ///
     /// # Errors
     ///
-    /// Returns [`crate::ClientError::Server`] when the delete is rejected.
+    /// Returns [`crate::ClientError::Server`] when the delete fails.
     /// Returns [`crate::ClientError::Protocol`] when the reply is not empty.
     /// Returns [`crate::ClientError::Io`] or [`crate::ClientError::Http`] when the send fails.
     pub async fn delete<K: AsRef<[u8]>>(&self, scope: &ScopeHandle, key: K) -> ClientResult<()> {
@@ -77,7 +77,7 @@ impl AsyncClient {
     ///
     /// # Errors
     ///
-    /// Returns [`crate::ClientError::Server`] when the delete is rejected.
+    /// Returns [`crate::ClientError::Server`] when the delete fails.
     /// Returns [`crate::ClientError::Protocol`] when the reply is not empty.
     /// Returns [`crate::ClientError::Io`] or [`crate::ClientError::Http`] when the send fails.
     pub async fn delete_range<K: AsRef<[u8]>>(
@@ -101,7 +101,7 @@ impl AsyncClient {
     ///
     /// # Errors
     ///
-    /// Returns [`crate::ClientError::Server`] when the merge is rejected.
+    /// Returns [`crate::ClientError::Server`] when the merge fails.
     /// Returns [`crate::ClientError::Protocol`] when the reply is not empty.
     /// Returns [`crate::ClientError::Io`] or [`crate::ClientError::Http`] when the send fails.
     pub async fn merge<K: AsRef<[u8]>>(

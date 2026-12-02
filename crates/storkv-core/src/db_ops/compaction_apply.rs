@@ -11,7 +11,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
     ///
     /// # Errors
     ///
-    /// Returns an error when the manifest edit cannot be logged.
+    /// Returns an error when manifest edit logging fails.
     pub(crate) fn apply_compaction_edit(
         &self,
         scope: &Arc<Scope<FS>>,

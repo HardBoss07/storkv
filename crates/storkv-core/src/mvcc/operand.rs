@@ -117,7 +117,7 @@ pub(super) fn apply(current: Option<&[u8]>, op: &MergeOp) -> Bytes {
 
 /// Fold two adjacent stored operands into one equivalent operand when associative.
 ///
-/// Returns `None` when the operands cannot be folded without the base value.
+/// Returns `None` when operand folding fails without a base value.
 pub(super) fn combine(left: &[u8], right: &[u8]) -> Option<Bytes> {
     match (decode(left), decode(right)) {
         (None, None) => {

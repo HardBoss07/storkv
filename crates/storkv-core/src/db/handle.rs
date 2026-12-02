@@ -64,7 +64,7 @@ impl Db {
     ///
     /// # Errors
     ///
-    /// Returns an error when the directory cannot be created, the lock is held,
+    /// Returns an error when directory creation fails, the lock is held,
     /// or recovery fails.
     pub fn open<P: AsRef<Path>>(path: P, options: DbOptions) -> crate::Result<Self> {
         let db_root = path.as_ref().to_path_buf();

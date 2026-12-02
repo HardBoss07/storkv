@@ -51,7 +51,7 @@ impl Db {
     /// Write or delete one key when `condition` matches the newest state.
     ///
     /// A `val` of `None` deletes the key. A `ttl` of `None` writes a permanent
-    /// key. The condition is checked atomically with the write.
+    /// key. The engine checks the condition atomically with the write.
     ///
     /// # Errors
     ///

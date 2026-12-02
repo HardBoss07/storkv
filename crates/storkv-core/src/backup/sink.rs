@@ -6,7 +6,7 @@ use super::manifest::BackupManifest;
 /// Kind of backup sink.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum SinkKind {
-    /// Backup artifacts are stored in the local filesystem.
+    /// The local filesystem stores backup artifacts.
     #[default]
     LocalFilesystem,
     /// Backup artifacts are sent to a child process through a pipe.

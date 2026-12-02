@@ -64,7 +64,7 @@ impl<FS: FileSystem> Scope<FS> {
     ///
     /// # Errors
     ///
-    /// Returns an error when the scope directory cannot be created.
+    /// Returns an error when scope directory creation fails.
     pub fn new(
         scope_id: u32,
         name: String,

@@ -51,12 +51,12 @@ impl Cursor {
 
 /// Merge every source `SSTable` in key order and call `emit` for each entry.
 ///
-/// The callback runs once per unique internal key. Identical keys from more
-/// than one source are emitted once.
+/// The callback runs once per unique internal key. The engine emits identical keys from more
+/// than one source once.
 ///
 /// # Errors
 ///
-/// Returns an error when a source file cannot be opened or decoded. Returns the
+/// Returns an error when a source file fails to open or decode. Returns the
 /// first error from `emit`.
 pub(super) fn merge_source_entries<FS: FileSystem>(
     scope: &Arc<Scope<FS>>,

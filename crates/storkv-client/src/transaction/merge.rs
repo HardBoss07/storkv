@@ -1,6 +1,6 @@
 //! Client-side merge operand encoding for transaction writes.
 //!
-//! The stored operand format is owned by `storkv-core`. Keep this encoding in
+//! The stored operand format belongs to `storkv-core`. Keep this encoding in
 //! sync with `crates/storkv-core/src/mvcc/operand.rs`.
 
 use bytes::Bytes;

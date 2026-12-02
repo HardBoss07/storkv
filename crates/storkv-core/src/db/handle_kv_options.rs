@@ -12,7 +12,7 @@ impl Db {
     ///
     /// # Errors
     ///
-    /// Returns an error when the write fails or a stop watermark is exceeded
+    /// Returns an error when the write fails or it crosses the stop watermark
     /// in non-blocking mode.
     pub fn put_with_options<K: AsRef<[u8]>, V: AsRef<[u8]>>(
         &self,
@@ -32,7 +32,7 @@ impl Db {
     ///
     /// # Errors
     ///
-    /// Returns an error when the write fails or a stop watermark is exceeded
+    /// Returns an error when the write fails or it crosses the stop watermark
     /// in non-blocking mode.
     pub fn put_with_ttl_with_options<K: AsRef<[u8]>, V: AsRef<[u8]>>(
         &self,
@@ -58,7 +58,7 @@ impl Db {
     ///
     /// Returns `crate::StorkvError::InvalidTtl` when the scope policy rejects
     /// the expiry, `crate::StorkvError::WriteStalled` in non-blocking mode
-    /// when a stop watermark is exceeded, or an error when the write fails.
+    /// when it crosses the stop watermark, or an error when the write fails.
     pub fn put_if_with_options<K: AsRef<[u8]>, V: AsRef<[u8]>>(
         &self,
         scope: &ScopeHandle,
@@ -96,7 +96,7 @@ impl Db {
     ///
     /// # Errors
     ///
-    /// Returns an error when the write fails or a stop watermark is exceeded
+    /// Returns an error when the write fails or it crosses the stop watermark
     /// in non-blocking mode.
     pub fn delete_with_options<K: AsRef<[u8]>>(
         &self,
@@ -113,7 +113,7 @@ impl Db {
     ///
     /// # Errors
     ///
-    /// Returns an error when the write fails or a stop watermark is exceeded
+    /// Returns an error when the write fails or it crosses the stop watermark
     /// in non-blocking mode.
     pub fn merge_with_options<K: AsRef<[u8]>>(
         &self,
@@ -131,7 +131,7 @@ impl Db {
     ///
     /// # Errors
     ///
-    /// Returns an error when the write fails or a stop watermark is exceeded
+    /// Returns an error when the write fails or it crosses the stop watermark
     /// in non-blocking mode.
     pub fn delete_range_with_options<K: AsRef<[u8]>>(
         &self,

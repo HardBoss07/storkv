@@ -115,7 +115,7 @@ pub enum WireBackupKind {
 pub struct WireBackupEntry {
     /// Number of files in the generation.
     pub files: u32,
-    /// Unix epoch milliseconds when the generation was created.
+    /// Unix epoch milliseconds when the generation formed.
     pub created_at_ms: u64,
     /// Oldest sequence number in the generation.
     pub min_seq: u64,
@@ -160,7 +160,7 @@ pub struct WireScopeStat {
 }
 
 /// Per-transport connection counters. Appended to [`WireAdminStats`]; peers
-/// that predate the extension simply report an empty list.
+/// that predate the extension report an empty list.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct WireTransportStat {
     /// Transport kind code. See the server transport table.

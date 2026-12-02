@@ -62,7 +62,7 @@ impl<'a> SstWriter<'a> {
     ///
     /// # Errors
     ///
-    /// Returns an error when a block cannot be compressed or written.
+    /// Returns an error when block compression or a write fails.
     pub fn add(
         &mut self,
         internal_key: &[u8],

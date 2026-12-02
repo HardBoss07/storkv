@@ -14,7 +14,7 @@ pub(super) const WAL_CREATED_AT_LEN: usize = 4;
 /// Sequence span and metadata of one WAL segment.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WalSegmentInfo {
-    /// Unix epoch seconds when the segment was created.
+    /// Unix epoch seconds when the segment formed.
     pub created_at_sec: u32,
     /// Segment file number.
     pub file_num: u64,

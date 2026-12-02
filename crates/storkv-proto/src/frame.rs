@@ -91,14 +91,14 @@ impl Message {
 
     /// Attempts to decode one message from a buffer.
     /// Returns Ok(Some(msg)) if a complete frame was read and consumed,
-    /// Returns Ok(None) if more data is needed,
-    /// Returns Err if frame is malformed or invalid.
+    /// Returns Ok(None) if the caller needs more data,
+    /// Returns Err if the frame is invalid or unsupported.
     ///
     /// # Errors
     ///
     /// Returns [`StorkvWireError::Protocol`] when the frame length exceeds
     /// [`MAX_FRAME_SIZE`], when the magic or version is invalid, when the
-    /// payload tag is unknown, or when the payload is truncated.
+    /// payload tag is unknown, or when the payload has a truncated tail.
     pub fn decode(source: &mut BytesMut) -> Result<Option<Self>, StorkvWireError> {
         let Some(frame_length) = read_frame_length(source)? else {
             return Ok(None);

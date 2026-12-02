@@ -59,7 +59,7 @@ pub enum CompactionStyleMode {
 pub enum StorageModeMode {
     /// Every structure lives on disk.
     Disk = 0,
-    /// Every structure lives in RAM and the WAL is skipped.
+    /// Every structure lives in RAM, and the engine skips the WAL.
     InMemory = 1,
     /// Memtables and `SSTables` live in RAM and mutations use the disk WAL.
     InMemoryPersistent = 2,
@@ -135,7 +135,7 @@ impl SstFileMeta {
 pub struct SnapshotMeta {
     /// Sequence number held by the snapshot.
     pub seq: u64,
-    /// Unix epoch milliseconds when the snapshot was created.
+    /// Unix epoch milliseconds when the snapshot formed.
     pub created_at_ms: u64,
     /// Unique snapshot name.
     pub name: String,
@@ -193,7 +193,7 @@ pub enum EditRecord {
     PinSnapshot {
         /// Sequence number to hold.
         seq: u64,
-        /// Unix epoch milliseconds when the snapshot was created.
+        /// Unix epoch milliseconds when the snapshot formed.
         created_at_ms: u64,
         /// Unique snapshot name.
         name: String,

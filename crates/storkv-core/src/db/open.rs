@@ -19,7 +19,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
     ///
     /// # Errors
     ///
-    /// Returns an error when the manifest, scopes, or WAL cannot be opened.
+    /// Returns an error when the manifest, scopes, or WAL fails to open.
     pub fn open(fs: Arc<FS>, db_root: PathBuf, options: DbOptions) -> crate::Result<Self> {
         let scopes_dir = db_root.join("scopes");
         let wal_dir = db_root.join("wal");

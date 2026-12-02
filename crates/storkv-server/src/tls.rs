@@ -70,7 +70,7 @@ pub fn load_mtls_server_config(
 ///
 /// # Errors
 ///
-/// Returns an I/O error when the certificate or key cannot be loaded.
+/// Returns an I/O error when the certificate or key loading fails.
 pub fn load_acceptor(certificate_path: &Path, private_key_path: &Path) -> io::Result<TlsAcceptor> {
     Ok(TlsAcceptor::from(load_server_config(
         certificate_path,

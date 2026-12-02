@@ -65,7 +65,7 @@ impl Db {
     /// Apply one replicated WAL frame to this database.
     ///
     /// This method is for replica nodes. Frames that the replica already
-    /// applied are ignored.
+    /// applied, the engine ignores these frames.
     ///
     /// # Errors
     ///

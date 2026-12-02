@@ -84,7 +84,7 @@ impl ReplicationRegistry {
 
     /// Send one frame to every live subscriber.
     ///
-    /// A subscriber that cannot accept the frame is removed. Its receiver then
+    /// The primary removes a subscriber that cannot accept the frame. Its receiver then
     /// observes a disconnect and its worker task stops.
     #[expect(
         clippy::needless_pass_by_value,

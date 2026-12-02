@@ -53,7 +53,7 @@ impl StorkvPutCondition {
     /// # Errors
     ///
     /// Returns [`crate::StorkvStatus::InvalidArgument`] when the expected value
-    /// slice is malformed.
+    /// slice is invalid.
     pub(crate) fn to_core(self) -> Result<storkv_sdk::PutCondition, crate::StorkvStatus> {
         use storkv_sdk::PutCondition;
         Ok(match self.kind {

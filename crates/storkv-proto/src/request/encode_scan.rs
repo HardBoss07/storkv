@@ -1,6 +1,6 @@
 //! Scan request encoding.
 //!
-//! The flags trailer is omitted when no flag is set. Older peers accept the
+//! The encoder omits the flags trailer when no flag is set. Older peers accept the
 //! omitted form.
 
 use bytes::{BufMut, BytesMut};

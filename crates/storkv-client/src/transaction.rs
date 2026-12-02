@@ -185,7 +185,7 @@ impl AsyncTransaction {
     ///
     /// # Errors
     ///
-    /// Returns [`crate::ClientError::Server`] when the commit is rejected.
+    /// Returns [`crate::ClientError::Server`] when the commit fails.
     /// Returns [`crate::ClientError::Protocol`] when the reply is not empty.
     /// Returns [`crate::ClientError::Io`] or [`crate::ClientError::Http`] when the send fails.
     pub async fn commit(self) -> ClientResult<()> {

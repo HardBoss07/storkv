@@ -8,7 +8,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
     ///
     /// # Errors
     ///
-    /// Returns an error when a file cannot be linked, copied, or synced.
+    /// Returns an error when linking, copying, or syncing a file fails.
     pub fn checkpoint(&self, dest_dir: &Path) -> crate::Result<()> {
         self.fs.create_dir_all(dest_dir)?;
         self.flush_all_scopes()?;

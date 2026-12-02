@@ -71,7 +71,7 @@ impl AutoBackupHandle {
     /// # Errors
     ///
     /// Returns an error when the configuration is invalid, the backup root
-    /// cannot be created, or the worker thread cannot start.
+    /// creation fails, or the worker thread cannot start.
     pub fn start(inner: Arc<DbInner<AnyFs<PosixFs>>>, config: BackupConfig) -> Result<Self> {
         config.validate()?;
         std::fs::create_dir_all(&config.backup_root)?;

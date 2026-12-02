@@ -45,7 +45,7 @@ impl ReplicationRole {
 
 /// Configuration for a [`crate::Server`] instance and its optional transports.
 ///
-/// Native TCP/UDS listeners are started explicitly through `run_*_listener`.
+/// Native TCP/UDS callers start listeners explicitly through `run_*_listener`.
 /// The remaining fields record the addresses configured for the auxiliary
 /// transports so callers (for example `storkvd`) can start them consistently.
 pub struct ServerConfig {

@@ -36,7 +36,7 @@ pub struct BackupConfig {
 pub struct BackupRetention {
     /// Maximum number of full generations to keep.
     pub max_full_backups: usize,
-    /// Maximum age of a WAL segment before it is pruned.
+    /// Maximum age of a WAL segment before the engine prunes it.
     pub max_wal_age: Duration,
 }
 

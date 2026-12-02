@@ -58,8 +58,8 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
     ///
     /// # Errors
     ///
-    /// Returns `crate::StorkvError::WriteStalled` in non-blocking mode when a
-    /// stop watermark is exceeded. Returns
+    /// Returns `crate::StorkvError::WriteStalled` in non-blocking mode when a write
+    /// crosses the stop watermark. Returns
     /// `crate::StorkvError::InvalidOperation` after the database shuts down.
     pub(crate) fn wait_for_write_capacity(
         &self,

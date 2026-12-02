@@ -62,7 +62,7 @@ impl Server {
 
     /// Accept connections from either a TCP or a Unix-domain socket.
     ///
-    /// A single accept loop/handler is shared by both transports; the
+    /// Both transports share a single accept loop/handler; the
     /// `AcceptedStream` enum dispatches `AsyncRead`/`AsyncWrite` to the
     /// concrete stream type.
     ///

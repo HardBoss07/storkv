@@ -42,7 +42,7 @@ impl Server {
     ///
     /// # Errors
     ///
-    /// Returns an error when the database cannot be opened.
+    /// Returns an error when the database fails to open.
     #[expect(
         clippy::needless_pass_by_value,
         reason = "the caller transfers ownership of the database path"
@@ -179,7 +179,7 @@ impl Server {
 
     /// Builder-style strict-admin toggle. When enabled, admin-only requests are
     /// rejected with [`storkv_proto::StorkvWireError::Unauthorized`] unless the
-    /// connection was accepted on an admin listener or presented a valid token.
+    /// connection arrived on an admin listener or presented a valid token.
     #[must_use]
     pub fn with_strict_admin(self, strict_admin: bool) -> Self {
         self.strict_admin.store(strict_admin, Ordering::Relaxed);

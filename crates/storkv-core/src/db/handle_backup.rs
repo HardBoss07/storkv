@@ -23,7 +23,7 @@ impl Db {
     /// # Errors
     ///
     /// Returns `StorkvError::AutoBackupAlreadyRunning` when a worker already runs.
-    /// Returns `StorkvError::Io` when the backup directory cannot be prepared.
+    /// Returns `StorkvError::Io` when backup directory preparation fails.
     /// Start the autonomous continuous backup worker.
     ///
     /// Only one worker may run per database. The returned handle shares the

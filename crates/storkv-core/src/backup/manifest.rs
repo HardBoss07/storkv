@@ -97,7 +97,7 @@ pub struct BackupFileEntry {
 pub struct BackupManifest {
     /// Manifest format version.
     pub format_version: u16,
-    /// Unix epoch milliseconds when the generation was created.
+    /// Unix epoch milliseconds when the generation formed.
     pub created_at_ms: u64,
     /// Oldest sequence number in the generation.
     pub min_seq: u64,

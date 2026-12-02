@@ -13,7 +13,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
     /// Evaluate `condition` and apply `mutation` under the commit lock.
     ///
     /// The condition reads the newest visible state, so no OCC read set and no
-    /// retry loop are needed.
+    /// retry loop is necessary.
     ///
     /// # Errors
     ///
@@ -41,7 +41,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
     ///
     /// Returns `crate::StorkvError::ScopeIdNotFound` when the scope is
     /// unknown, `crate::StorkvError::WriteStalled` in non-blocking mode when
-    /// a backpressure watermark is exceeded, or a storage or WAL error.
+    /// backpressure crosses the watermark, or a storage or WAL error.
     pub fn put_if_with_options(
         &self,
         scope_id: u32,

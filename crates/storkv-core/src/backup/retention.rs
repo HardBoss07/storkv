@@ -45,7 +45,7 @@ pub fn load_catalog(backup_root: &Path) -> Result<Vec<BackupManifest>> {
 /// # Errors
 ///
 /// Returns the errors of [`load_catalog`].
-/// Returns `StorkvError::Io` when WAL segments cannot be inspected.
+/// Returns `StorkvError::Io` when WAL segment inspection fails.
 /// Produce a conservative prune plan.
 ///
 /// A WAL segment is only removable when it is fully covered by the oldest

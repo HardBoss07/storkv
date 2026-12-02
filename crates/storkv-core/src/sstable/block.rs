@@ -217,7 +217,7 @@ impl DataBlockReader {
     ///
     /// # Errors
     ///
-    /// Returns `StorkvError::Corruption` when the block cannot be decoded.
+    /// Returns `StorkvError::Corruption` when block decoding fails.
     pub fn seek_ge(&self, target_internal_key: &[u8]) -> Result<Option<(Bytes, Bytes)>> {
         for (key, value) in self.entries()? {
             if key.as_ref() >= target_internal_key {

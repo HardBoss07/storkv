@@ -15,7 +15,7 @@ pub const DEFAULT_L0_STOP_WRITES_TRIGGER: usize = 12;
 #[derive(Debug, Clone, Copy, Default)]
 pub struct WriteOptions {
     /// Return `crate::StorkvError::WriteStalled` instead of blocking when a
-    /// stop watermark is exceeded.
+    /// write crosses the stop watermark.
     pub non_blocking: bool,
 }
 

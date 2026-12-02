@@ -37,8 +37,8 @@ impl CliRunner {
     ///
     /// # Errors
     ///
-    /// Returns a client error when the daemon cannot be reached or a scope is missing.
-    /// Returns a serialization error when a record cannot be encoded.
+    /// Returns a client error when the daemon does not respond or a scope is missing.
+    /// Returns a serialization error when a record fails to encode.
     /// Returns an I/O error when the output file cannot be written.
     /// Export every key in `scope` to JSONL and return the record count.
     pub async fn migrate_export(

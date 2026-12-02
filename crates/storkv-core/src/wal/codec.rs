@@ -22,7 +22,7 @@ impl WalBatchFrame {
     ///
     /// # Errors
     ///
-    /// Returns an error when an operation cannot be encoded.
+    /// Returns an error when operation encoding fails.
     pub fn encode(&self, compress: bool) -> Result<Vec<u8>> {
         let payload = encode_ops(&self.ops)?;
         let (flags, frame_payload) = maybe_compress(payload, compress);
@@ -47,7 +47,7 @@ impl WalBatchFrame {
     /// # Errors
     ///
     /// Returns `StorkvError::Corruption` when the header, checksum, or frame body is invalid.
-    /// Returns `StorkvError::Protocol` when a frame field is malformed.
+    /// Returns `StorkvError::Protocol` when a frame field is invalid.
     /// Decode frame from byte buffer. Returns (frame, `bytes_consumed`)
     pub fn decode(source: &[u8]) -> Result<(Self, usize)> {
         let (expected_crc, total_frame_len) = decode_frame_header(source)?;

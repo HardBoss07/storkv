@@ -64,7 +64,7 @@ pub enum StorkvWireError {
     /// An input or output operation failed.
     #[error("IO error: {0}")]
     Io(String),
-    /// A frame was malformed or used an unsupported version.
+    /// A frame had a malformed layout or used an unsupported version.
     #[error("Protocol error: {0}")]
     Protocol(String),
     /// The requested watch cursor is older than the retained WAL history.

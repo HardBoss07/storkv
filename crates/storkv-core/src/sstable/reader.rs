@@ -170,7 +170,7 @@ impl SstReader {
     ///
     /// # Errors
     ///
-    /// Returns `StorkvError::Corruption` when a block cannot be decoded.
+    /// Returns `StorkvError::Corruption` when block decoding fails.
     pub fn read_all_entries(&self, file: &mut Box<dyn File>) -> Result<Vec<(Bytes, Bytes)>> {
         let mut entries = Vec::new();
         for index_entry in &self.index.entries {
@@ -184,7 +184,7 @@ impl SstReader {
     ///
     /// # Errors
     ///
-    /// Returns `StorkvError::Corruption` when a block cannot be decoded.
+    /// Returns `StorkvError::Corruption` when block decoding fails.
     pub fn read_all_entries_cached(
         &self,
         file: &mut Box<dyn File>,

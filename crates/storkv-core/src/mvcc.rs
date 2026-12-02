@@ -50,7 +50,7 @@ pub enum MergeOp {
 
 /// Combines merge operands with an existing value.
 ///
-/// Implement this trait to change how merge writes are resolved. The default
+/// Implement this trait to change how the engine resolves merge writes. The default
 /// implementation is [`DefaultMergeOperator`].
 pub trait MergeOperator: Send + Sync {
     /// Combine every operand with the current value and return the new value.

@@ -69,7 +69,7 @@ impl BackupManifest {
 ///
 /// # Errors
 ///
-/// Returns `StorkvError::Io` when the file cannot be opened or read.
+/// Returns `StorkvError::Io` when the file fails to open or read.
 pub(in crate::backup) fn crc32c_file(path: &Path) -> Result<u32> {
     let mut file = std::fs::File::open(path)?;
     let mut buffer = vec![0u8; CRC_READ_CHUNK];
@@ -106,8 +106,8 @@ pub(in crate::backup) fn parse_crc32c(value: &str) -> Result<u32> {
 ///
 /// # Errors
 ///
-/// Returns `StorkvError::Io` when the file cannot be created, written, or
-/// synced.
+/// Returns `StorkvError::Io` when creation or write of the file fails, and
+/// the sync fails.
 pub(in crate::backup) fn write_synced(path: &Path, bytes: &[u8]) -> Result<()> {
     let mut file = std::fs::File::create(path)?;
     file.write_all(bytes)?;

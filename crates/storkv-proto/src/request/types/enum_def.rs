@@ -178,7 +178,7 @@ pub enum Request {
     AdminStats,
     /// Run a full backup now. `wait == false` only wakes the background worker.
     TriggerBackup {
-        /// Block until the generation is published.
+        /// Block until publication of the generation.
         wait: bool,
     },
     /// Read the live backup worker status.

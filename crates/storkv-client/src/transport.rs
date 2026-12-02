@@ -87,7 +87,7 @@ pub enum ClientError {
     /// A gRPC transport operation failed.
     #[error("gRPC transport error: {0}")]
     Grpc(String),
-    /// A gRPC connection could not be established.
+    /// A gRPC connection failed to establish.
     #[error("gRPC connection error: {0}")]
     GrpcConnect(#[from] tonic::transport::Error),
     /// A gRPC call returned a non-OK status.

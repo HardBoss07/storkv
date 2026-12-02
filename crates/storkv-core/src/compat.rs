@@ -1,8 +1,8 @@
 //! Embedded drop-in adapters mirroring `sled`/`redb` ergonomics.
 //!
 //! A [`Tree`](crate::compat::Tree) is an ordinary StorKV scope: data written through it is visible to
-//! every other transport, participates in MVCC, and is covered by backups. No
-//! new storage format is introduced.
+//! every other transport, participates in MVCC, and falls under backup coverage. The engine introduces no
+//! new storage format.
 
 use bytes::Bytes;
 
@@ -92,7 +92,7 @@ impl Tree {
     ///
     /// Returns the read errors of [`Tree::get`].
     /// Returns `StorkvError::KeyTooLarge` or `StorkvError::ValueTooLarge` when the entry exceeds a limit.
-    /// Returns `StorkvError::WriteStalled` in non-blocking mode when a write watermark is exceeded.
+    /// Returns `StorkvError::WriteStalled` in non-blocking mode when a write crosses the watermark.
     /// Returns `StorkvError::Io` when the commit cannot write the WAL.
     pub fn insert<K: AsRef<[u8]>, V: AsRef<[u8]>>(
         &self,
@@ -127,7 +127,7 @@ impl Tree {
     /// # Errors
     ///
     /// Returns `StorkvError::KeyTooLarge` or `StorkvError::ValueTooLarge` when the entry exceeds a limit.
-    /// Returns `StorkvError::WriteStalled` in non-blocking mode when a write watermark is exceeded.
+    /// Returns `StorkvError::WriteStalled` in non-blocking mode when a write crosses the watermark.
     /// Returns `StorkvError::ScopeNotFound` when the scope is missing.
     /// Returns `StorkvError::Io` when the conditional write fails.
     pub fn compare_and_swap<K: AsRef<[u8]>, V: AsRef<[u8]>>(
@@ -176,7 +176,7 @@ impl Tree {
     /// # Errors
     ///
     /// Returns `StorkvError::KeyTooLarge` when the key exceeds the limit.
-    /// Returns `StorkvError::WriteStalled` in non-blocking mode when a write watermark is exceeded.
+    /// Returns `StorkvError::WriteStalled` in non-blocking mode when a write crosses the watermark.
     /// Returns `StorkvError::InvalidOperation` when the merge operand is invalid.
     /// Returns `StorkvError::ScopeNotFound` when the scope is missing.
     pub fn merge<K: AsRef<[u8]>>(&self, key: K, delta: i64) -> Result<()> {
@@ -197,7 +197,7 @@ impl Tree {
     ///
     /// Returns `StorkvError::WriteConflict` when an OCC read key changed.
     /// Returns `StorkvError::KeyTooLarge` or `StorkvError::ValueTooLarge` when an entry exceeds a limit.
-    /// Returns `StorkvError::WriteStalled` in non-blocking mode when a write watermark is exceeded.
+    /// Returns `StorkvError::WriteStalled` in non-blocking mode when a write crosses the watermark.
     /// Returns `StorkvError::Io` when the commit cannot write the WAL.
     pub fn apply_batch(&self, batch: Batch) -> Result<()> {
         batch.transaction.commit()

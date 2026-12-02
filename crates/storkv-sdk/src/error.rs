@@ -36,7 +36,7 @@ pub enum SdkError {
     /// The watched scope is not known to the pool.
     #[error("scope `{0}` is not known to this pool")]
     ScopeNotFound(String),
-    /// A background task could not be joined.
+    /// A background task failed to join.
     #[error("background task failed: {0}")]
     Task(String),
     /// The watch stream ended before another event arrived.

@@ -96,7 +96,7 @@ impl TxHandle {
     }
 }
 
-/// Lock a mutex and recover the guard when the lock is poisoned.
+/// Lock a mutex and recover the guard when the lock shows poisoning.
 pub(crate) fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     match mutex.lock() {
         Ok(guard) => guard,

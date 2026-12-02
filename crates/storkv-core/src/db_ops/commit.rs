@@ -33,7 +33,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
     /// Returns `crate::StorkvError::WriteConflict` when a read key changed
     /// after the transaction started,
     /// `crate::StorkvError::WriteStalled` in non-blocking mode when a
-    /// backpressure watermark is exceeded, or an I/O error.
+    /// crosses the backpressure watermark, or an I/O error.
     pub fn commit_tx_with_options(
         &self,
         transaction: TransactionContext,

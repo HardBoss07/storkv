@@ -55,7 +55,7 @@ fn delete_sst_edits(scope_id: u32, expired_files: &[(u8, u64)]) -> VersionEdit {
 
 /// Remove expired files from the in-memory levels.
 ///
-/// The manifest edit is logged before the files are deleted so that a crash
+/// The engine logs the manifest edit before it deletes the files, so a crash
 /// can never leave the manifest pointing at files that are already gone.
 fn drop_expired_from_levels<FS: FileSystem>(scope: &Arc<Scope<FS>>, expired_files: &[(u8, u64)]) {
     let mut levels = scope.sst_levels.write();

@@ -88,7 +88,7 @@ impl StorkvSlice {
     /// # Errors
     ///
     /// Returns [`StorkvStatus::InvalidArgument`] when the pointer is null with a
-    /// non-zero length, is misaligned, or the length exceeds `isize::MAX`.
+    /// non-zero length, has a misaligned address, or the length exceeds `isize::MAX`.
     ///
     /// # Safety
     ///
@@ -111,7 +111,7 @@ impl StorkvSlice {
     ///
     /// # Errors
     ///
-    /// Returns [`StorkvStatus::InvalidArgument`] when the slice is malformed.
+    /// Returns [`StorkvStatus::InvalidArgument`] when the slice is invalid.
     ///
     /// # Safety
     ///

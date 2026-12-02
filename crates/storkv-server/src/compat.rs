@@ -3,7 +3,7 @@
 //!
 //! Every front end maps onto ordinary `StorKV` scopes, so data written through a
 //! compatibility listener is visible to native clients, participates in MVCC,
-//! and is covered by autonomous backups.
+//! and autonomous backups include it.
 
 use std::sync::Arc;
 use std::time::Duration;

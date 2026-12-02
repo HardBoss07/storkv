@@ -14,7 +14,7 @@ use crate::types::{StorkvPoolConfig, StorkvPoolHandle, StorkvScopeHandle, Storkv
 /// # Errors
 ///
 /// Returns [`StorkvStatus::NullPointer`] when the pointer is null. Returns
-/// [`StorkvStatus::InvalidArgument`] when the pointer is misaligned or the text
+/// [`StorkvStatus::InvalidArgument`] when the pointer has a misaligned address or the text
 /// is not valid UTF-8.
 fn c_string(pointer: *const c_char) -> Result<String, StorkvStatus> {
     if pointer.is_null() {

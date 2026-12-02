@@ -205,7 +205,7 @@ impl<FS: FileSystem + 'static> DbInner<FS> {
         Ok(())
     }
 
-    /// Start the background scheduler when the option is enabled.
+    /// Start the background scheduler when the option is on.
     ///
     /// # Errors
     ///

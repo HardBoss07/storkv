@@ -87,7 +87,7 @@ impl AsyncClient {
     /// # Errors
     ///
     /// Returns `ClientError::Server` when the server replies with an error.
-    /// Returns `ClientError::Protocol` when the reply is malformed.
+    /// Returns `ClientError::Protocol` when the reply is invalid.
     /// Returns `ClientError::Io`, `ClientError::Http`, `ClientError::Grpc`,
     /// or `ClientError::GrpcStatus` when the transport fails.
     pub async fn send_request(&self, request: Request) -> ClientResult<Response> {
