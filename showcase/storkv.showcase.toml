@@ -1,0 +1,10 @@
+# StorKV showcase configuration.
+
+data_dir = "/data"
+listen = "0.0.0.0:7878"
+http_listen = "0.0.0.0:8080"
+redis_listen = "0.0.0.0:6379"
+memcached_listen = "0.0.0.0:11211"
+
+[[scopes]]
+name = "showcase"
