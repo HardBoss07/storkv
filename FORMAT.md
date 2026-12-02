@@ -1,12 +1,12 @@
 # StorKV On-Disk Binary Format Specification (v1)
 
-All multi-byte integers are encoded in **Little-Endian (`LE`)** byte order unless explicitly marked **Big-Endian (`BE`)** for lexicographical byte sorting. All checksums use **CRC32C (Castagnoli)** (`0x1EDC6F41` polynomial).
+All multi-byte integers use **Little-Endian (`LE`)** byte order unless an explicit **Big-Endian (`BE`)** mark supports lexicographical byte sorting. All checksums use **CRC32C (Castagnoli)** (`0x1EDC6F41` polynomial).
 
 ### Global Size Limits
 
 - **`MAX_KEY_LEN`:** `65,535` bytes (`u16::MAX`)
 - **`MAX_VAL_LEN`:** `268,435,456` bytes (`256 MiB`)
-- **File Number Formatting:** `u64` file identifiers (`MANIFEST`, `.wal`, `.sst`) are formatted as **16-character lowercase hex** (`%016x`). `u32` `scope_id` directories are formatted as **8-character lowercase hex** (`%08x`).
+- **File Number Formatting:** `u64` file identifiers (`MANIFEST`, `.wal`, `.sst`) use **16-character lowercase hex** (`%016x`). `u32` `scope_id` directories use **8-character lowercase hex** (`%08x`).
 
 ---
 
@@ -34,7 +34,7 @@ All multi-byte integers are encoded in **Little-Endian (`LE`)** byte order unles
 
 ## 2. Internal Key Encoding
 
-Inside `MemTable`s and `SSTable` data blocks, every entry key is encoded as an **Internal Key** so that standard bytewise comparison (`[u8]::cmp`) orders entries by:
+Inside `MemTable`s and `SSTable` data blocks, the engine encodes every entry key as an **Internal Key**. Standard bytewise comparison (`[u8]::cmp`) then orders entries by:
 
 1. `user_key` **ascending** (lexicographical)
 2. `sequence_number` **descending** (newest version first)
@@ -60,7 +60,7 @@ Inside `MemTable`s and `SSTable` data blocks, every entry key is encoded as an *
 
 ### 3.1 WAL File Header (16 Bytes)
 
-Written once at byte offset `0` when a new `.wal` segment is created.
+The engine writes this header once at byte offset `0` when it creates a new `.wal` segment.
 
 | Offset | Size | Type      | Field            | Description                                       |
 | :----- | :--- | :-------- | :--------------- | :------------------------------------------------ |
@@ -91,7 +91,7 @@ Every committed `WriteBatch` or `Transaction` appends one contiguous frame start
 
 ### 3.3 WAL Operation Records (`WalOp`)
 
-Within `payload`, `op_count` operations are packed sequentially. Writers must reject any operation where `key_len > MAX_KEY_LEN` (`65,535`) or `val_len > MAX_VAL_LEN` (`256 MiB`) prior to WAL serialization.
+Within `payload`, the engine packs `op_count` operations sequentially. Writers must reject any operation where `key_len > MAX_KEY_LEN` (`65,535`) or `val_len > MAX_VAL_LEN` (`256 MiB`) before WAL serialization.
 
 | Offset         | Size      | Type     | Field           | Description                                                                          |
 | :------------- | :-------- | :------- | :-------------- | :----------------------------------------------------------------------------------- |
@@ -132,7 +132,7 @@ SSTables are immutable files written sequentially from offset `0` to `EOF`.
 Used in the Index Block and Footer to locate blocks within the file:
 
 - `offset: u64 LE` (8 bytes): Byte offset from start of `.sst` file.
-- `size: u64 LE` (8 bytes): **On-disk stored byte length** of the block payload (compressed size if compressed, raw size if uncompressed), excluding the 5-byte Block Trailer.
+- `size: u64 LE` (8 bytes): **On-disk stored byte length** of the block payload. This is the compressed size when compressed and the raw size otherwise. It excludes the 5-byte Block Trailer.
 
 ### 4.2 Block Trailer & Compression Framing (5 Bytes)
 
@@ -163,7 +163,7 @@ Keys inside a Data Block use **Prefix Compression** with a restart point every `
 ### 4.4 Filter Block Layout (Prefix Bloom Filter)
 
 - **Header (8 Bytes):** `num_probes: u8` (`7`), `bits_per_key: u8` (`10`), `reserved: u16 LE`, `bitset_len: u32 LE`.
-- **Bitset (`[u8; bitset_len]`):** Double-hashed (`h1 + i * h2`) Bloom filter populated with both the full `user_key` and configured scope prefix lengths, eliminating `>98%` of negative point lookups before touching Data Blocks.
+- **Bitset (`[u8; bitset_len]`):** Double-hashed (`h1 + i * h2`) Bloom filter. It contains both the full `user_key` and configured scope prefix lengths. It eliminates `>98%` of negative point lookups before they touch Data Blocks.
 - **5-Byte Block Trailer**
 
 ### 4.5 Meta Block Layout (69 Bytes + 5-Byte Trailer)

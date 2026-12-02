@@ -55,6 +55,49 @@ Boolean flags accept `true`, `false`, `1`, and `0` in their environment variable
 
 The repository root contains `storkv.example.toml`. It is a complete commented template for every supported key. Copy it, then remove the leading `# ` from the settings that you need.
 
+The TOML file accepts these top-level keys:
+
+```toml
+data_dir = "./data/storkv"
+listen = "127.0.0.1:7878"
+admin_sock = "127.0.0.1:7879"
+http_listen = "127.0.0.1:8080"
+ws_listen = "127.0.0.1:8081"
+grpc_listen = "127.0.0.1:9090"
+redis_listen = "127.0.0.1:6379"
+memcached_listen = "127.0.0.1:11211"
+role = "standalone"
+primary_uri = "storkv://127.0.0.1:7878"
+admin_token = "change-me"
+admin_token_file = "/etc/storkv/admin.token"
+redis_password = "change-me"
+strict_admin = false
+http_admin = false
+ws_admin = false
+grpc_admin = false
+backup_dir = "./backups"
+backup_pipe_cmd = "/usr/local/bin/upload-backup"
+backup_pipe_args = ["--bucket", "prod-storkv"]
+backup_compression = "none"
+backup_interval_secs = 3600
+backup_retention = 7
+backup_ship_wal = false
+tls_cert = "/etc/storkv/server.crt"
+tls_key = "/etc/storkv/server.key"
+
+[[scopes]]
+name = "sessions"
+durability = "strict_fsync"
+retention = "ttl"
+default_ttl_ms = 3600000
+min_ttl_ms = 1000
+max_ttl_ms = 86400000
+allow_permanent = false
+active_ttl_tracking = true
+storage_mode = "disk"
+prefix_bloom_len = 1024
+```
+
 Pass a file with `--config` or `STORKV_CONFIG`:
 
 ```toml
