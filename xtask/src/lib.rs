@@ -5,6 +5,7 @@
 #![warn(missing_docs)]
 
 pub mod archive;
+pub mod bench;
 pub mod build_rust;
 pub mod cli;
 pub mod demo;

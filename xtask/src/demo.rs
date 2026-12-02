@@ -13,6 +13,11 @@ use crate::tools;
 
 pub mod workload;
 
+mod paths;
+mod traffic;
+
+use paths::{binary, target_dir};
+
 const DEFAULT_DURATION_SECS: u64 = 30;
 const DEFAULT_PORT: u16 = 7878;
 const MAX_BASE_PORT: u32 = 65530;
@@ -68,9 +73,7 @@ pub fn parse_options(mut arguments: impl Iterator<Item = String>) -> Result<Demo
             "--port" => {
                 let raw = value(&mut arguments, "--port")?;
                 let port = raw.parse::<u32>().map_err(|_| {
-                    XtaskError::InvalidArgument(format!(
-                        "--port must be an integer, got `{raw}`"
-                    ))
+                    XtaskError::InvalidArgument(format!("--port must be an integer, got `{raw}`"))
                 })?;
                 if port > MAX_BASE_PORT {
                     return Err(XtaskError::InvalidArgument(format!(
@@ -124,8 +127,9 @@ pub fn run(root: &Path, options: &DemoOptions) -> Result<()> {
 
     let shutdown = Arc::new(AtomicBool::new(false));
     let signal = Arc::clone(&shutdown);
-    ctrlc::set_handler(move || signal.store(true, Ordering::SeqCst))
-        .map_err(|error| XtaskError::Layout(format!("failed to install Ctrl-C handler: {error}")))?;
+    ctrlc::set_handler(move || signal.store(true, Ordering::SeqCst)).map_err(|error| {
+        XtaskError::Layout(format!("failed to install Ctrl-C handler: {error}"))
+    })?;
 
     let mut command = Command::new(binary(&target, "storkvd"));
     command
@@ -143,6 +147,8 @@ pub fn run(root: &Path, options: &DemoOptions) -> Result<()> {
     let mut guard = DemoGuard {
         children: vec![server],
         directory,
+        shutdown,
+        worker: None,
     };
 
     wait_ready(options.port)?;
@@ -150,8 +156,15 @@ pub fn run(root: &Path, options: &DemoOptions) -> Result<()> {
     workload::run(options.port, &binary(&target, "storkvctl"))?;
 
     if options.headless {
-        sleep_remaining(started, options.duration_secs, &shutdown);
+        sleep_remaining(started, options.duration_secs, &guard.shutdown);
     } else {
+        let worker = {
+            let ctl = binary(&target, "storkvctl");
+            let shutdown = Arc::clone(&guard.shutdown);
+            let port = options.port;
+            std::thread::spawn(move || traffic::run(port, &ctl, &shutdown))
+        };
+        guard.worker = Some(worker);
         let top = Command::new(binary(&target, "storkv-top"))
             .arg("--sock")
             .arg(format!("127.0.0.1:{}", options.port))
@@ -160,7 +173,7 @@ pub fn run(root: &Path, options: &DemoOptions) -> Result<()> {
             .spawn()
             .map_err(|error| XtaskError::MissingTool(format!("storkv-top ({error})")))?;
         guard.children.push(top);
-        while !shutdown.load(Ordering::SeqCst) {
+        while !guard.shutdown.load(Ordering::SeqCst) {
             if let Some(child) = guard.children.last_mut()
                 && child.try_wait()?.is_some()
             {
@@ -170,29 +183,6 @@ pub fn run(root: &Path, options: &DemoOptions) -> Result<()> {
         }
     }
     Ok(())
-}
-
-fn target_dir(root: &Path) -> PathBuf {
-    std::env::var_os("CARGO_TARGET_DIR").map_or_else(
-        || root.join("target"),
-        |value| {
-            let path = PathBuf::from(value);
-            if path.is_absolute() {
-                path
-            } else {
-                root.join(path)
-            }
-        },
-    )
-}
-
-fn binary(target: &Path, name: &str) -> PathBuf {
-    let name = if cfg!(windows) {
-        format!("{name}.exe")
-    } else {
-        name.to_owned()
-    };
-    target.join("debug").join(name)
 }
 
 fn wait_ready(port: u16) -> Result<()> {
@@ -221,10 +211,16 @@ fn sleep_remaining(started: Instant, seconds: u64, shutdown: &AtomicBool) {
 struct DemoGuard {
     children: Vec<Child>,
     directory: PathBuf,
+    shutdown: Arc<AtomicBool>,
+    worker: Option<std::thread::JoinHandle<()>>,
 }
 
 impl Drop for DemoGuard {
     fn drop(&mut self) {
+        self.shutdown.store(true, Ordering::SeqCst);
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
         for child in &mut self.children {
             let _ = child.kill();
             let _ = child.wait();

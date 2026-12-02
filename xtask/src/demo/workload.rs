@@ -77,10 +77,7 @@ pub fn run(port: u16, ctl: &Path) -> Result<()> {
     );
     let reply = exchange(redis, set.as_bytes())?;
     require_body(&reply, "+OK")?;
-    let get = format!(
-        "*2\r\n$3\r\nGET\r\n${}\r\n{REDIS_KEY}\r\n",
-        REDIS_KEY.len()
-    );
+    let get = format!("*2\r\n$3\r\nGET\r\n${}\r\n{REDIS_KEY}\r\n", REDIS_KEY.len());
     require_body(&exchange(redis, get.as_bytes())?, REDIS_VALUE)?;
     println!("redis (SET, GET): ok");
 
@@ -98,14 +95,14 @@ pub fn run(port: u16, ctl: &Path) -> Result<()> {
     Ok(())
 }
 
-fn http_request(method: &str, port: u16, path: &str, body: &str) -> String {
+pub(crate) fn http_request(method: &str, port: u16, path: &str, body: &str) -> String {
     format!(
         "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
         body.len()
     )
 }
 
-fn exchange(port: u16, request: &[u8]) -> Result<String> {
+pub(crate) fn exchange(port: u16, request: &[u8]) -> Result<String> {
     let mut stream = TcpStream::connect(("127.0.0.1", port))?;
     stream.set_read_timeout(Some(REPLY_WAIT))?;
     stream.write_all(request)?;
@@ -128,7 +125,7 @@ fn exchange(port: u16, request: &[u8]) -> Result<String> {
     Ok(String::from_utf8_lossy(&buffer).into_owned())
 }
 
-fn require_status(reply: &str, expected: u16) -> Result<()> {
+pub(crate) fn require_status(reply: &str, expected: u16) -> Result<()> {
     let status = reply
         .split_whitespace()
         .nth(1)
@@ -142,7 +139,7 @@ fn require_status(reply: &str, expected: u16) -> Result<()> {
     }
 }
 
-fn require_body(reply: &str, expected: &str) -> Result<()> {
+pub(crate) fn require_body(reply: &str, expected: &str) -> Result<()> {
     if reply.contains(expected) {
         return Ok(());
     }
