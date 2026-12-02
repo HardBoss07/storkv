@@ -92,6 +92,12 @@ Open the dashboard:
 
 Press `q` or `Q` to exit. Read [Quickstart](docs/getting-started/quickstart.md) for the full walkthrough.
 
+Run the multi-protocol showcase with [showcase/README.md](showcase/README.md).
+
+Start a ready configuration with the [configuration presets](presets/README.md).
+
+Measure throughput and crash recovery with the [benchmarks](benchmarks/README.md).
+
 ## Embed in Rust
 
 ```rust
