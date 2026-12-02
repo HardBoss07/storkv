@@ -1,0 +1,19 @@
+# Production profile: native plus HTTP and metrics, strict admin, scheduled backups.
+
+data_dir = "./data/single-node-prod"
+listen = "127.0.0.1:7878"
+http_listen = "127.0.0.1:8080"
+strict_admin = true
+admin_token_file = "/etc/storkv/admin.token"
+backup_dir = "./data/single-node-prod-backups"
+backup_interval_secs = 3600
+backup_retention = 7
+backup_ship_wal = true
+backup_compression = "zstd"
+
+[[scopes]]
+name = "default"
+durability = "strict_fsync"
+retention = "permanent"
+storage_mode = "disk"
+prefix_bloom_len = 4096

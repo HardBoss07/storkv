@@ -1,0 +1,11 @@
+# Single-node edge profile: local listener, small footprint, strict durability.
+
+data_dir = "./data/embedded-edge"
+listen = "127.0.0.1:7878"
+
+[[scopes]]
+name = "default"
+durability = "strict_fsync"
+retention = "permanent"
+storage_mode = "disk"
+prefix_bloom_len = 1024

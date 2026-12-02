@@ -1,0 +1,11 @@
+# Coordination profile: native plus HTTP for the etcd v3 emulation on /v3/.
+
+data_dir = "./data/etcd-sidecar"
+listen = "127.0.0.1:7878"
+http_listen = "127.0.0.1:8080"
+
+[[scopes]]
+name = "coordination"
+durability = "strict_fsync"
+retention = "permanent"
+storage_mode = "disk"

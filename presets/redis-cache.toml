@@ -1,0 +1,16 @@
+# Cache profile: native plus Redis RESP with time-based expiry.
+
+data_dir = "./data/redis-cache"
+listen = "127.0.0.1:7878"
+redis_listen = "127.0.0.1:6379"
+
+[[scopes]]
+name = "cache"
+durability = "buffered"
+retention = "ttl"
+default_ttl_ms = 3600000
+min_ttl_ms = 1000
+max_ttl_ms = 86400000
+allow_permanent = false
+active_ttl_tracking = true
+storage_mode = "in_memory_persistent"
