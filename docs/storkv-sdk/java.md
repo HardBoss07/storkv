@@ -7,7 +7,7 @@ The binding lives in `bindings/java/storkv/StorkvClient.java`. Read the [C ABI r
 ## Prerequisites
 
 - Java 21 or later with the FFM API
-- Rust 1.87 or later, to build the FFI library
+- Rust 1.100.0 or later, to build the FFI library
 
 Build the shared library:
 
@@ -17,11 +17,11 @@ cargo build -p storkv-ffi
 
 The build writes one file to `target/debug`:
 
-| Platform | File |
-| :--- | :--- |
-| Windows | `storkv_ffi.dll` |
-| Linux | `libstorkv_ffi.so` |
-| macOS | `libstorkv_ffi.dylib` |
+| Platform | File                  |
+| :------- | :-------------------- |
+| Windows  | `storkv_ffi.dll`      |
+| Linux    | `libstorkv_ffi.so`    |
+| macOS    | `libstorkv_ffi.dylib` |
 
 The class searches `target/debug` and `target/release`. The search starts at the current directory and walks up two parent directories. Set `STORKV_FFI_LIB` to an absolute path when the library is in another location.
 
@@ -95,35 +95,35 @@ java --enable-native-access=ALL-UNNAMED -cp bindings/java/out Example
 
 ## API types
 
-| Type | Purpose |
-| :--- | :--- |
-| `StorkvClient` | Pool handle and static connect method |
-| `StorkvClient.Scope` | Scope handle |
-| `StorkvClient.Transaction` | Explicit OCC transaction |
-| `StorkvClient.Watch` | Stream of change events |
-| `StorkvClient.Entry` | Record with `key()` and `value()` byte arrays |
-| `StorkvClient.Event` | Record with `kind`, `scopeId`, `seq`, `key`, and `value` |
-| `StorkvClient.EventKind` | `PUT`, `DELETE`, or `DROP_SCOPE` |
-| `StorkvClient.StorkvException` | Runtime exception with `status()` |
+| Type                           | Purpose                                                  |
+| :----------------------------- | :------------------------------------------------------- |
+| `StorkvClient`                 | Pool handle and static connect method                    |
+| `StorkvClient.Scope`           | Scope handle                                             |
+| `StorkvClient.Transaction`     | Explicit OCC transaction                                 |
+| `StorkvClient.Watch`           | Stream of change events                                  |
+| `StorkvClient.Entry`           | Record with `key()` and `value()` byte arrays            |
+| `StorkvClient.Event`           | Record with `kind`, `scopeId`, `seq`, `key`, and `value` |
+| `StorkvClient.EventKind`       | `PUT`, `DELETE`, or `DROP_SCOPE`                         |
+| `StorkvClient.StorkvException` | Runtime exception with `status()`                        |
 
 `StorkvClient` also exposes status constants from `OK` to `INTERNAL`.
 
 ## Scope methods
 
-| Method | Result | Notes |
-| :--- | :--- | :--- |
-| `get(String)` | `byte[]` or `null` | Missing key returns null |
-| `get(byte[])` | `byte[]` or `null` | Binary key form |
-| `getString(String)` | `String` or `null` | UTF-8 decode |
-| `put(String, String)` | `void` | Text key and value |
-| `put(byte[], byte[])` | `void` | Binary key and value |
-| `putWithTtl` | `void` | TTL in milliseconds |
-| `getAndTouch` | `byte[]` or `null` | Read and restart the expiry |
-| `delete(String)` | `void` | Remove one key |
-| `exists(String)` | `boolean` | Presence check |
-| `scanPrefix(String)` | `List<Entry>` | One prefix |
-| `scanRange(String, String)` | `List<Entry>` | Half-open range |
-| `watchPrefix(String)` | `Watch` | Change stream |
+| Method                      | Result             | Notes                       |
+| :-------------------------- | :----------------- | :-------------------------- |
+| `get(String)`               | `byte[]` or `null` | Missing key returns null    |
+| `get(byte[])`               | `byte[]` or `null` | Binary key form             |
+| `getString(String)`         | `String` or `null` | UTF-8 decode                |
+| `put(String, String)`       | `void`             | Text key and value          |
+| `put(byte[], byte[])`       | `void`             | Binary key and value        |
+| `putWithTtl`                | `void`             | TTL in milliseconds         |
+| `getAndTouch`               | `byte[]` or `null` | Read and restart the expiry |
+| `delete(String)`            | `void`             | Remove one key              |
+| `exists(String)`            | `boolean`          | Presence check              |
+| `scanPrefix(String)`        | `List<Entry>`      | One prefix                  |
+| `scanRange(String, String)` | `List<Entry>`      | Half-open range             |
+| `watchPrefix(String)`       | `Watch`            | Change stream               |
 
 A missing key returns `null`. The binding never returns an empty array for a missing key.
 
@@ -133,7 +133,7 @@ The Java binding uses the FFM `Arena` API:
 
 - Input strings and key bytes come from a temporary confined arena.
 - The arena closes when the downcall returns.
-- Output buffers are copied into Java arrays.
+- The binding copies output buffers into Java arrays.
 - The binding calls the native free function after each copy.
 
 Java code therefore does not call `storkv_bytes_free` or `storkv_entries_free`. The garbage collector owns the Java arrays.
@@ -318,6 +318,14 @@ STORKV_TEST_URI=storkv://127.0.0.1:7878 java --enable-native-access=ALL-UNNAMED 
 ```
 
 The test skips the networked section when `STORKV_TEST_URI` is unset.
+
+## Conditional writes
+
+The Java class does not declare `storkv_put_if` yet. You can bind the exported function with the FFM API from the same library. The condition kinds are `Absent`, `Present`, `ExpectedSeq`, and `ExpectedValue`.
+
+A `StorkvPutCondition` holds the kind, the expected sequence, and the expected value slice. A `StorkvPutIfResult` holds `applied` and `seq`. A `ttl_ms` value of `0` writes a permanent key. On a mismatch, `applied` is `0` and `seq` holds the visible sequence, or `0` when the key is absent.
+
+Limitation: the C ABI has no merge function. Merge operators are available from Rust, the SDK, REST, and gRPC. Read [Conditional writes and merge operators](../guides/conditional-writes-and-merge.md).
 
 ## Related guides
 

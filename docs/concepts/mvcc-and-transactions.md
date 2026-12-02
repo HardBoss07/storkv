@@ -150,7 +150,7 @@ These operators are available:
 
 The integer operators store the result as decimal text. The default merge operator parses the base value as an integer. An unparsable base counts as zero. `CounterAdd` uses wrapping arithmetic.
 
-A custom merge receives the operand bytes. The default operator returns the operand when it cannot apply an integer add.
+The engine counts a typed integer base that it cannot parse as zero. A custom merge replaces the value with the operand bytes. The engine applies an operand without the typed tag as an integer add.
 
 ## Isolation limits
 
@@ -166,5 +166,6 @@ Add explicit `record_read` calls for keys that guard a range invariant.
 
 - [Scopes](scopes.md)
 - [Watches and TTL](watches-and-ttl.md)
+- [Conditional writes and merge operators](../guides/conditional-writes-and-merge.md)
 - [Rust client](../guides/rust-client.md)
 - [Error codes](../reference/error-codes.md)

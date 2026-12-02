@@ -23,6 +23,9 @@ This page uses `http://127.0.0.1:8080` in every example.
 | PUT    | `/v1/scopes/{scope}/keys/{key}`   | Write a key               |
 | DELETE | `/v1/scopes/{scope}/keys/{key}`   | Delete a key              |
 | POST   | `/v1/scopes/{scope}/merge/{key}`  | Merge an operand          |
+| GET    | `/v1/scopes/{scope}/meta/{key}`   | Read key metadata         |
+| POST   | `/v1/scopes/{scope}/put-if/{key}` | Conditional write         |
+| POST   | `/v1/scopes/{scope}/touch/{key}`  | Read and refresh the TTL  |
 | POST   | `/v1/scopes/{scope}/delete-range` | Delete a key range        |
 | GET    | `/v1/scopes/{scope}/scan`         | Range or prefix scan      |
 | POST   | `/v1/tx/begin`                    | Start a transaction       |
@@ -52,6 +55,8 @@ The route paths use axum syntax. `{scope}` and `{key}` are path segments. The se
 ### Success bodies
 
 Most data routes return a JSON object. The exact body depends on the operation.
+
+REST JSON fields use `snake_case`, for example `value_b64`, `read_seq`, and `generation_id`. The gRPC API uses the Proto3 JSON mapping, which spells these fields in `camelCase`.
 
 | Response          | Body                                                  |
 | :---------------- | :---------------------------------------------------- |
@@ -112,7 +117,7 @@ Present the token in one of these headers:
 
 ### Key encoding
 
-The key path segment is used as raw bytes from its UTF-8 text. A key with binary bytes or a slash needs `key_b64`:
+The route uses the key path segment as raw bytes from its UTF-8 text. A key with binary bytes or a slash needs `key_b64`:
 
 ```bash
 curl -sS \
@@ -175,7 +180,7 @@ curl -sS -X POST http://127.0.0.1:8080/v1/scopes \
 
 The defaults are `strict_fsync`, `permanent`, no Bloom prefix override, no TTL bounds, `allow_permanent: true`, and `active_ttl_tracking: false`. `"buffered"` uses a 100 ms sync interval. A write that breaks a TTL guardrail fails with `invalid_ttl`.
 
-`default_ttl_ms` is stored in the scope options. It is not applied to writes that omit a TTL. Read [Watches and TTL](../concepts/watches-and-ttl.md#ttl-edge-cases).
+The scope options store `default_ttl_ms`. It is not applied to writes that omit a TTL. Read [Watches and TTL](../concepts/watches-and-ttl.md#ttl-edge-cases).
 
 ### Drop a scope
 
@@ -223,11 +228,11 @@ curl -sS -X PUT \
 
 The request body is the value. These query options change the input:
 
-| Query       | Meaning                                                          |
-| :---------- | :--------------------------------------------------------------- |
-| `key_b64`   | Base64 key that replaces the path key                            |
-| `value_b64` | Base64 value that replaces the body                              |
-| `ttl_ms`    | Positive TTL in milliseconds; 0 or an invalid value means no TTL |
+| Query       | Meaning                                                                         |
+| :---------- | :------------------------------------------------------------------------------ |
+| `key_b64`   | Base64 key that replaces the path key                                           |
+| `value_b64` | Base64 value that replaces the body                                             |
+| `ttl_ms`    | Positive TTL in milliseconds; 0 or an invalid value returns `400 invalid_query` |
 
 A JSON body with a `value_b64` field is also accepted when `value_b64` is absent from the query.
 
@@ -242,7 +247,7 @@ A write with `ttl_ms` stores an absolute expiry. A later write without `ttl_ms` 
 
 ### Conditional write
 
-A conditional write stores a value only when the newest visible state matches a condition. The binary RPC carries this operation as `Request::PutIf`. The Rust client exposes it as `put_if`, the language clients expose the same operation, and the C FFI exposes `storkv_put_if`. The REST API has no put-if route.
+A conditional write stores a value only when the newest visible state matches a condition. The REST route is `POST /v1/scopes/{scope}/put-if/{key}`. The binary RPC carries this operation as `Request::PutIf`. The Rust client exposes it as `put_if`. The C FFI exposes `storkv_put_if`. The C++, Python, Java, and TypeScript bindings can call the exported C function.
 
 The conditions are:
 
@@ -253,7 +258,56 @@ The conditions are:
 | `ExpectedSeq`   | The visible version has this sequence number |
 | `ExpectedValue` | The visible value equals these bytes         |
 
-The result is `Applied { seq }` on a match. A mismatch returns `Conflict { current_seq, current_value }`, where both fields are `None` when the key is absent. A conflict is not an error. The caller can retry with the new state.
+The body needs `value_b64` and a `condition` object. `condition.kind` is `absent`, `present`, `expected_seq`, or `expected_value`. The optional `ttl_ms` field sets a positive TTL. A non-positive `ttl_ms` returns `400 invalid_body`.
+
+```bash
+curl -sS -X POST http://127.0.0.1:8080/v1/scopes/default/put-if/user:42 \
+  -H 'content-type: application/json' \
+  -d '{
+    "value_b64": "YWN0aXZl",
+    "condition": {"kind": "expected_seq", "seq": 18422},
+    "ttl_ms": 60000
+  }'
+```
+
+```json
+{ "applied": true, "seq": 18423 }
+```
+
+A mismatch returns `applied: false` with the current state. `current_seq` and `current_value_b64` are `null` when the key is absent. A conflict is not an error. The caller can retry with the new state.
+
+```json
+{ "applied": false, "current_seq": 18422, "current_value_b64": "b2xk" }
+```
+
+### Read key metadata
+
+The `GET /v1/scopes/{scope}/meta/{key}` route returns the expiry and the sequence of a key without its value:
+
+```bash
+curl -sS http://127.0.0.1:8080/v1/scopes/default/meta/user:42
+```
+
+```json
+{ "found": true, "expires_at_ms": 1763400060000, "seq": 18422 }
+```
+
+`expires_at_ms` is `0` when the key has no TTL. An absent key returns `{"found": false}`.
+
+### Touch a key
+
+The `POST /v1/scopes/{scope}/touch/{key}` route reads a key and resets its TTL. The `ttl_ms` query parameter is required and must be positive.
+
+```bash
+curl -sS -X POST \
+  "http://127.0.0.1:8080/v1/scopes/default/touch/user:42?ttl_ms=60000"
+```
+
+```json
+{ "found": true, "value_b64": "YWN0aXZl" }
+```
+
+A missing key returns `{"found": false}`. A missing or non-positive `ttl_ms` returns `400 invalid_query`.
 
 ### Delete a key
 
@@ -269,7 +323,7 @@ A delete of an absent key succeeds.
 
 ### Merge
 
-The default operation adds a signed 64-bit value:
+The default operation adds a signed 64-bit value. The body selects the operation with `op`:
 
 ```bash
 curl -sS -X POST http://127.0.0.1:8080/v1/scopes/default/merge/user:42:logins \
@@ -277,13 +331,31 @@ curl -sS -X POST http://127.0.0.1:8080/v1/scopes/default/merge/user:42:logins \
   -d '{"delta":1}'
 ```
 
-| Field         | Default | Meaning                              |
-| :------------ | :------ | :----------------------------------- |
-| `op`          | counter | `"custom"` selects a byte operand    |
-| `delta`       | `1`     | Signed delta for the counter merge   |
-| `operand_b64` | none    | Required base64 operand for `custom` |
+| `op` value                      | Required field | Meaning                                   |
+| :------------------------------ | :------------- | :---------------------------------------- |
+| `counter`, `counter_add`, `add` | `delta`        | Add a signed delta to the counter         |
+| `append`                        | `operand_b64`  | Append bytes; optional `max_len` bound    |
+| `max`, `max_i64`                | `value`        | Keep the larger signed 64-bit value       |
+| `min`, `min_i64`                | `value`        | Keep the smaller signed 64-bit value      |
+| `bit_or`                        | `bits`         | Bitwise OR with an unsigned 64-bit value  |
+| `bit_and`                       | `bits`         | Bitwise AND with an unsigned 64-bit value |
+| `custom`                        | `operand_b64`  | Replace the value with the operand bytes  |
 
-A custom merge applies the operand bytes to the existing value. Read [Merge operators](../concepts/mvcc-and-transactions.md#merge-operators) for the merge rules.
+An `append` merge keeps at most `max_len` trailing bytes. A bitwise or a counter merge stores the result as an ASCII decimal string. A missing field returns `400 invalid_body`. An unknown `op` returns `400 invalid_body`.
+
+```bash
+curl -sS -X POST http://127.0.0.1:8080/v1/scopes/default/merge/events:log \
+  -H 'content-type: application/json' \
+  -d '{"op":"append","operand_b64":"CnN0YXJ0ZWQ=","max_len":4096}'
+```
+
+```bash
+curl -sS -X POST http://127.0.0.1:8080/v1/scopes/default/merge/flags:user-42 \
+  -H 'content-type: application/json' \
+  -d '{"op":"bit_or","bits":8}'
+```
+
+Read [Merge operators](../concepts/mvcc-and-transactions.md#merge-operators) for the merge rules.
 
 ### Delete a range
 
@@ -562,7 +634,7 @@ The text surface is smaller than the REST surface. It has no `backup_status`, `c
 - `create_scope` always uses strict durability and permanent retention. It accepts only `name` and `prefix_bloom_len`.
 - `put` has no TTL field. Use REST, the Rust client, or a binary frame for a TTL write.
 - Key and value fields accept plain text (`key`, `value`) or base64 (`key_b64`, `value_b64`).
-- A scope is resolved from `scope` or from `scope_id`.
+- The server resolves a scope from `scope` or from `scope_id`.
 
 ### Watch
 
@@ -604,6 +676,7 @@ Read [Memcached and etcd compatibility](../guides/compatibility-memcached-etcd.m
 ## Related guides
 
 - [Transports](../guides/transports.md)
+- [Conditional writes and merge operators](../guides/conditional-writes-and-merge.md)
 - [Error codes](error-codes.md)
 - [storkvctl reference](cli-storkvctl.md)
 - [Observability](../operations/observability.md)

@@ -252,7 +252,7 @@ let result = locks
 # }
 ```
 
-`merge` applies a `MergeOp`. The helper methods `counter_add`, `append_bytes`, `max_i64`, `min_i64`, `bit_or`, and `bit_and` build the common operators. The supported operators are `CounterAdd`, `AppendBytes`, `MaxI64`, `MinI64`, `BitOr`, `BitAnd`, and `Custom`. Read [Merge operators](../concepts/mvcc-and-transactions.md#merge-operators).
+`merge` applies a `MergeOp`. The helper methods `counter_add`, `append_bytes`, `max_i64`, `min_i64`, `bit_or`, and `bit_and` build the common operators. The supported operators are `CounterAdd`, `AppendBytes`, `MaxI64`, `MinI64`, `BitOr`, `BitAnd`, and `Custom`. Read [Merge operators](../concepts/mvcc-and-transactions.md#merge-operators) and [Conditional writes and merge operators](../guides/conditional-writes-and-merge.md).
 
 A TTL write uses `Duration`:
 

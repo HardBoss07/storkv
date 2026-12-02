@@ -7,7 +7,7 @@ Read the [C ABI reference](../reference/ffi-c-abi.md) for the functions behind t
 ## Prerequisites
 
 - A C++20 compiler with `std::span`, `std::optional`, and `std::exchange`
-- Rust 1.87 or later, to build the FFI library
+- Rust 1.100.0 or later, to build the FFI library
 
 Build the shared library:
 
@@ -17,19 +17,19 @@ cargo build -p storkv-ffi
 
 The build writes one file to `target/debug`:
 
-| Platform | File |
-| :--- | :--- |
-| Windows | `storkv_ffi.dll` |
-| Linux | `libstorkv_ffi.so` |
-| macOS | `libstorkv_ffi.dylib` |
+| Platform | File                  |
+| :------- | :-------------------- |
+| Windows  | `storkv_ffi.dll`      |
+| Linux    | `libstorkv_ffi.so`    |
+| macOS    | `libstorkv_ffi.dylib` |
 
 Set the loader path at run time:
 
-| Platform | Command |
-| :--- | :--- |
-| Windows | Add `target\debug` to `PATH` |
-| Linux | `export LD_LIBRARY_PATH="$PWD/target/debug:$LD_LIBRARY_PATH"` |
-| macOS | `export DYLD_LIBRARY_PATH="$PWD/target/debug:$DYLD_LIBRARY_PATH"` |
+| Platform | Command                                                           |
+| :------- | :---------------------------------------------------------------- |
+| Windows  | Add `target\debug` to `PATH`                                      |
+| Linux    | `export LD_LIBRARY_PATH="$PWD/target/debug:$LD_LIBRARY_PATH"`     |
+| macOS    | `export DYLD_LIBRARY_PATH="$PWD/target/debug:$DYLD_LIBRARY_PATH"` |
 
 ## Compile a program
 
@@ -94,33 +94,33 @@ The `Pool`, `Scope`, `Transaction`, and `Watch` objects use the same names as th
 
 ## Types
 
-| C++ type | Purpose |
-| :--- | :--- |
-| `storkv::Pool` | Pooled connection to an embedded or networked backend |
-| `storkv::Scope` | Handle to one scope |
-| `storkv::Transaction` | Explicit OCC transaction |
-| `storkv::Watch` | Stream of change events |
-| `storkv::Options` | Pool configuration |
-| `storkv::Event` | One decoded watch event |
-| `storkv::EventKind` | `Put`, `Delete`, or `DropScope` |
-| `storkv::Error` | Exception with a `status()` method |
-| `storkv::detail::Entry` | Pair of key bytes and value bytes |
+| C++ type                | Purpose                                               |
+| :---------------------- | :---------------------------------------------------- |
+| `storkv::Pool`          | Pooled connection to an embedded or networked backend |
+| `storkv::Scope`         | Handle to one scope                                   |
+| `storkv::Transaction`   | Explicit OCC transaction                              |
+| `storkv::Watch`         | Stream of change events                               |
+| `storkv::Options`       | Pool configuration                                    |
+| `storkv::Event`         | One decoded watch event                               |
+| `storkv::EventKind`     | `Put`, `Delete`, or `DropScope`                       |
+| `storkv::Error`         | Exception with a `status()` method                    |
+| `storkv::detail::Entry` | Pair of key bytes and value bytes                     |
 
 `Options` has these fields:
 
-| Field | Default | Effect |
-| :--- | :--- | :--- |
-| `health_check` | `true` | Probe idle clients before reuse |
-| `max_connections` | 10 | Maximum simultaneous connections |
-| `min_connections` | 1 | Connections opened during connect |
-| `acquire_timeout_ms` | 0 | Zero selects the SDK default |
-| `idle_timeout_ms` | 0 | Zero disables idle expiry |
+| Field                | Default | Effect                            |
+| :------------------- | :------ | :-------------------------------- |
+| `health_check`       | `true`  | Probe idle clients before reuse   |
+| `max_connections`    | 10      | Maximum simultaneous connections  |
+| `min_connections`    | 1       | Connections opened during connect |
+| `acquire_timeout_ms` | 0       | Zero selects the SDK default      |
+| `idle_timeout_ms`    | 0       | Zero disables idle expiry         |
 
 ## RAII and move rules
 
 Every handle class has these properties:
 
-- The copy constructor is deleted.
+- The class deletes the copy constructor.
 - The move constructor transfers the native pointer.
 - The destructor calls the matching close function.
 - `close()` releases the handle early.
@@ -175,13 +175,13 @@ A timeout returns an empty optional. Other failures throw `storkv::Error`.
 
 An `Event` holds these fields:
 
-| Field | Type | Meaning |
-| :--- | :--- | :--- |
-| `kind` | `EventKind` | `Put`, `Delete`, or `DropScope` |
-| `scope_id` | `std::uint32_t` | Scope that changed |
-| `seq` | `std::uint64_t` | Commit sequence number |
-| `key` | `std::vector<std::uint8_t>` | Key that changed |
-| `value` | `std::vector<std::uint8_t>` | New value, empty for a delete |
+| Field      | Type                        | Meaning                         |
+| :--------- | :-------------------------- | :------------------------------ |
+| `kind`     | `EventKind`                 | `Put`, `Delete`, or `DropScope` |
+| `scope_id` | `std::uint32_t`             | Scope that changed              |
+| `seq`      | `std::uint64_t`             | Commit sequence number          |
+| `key`      | `std::vector<std::uint8_t>` | Key that changed                |
+| `value`    | `std::vector<std::uint8_t>` | New value, empty for a delete   |
 
 Close the watch before the scope. The destructor of `Watch` calls `storkv_watch_close`.
 
@@ -307,6 +307,27 @@ STORKV_TEST_URI=storkv://127.0.0.1:7878 ./target/cpp-ffi-test
 ```
 
 The workspace test skips the networked section when `STORKV_TEST_URI` is unset.
+
+## Conditional writes
+
+The C++ wrapper does not define a `put_if` method yet. The included C header still declares `storkv_put_if`, so you can call the C ABI from C++ code. The condition kinds are `Absent`, `Present`, `ExpectedSeq`, and `ExpectedValue`.
+
+```cpp
+StorkvPutCondition condition{};
+condition.kind = Present;
+StorkvPutIfResult result{};
+detail::check(storkv_put_if(scope.raw(), detail::slice("user:42"), &condition,
+                            detail::slice("active"), 0, &result),
+              "storkv_put_if");
+if (result.applied == 1) {
+    std::printf("stored at sequence %llu\n",
+                static_cast<unsigned long long>(result.seq));
+}
+```
+
+On a mismatch, `applied` is `0`. `seq` holds the visible sequence, or `0` when the key is absent.
+
+Limitation: the C ABI has no merge function. Merge operators are available from Rust, the SDK, REST, and gRPC. Read [Conditional writes and merge operators](../guides/conditional-writes-and-merge.md).
 
 ## Related guides
 

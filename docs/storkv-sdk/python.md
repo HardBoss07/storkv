@@ -7,7 +7,7 @@ The binding lives in `bindings/python/storkv/__init__.py`. Read the [C ABI refer
 ## Prerequisites
 
 - Python 3.9 or later
-- Rust 1.87 or later, to build the FFI library
+- Rust 1.100.0 or later, to build the FFI library
 
 Build the shared library:
 
@@ -65,26 +65,26 @@ The `with` statement calls `close` at the end of the block. Each class also has 
 
 ## API types
 
-| Type | Purpose |
-| :--- | :--- |
-| `storkv.Pool` | Pool handle |
-| `storkv.Scope` | Scope handle |
-| `storkv.Transaction` | Explicit OCC transaction |
-| `storkv.Watch` | Stream of change events |
-| `storkv.Event` | Frozen dataclass with event fields |
-| `storkv.Status` | `IntEnum` of status values |
-| `storkv.EventKind` | `IntEnum` with `PUT`, `DELETE`, and `DROP_SCOPE` |
-| `storkv.StorkvError` | Exception with a `status` attribute |
+| Type                 | Purpose                                          |
+| :------------------- | :----------------------------------------------- |
+| `storkv.Pool`        | Pool handle                                      |
+| `storkv.Scope`       | Scope handle                                     |
+| `storkv.Transaction` | Explicit OCC transaction                         |
+| `storkv.Watch`       | Stream of change events                          |
+| `storkv.Event`       | Frozen dataclass with event fields               |
+| `storkv.Status`      | `IntEnum` of status values                       |
+| `storkv.EventKind`   | `IntEnum` with `PUT`, `DELETE`, and `DROP_SCOPE` |
+| `storkv.StorkvError` | Exception with a `status` attribute              |
 
 The `Event` dataclass has these fields:
 
-| Field | Type | Meaning |
-| :--- | :--- | :--- |
-| `kind` | `EventKind` | Kind of change |
-| `scope_id` | `int` | Scope that changed |
-| `seq` | `int` | Commit sequence number |
-| `key` | `bytes` | Key that changed |
-| `value` | `bytes` or `None` | New value for a put only |
+| Field      | Type              | Meaning                  |
+| :--------- | :---------------- | :----------------------- |
+| `kind`     | `EventKind`       | Kind of change           |
+| `scope_id` | `int`             | Scope that changed       |
+| `seq`      | `int`             | Commit sequence number   |
+| `key`      | `bytes`           | Key that changed         |
+| `value`    | `bytes` or `None` | New value for a put only |
 
 ## Pool options
 
@@ -109,18 +109,18 @@ A zero value for `acquire_timeout_ms` selects the SDK default. A zero value for 
 
 ## Scope methods
 
-| Method | Result | Notes |
-| :--- | :--- | :--- |
-| `get` | `bytes` or `None` | Missing key returns `None` |
-| `get_str` | `str` or `None` | UTF-8 decode |
-| `put` | `None` | Accepts `bytes` or `str` |
-| `put_with_ttl` | `None` | TTL in milliseconds |
-| `get_and_touch` | `bytes` or `None` | Read and restart the expiry |
-| `delete` | `None` | Remove one key |
-| `exists` | `bool` | Presence check |
-| `scan_prefix` | `list[tuple[bytes, bytes]]` | One prefix |
-| `scan_range` | `list[tuple[bytes, bytes]]` | Half-open range, optional bounds |
-| `watch_prefix` | `Watch` | Change stream |
+| Method          | Result                      | Notes                            |
+| :-------------- | :-------------------------- | :------------------------------- |
+| `get`           | `bytes` or `None`           | Missing key returns `None`       |
+| `get_str`       | `str` or `None`             | UTF-8 decode                     |
+| `put`           | `None`                      | Accepts `bytes` or `str`         |
+| `put_with_ttl`  | `None`                      | TTL in milliseconds              |
+| `get_and_touch` | `bytes` or `None`           | Read and restart the expiry      |
+| `delete`        | `None`                      | Remove one key                   |
+| `exists`        | `bool`                      | Presence check                   |
+| `scan_prefix`   | `list[tuple[bytes, bytes]]` | One prefix                       |
+| `scan_range`    | `list[tuple[bytes, bytes]]` | Half-open range, optional bounds |
+| `watch_prefix`  | `Watch`                     | Change stream                    |
 
 Keys and values accept `bytes`, `bytearray`, `memoryview`, or `str`. A string encodes as UTF-8. An output value is always `bytes`.
 
@@ -276,6 +276,14 @@ STORKV_TEST_URI=storkv://127.0.0.1:7878 python -m unittest discover -s bindings/
 ```
 
 The workspace test skips the networked section when `STORKV_TEST_URI` is unset.
+
+## Conditional writes
+
+The Python class does not define a `put_if` method yet. The C ABI exports `storkv_put_if`, so you can bind it with `ctypes` from the same shared library. The condition kinds are `Absent`, `Present`, `ExpectedSeq`, and `ExpectedValue`.
+
+A `StorkvPutCondition` holds the kind, the expected sequence, and the expected value slice. A `StorkvPutIfResult` holds `applied` and `seq`. A `ttl_ms` value of `0` writes a permanent key. On a mismatch, `applied` is `0` and `seq` holds the visible sequence, or `0` when the key is absent.
+
+Limitation: the C ABI has no merge function. Merge operators are available from Rust, the SDK, REST, and gRPC. Read [Conditional writes and merge operators](../guides/conditional-writes-and-merge.md).
 
 ## Related guides
 

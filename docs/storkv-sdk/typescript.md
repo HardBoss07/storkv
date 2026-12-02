@@ -8,7 +8,7 @@ The binding lives in `bindings/ts/src/index.ts`. Read the [C ABI reference](../r
 
 - Node.js 22 or later
 - npm
-- Rust 1.87 or later, to build the FFI library
+- Rust 1.100.0 or later, to build the FFI library
 
 Build the shared library:
 
@@ -40,7 +40,9 @@ scope.put("greeting", "hello");
 console.log(scope.getString("greeting"));
 
 scope.putWithTtl("session", "live", 900000);
-console.log(Buffer.from(scope.getAndTouch("session", 900000)!).toString("utf8"));
+console.log(
+  Buffer.from(scope.getAndTouch("session", 900000)!).toString("utf8"),
+);
 
 scope.put("scan:1", "one");
 scope.put("scan:2", "two");
@@ -86,29 +88,29 @@ The package uses ECMAScript modules. Set `"type": "module"` in your project and 
 
 ## API types
 
-| Type | Purpose |
-| :--- | :--- |
-| `Pool` | Pool handle |
-| `Scope` | Scope handle |
-| `Transaction` | Explicit OCC transaction |
-| `Watch` | Stream of change events |
-| `Entry` | Object with `key` and `value` byte arrays |
-| `Event` | Object with `kind`, `scopeId`, `seq`, `key`, and `value` |
-| `EventKind` | `Put`, `Delete`, or `DropScope` |
-| `Status` | Status values from `Ok` to `Internal` |
-| `StorkvError` | Error with a `status` property |
+| Type          | Purpose                                                  |
+| :------------ | :------------------------------------------------------- |
+| `Pool`        | Pool handle                                              |
+| `Scope`       | Scope handle                                             |
+| `Transaction` | Explicit OCC transaction                                 |
+| `Watch`       | Stream of change events                                  |
+| `Entry`       | Object with `key` and `value` byte arrays                |
+| `Event`       | Object with `kind`, `scopeId`, `seq`, `key`, and `value` |
+| `EventKind`   | `Put`, `Delete`, or `DropScope`                          |
+| `Status`      | Status values from `Ok` to `Internal`                    |
+| `StorkvError` | Error with a `status` property                           |
 
 ## Pool options
 
 `Pool.connect` takes an optional options object:
 
-| Option | Default | Effect |
-| :--- | :--- | :--- |
-| `healthCheck` | `true` | Probe idle clients before reuse |
-| `maxConnections` | 10 | Maximum simultaneous connections |
-| `minConnections` | 1 | Connections opened during connect |
-| `acquireTimeoutMs` | 0 | Zero selects the SDK default |
-| `idleTimeoutMs` | 0 | Zero disables idle expiry |
+| Option             | Default | Effect                            |
+| :----------------- | :------ | :-------------------------------- |
+| `healthCheck`      | `true`  | Probe idle clients before reuse   |
+| `maxConnections`   | 10      | Maximum simultaneous connections  |
+| `minConnections`   | 1       | Connections opened during connect |
+| `acquireTimeoutMs` | 0       | Zero selects the SDK default      |
+| `idleTimeoutMs`    | 0       | Zero disables idle expiry         |
 
 ```typescript
 const pool = Pool.connect("storkv://127.0.0.1:7878", {
@@ -119,18 +121,18 @@ const pool = Pool.connect("storkv://127.0.0.1:7878", {
 
 ## Scope methods
 
-| Method | Result | Notes |
-| :--- | :--- | :--- |
-| `get` | `Uint8Array \| null` | Missing key returns null |
-| `getString` | `string \| null` | UTF-8 decode |
-| `put` | `void` | Accepts `string` or `Uint8Array` |
-| `putWithTtl` | `void` | TTL in milliseconds |
-| `getAndTouch` | `Uint8Array \| null` | Read and restart the expiry |
-| `delete` | `void` | Remove one key |
-| `exists` | `boolean` | Presence check |
-| `scanPrefix` | `Entry[]` | One prefix |
-| `scanRange` | `Entry[]` | Half-open range, nullable bounds |
-| `watchPrefix` | `Watch` | Change stream |
+| Method        | Result               | Notes                            |
+| :------------ | :------------------- | :------------------------------- |
+| `get`         | `Uint8Array \| null` | Missing key returns null         |
+| `getString`   | `string \| null`     | UTF-8 decode                     |
+| `put`         | `void`               | Accepts `string` or `Uint8Array` |
+| `putWithTtl`  | `void`               | TTL in milliseconds              |
+| `getAndTouch` | `Uint8Array \| null` | Read and restart the expiry      |
+| `delete`      | `void`               | Remove one key                   |
+| `exists`      | `boolean`            | Presence check                   |
+| `scanPrefix`  | `Entry[]`            | One prefix                       |
+| `scanRange`   | `Entry[]`            | Half-open range, nullable bounds |
+| `watchPrefix` | `Watch`              | Change stream                    |
 
 Keys and values accept `string` or `Uint8Array`. A string encodes as UTF-8. An output value is always a `Uint8Array`.
 
@@ -140,7 +142,7 @@ The returned `Uint8Array` is a copy. The binding frees the native buffer before 
 
 koffi converts each input value to a temporary Node.js `Buffer`. The binding passes a pointer and a length to the C function. The buffer stays alive during the call.
 
-Output buffers are decoded into JavaScript arrays. The binding calls the native free function after each decode.
+The binding decodes output buffers into JavaScript arrays. The binding calls the native free function after each decode.
 
 The `seq` field is a `bigint`. Compare it with `===` against another `bigint`.
 
@@ -238,7 +240,10 @@ test("scan and transaction", () => {
   {
     using tx = pool.transaction();
     tx.put(scope, "ts:tx", "value");
-    assert.deepEqual(Buffer.from(tx.get(scope, "ts:tx")!), Buffer.from("value"));
+    assert.deepEqual(
+      Buffer.from(tx.get(scope, "ts:tx")!),
+      Buffer.from("value"),
+    );
     tx.commit();
   }
   assert.deepEqual(Buffer.from(scope.get("ts:tx")!), Buffer.from("value"));
@@ -279,6 +284,14 @@ STORKV_TEST_URI=storkv://127.0.0.1:7878 npm test
 ```
 
 The workspace test skips the networked section when `STORKV_TEST_URI` is unset.
+
+## Conditional writes
+
+The TypeScript class does not declare `storkv_put_if` yet. You can bind the exported function with koffi from the same library. The condition kinds are `Absent`, `Present`, `ExpectedSeq`, and `ExpectedValue`.
+
+A `StorkvPutCondition` holds the kind, the expected sequence, and the expected value slice. A `StorkvPutIfResult` holds `applied` and `seq`. A `ttl_ms` value of `0` writes a permanent key. On a mismatch, `applied` is `0` and `seq` holds the visible sequence, or `0` when the key is absent.
+
+Limitation: the C ABI has no merge function. Merge operators are available from Rust, the SDK, REST, and gRPC. Read [Conditional writes and merge operators](../guides/conditional-writes-and-merge.md).
 
 ## Related guides
 

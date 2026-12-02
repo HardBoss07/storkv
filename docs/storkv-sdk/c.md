@@ -7,7 +7,7 @@ Read the [C ABI reference](../reference/ffi-c-abi.md) for every signature, struc
 ## Prerequisites
 
 - A C99 compiler
-- Rust 1.87 or later, to build the FFI library
+- Rust 1.100.0 or later, to build the FFI library
 
 Build the shared library:
 
@@ -17,21 +17,21 @@ cargo build -p storkv-ffi
 
 The build writes one file to `target/debug`:
 
-| Platform | File |
-| :--- | :--- |
-| Windows | `storkv_ffi.dll` |
-| Linux | `libstorkv_ffi.so` |
-| macOS | `libstorkv_ffi.dylib` |
+| Platform | File                  |
+| :------- | :-------------------- |
+| Windows  | `storkv_ffi.dll`      |
+| Linux    | `libstorkv_ffi.so`    |
+| macOS    | `libstorkv_ffi.dylib` |
 
 The crate also builds a static library with the same base name. A static build does not need a runtime library path.
 
 Set the loader path at run time:
 
-| Platform | Command |
-| :--- | :--- |
-| Windows | Add `target\debug` to `PATH` |
-| Linux | `export LD_LIBRARY_PATH="$PWD/target/debug:$LD_LIBRARY_PATH"` |
-| macOS | `export DYLD_LIBRARY_PATH="$PWD/target/debug:$DYLD_LIBRARY_PATH"` |
+| Platform | Command                                                           |
+| :------- | :---------------------------------------------------------------- |
+| Windows  | Add `target\debug` to `PATH`                                      |
+| Linux    | `export LD_LIBRARY_PATH="$PWD/target/debug:$LD_LIBRARY_PATH"`     |
+| macOS    | `export DYLD_LIBRARY_PATH="$PWD/target/debug:$DYLD_LIBRARY_PATH"` |
 
 ## Compile a program
 
@@ -149,17 +149,17 @@ The `%.*s` format prints a byte buffer that has no NUL terminator. Cast `len` to
 
 The library allocates each output buffer on the Rust heap. You must return it with the matching free function:
 
-| Output | Free with |
-| :--- | :--- |
-| `StorkvBytes` from `storkv_get` or `storkv_get_and_touch` | `storkv_bytes_free` |
-| `StorkvEntry.key` and `StorkvEntry.value` | `storkv_entries_free` for the parent array |
-| `StorkvEntries` from a scan | `storkv_entries_free` |
-| `StorkvWatchEvent.key` and `StorkvWatchEvent.value` | `storkv_bytes_free` for each field |
-| `StorkvString` from `storkv_last_error_message` | `storkv_string_free` |
+| Output                                                    | Free with                                  |
+| :-------------------------------------------------------- | :----------------------------------------- |
+| `StorkvBytes` from `storkv_get` or `storkv_get_and_touch` | `storkv_bytes_free`                        |
+| `StorkvEntry.key` and `StorkvEntry.value`                 | `storkv_entries_free` for the parent array |
+| `StorkvEntries` from a scan                               | `storkv_entries_free`                      |
+| `StorkvWatchEvent.key` and `StorkvWatchEvent.value`       | `storkv_bytes_free` for each field         |
+| `StorkvString` from `storkv_last_error_message`           | `storkv_string_free`                       |
 
 Do not call `free` on an FFI buffer. Do not free one buffer twice. Do not read a buffer after you free it.
 
-An input `StorkvSlice` is borrowed only for the duration of one call. The library copies the bytes before the call returns. You can change or release the input buffer after the call.
+The library borrows an input `StorkvSlice` only for the duration of one call. The library copies the bytes before the call returns. You can change or release the input buffer after the call.
 
 A `StorkvSlice` with a null `data` pointer and a zero `len` is an empty value. In `storkv_scan_range`, a null pointer means an open bound.
 
@@ -228,12 +228,12 @@ A null `config` uses the default retry policy.
 
 `storkv_watch_prefix` creates a stream. `storkv_watch_next` waits for one event. A `timeout_ms` value of zero waits without a limit.
 
-| Return | Meaning |
-| :--- | :--- |
-| `Ok` | One event is in `out_event` |
+| Return    | Meaning                              |
+| :-------- | :----------------------------------- |
+| `Ok`      | One event is in `out_event`          |
 | `Timeout` | No event arrived before the deadline |
-| `Watch` | The stream ended |
-| Other | A failure with a message |
+| `Watch`   | The stream ended                     |
+| Other     | A failure with a message             |
 
 Free `event.key` and `event.value` after each successful call. Close the watch handle when you stop.
 
@@ -342,6 +342,33 @@ STORKV_TEST_URI=storkv://127.0.0.1:7878 ./target/c-ffi-test
 ```
 
 The test skips the networked section when `STORKV_TEST_URI` is unset.
+
+## Conditional writes
+
+The C ABI exports `storkv_put_if` for an atomic conditional write. The condition kinds are `Absent`, `Present`, `ExpectedSeq`, and `ExpectedValue`. The result struct holds `applied` and `seq`. A `ttl_ms` value of `0` writes a permanent key.
+
+```c
+#include "storkv.h"
+
+StorkvPutCondition condition = {
+    .kind = Absent,
+    .expected_seq = 0,
+    .expected_value = (StorkvSlice){0},
+};
+StorkvPutIfResult result;
+StorkvStatus status = storkv_put_if(
+    scope, slice_of("lock:job-42"), &condition, slice_of("worker-1"), 0, &result);
+if (status != Ok) {
+    return 1;
+}
+if (result.applied == 1) {
+    printf("stored at sequence %llu\n", (unsigned long long)result.seq);
+}
+```
+
+On a mismatch, `applied` is `0`. `seq` holds the visible sequence, or `0` when the key is absent.
+
+Limitation: the C ABI has no merge function. Merge operators are available from Rust, the SDK, REST, and gRPC. Read [Conditional writes and merge operators](../guides/conditional-writes-and-merge.md).
 
 ## Related guides
 
