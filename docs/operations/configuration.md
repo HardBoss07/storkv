@@ -76,7 +76,7 @@ Startup stops with an error in these cases:
 - The file cannot be read.
 - The file has invalid TOML.
 - The file has an unknown key.
-- A final listen address is empty or cannot be parsed.
+- A final listen address is empty or has an invalid format.
 
 The server validates the final values after the merge. A lower-precedence invalid value does not stop startup when a higher-precedence source replaces it.
 
@@ -90,7 +90,7 @@ This command starts only the native listener on `127.0.0.1:7878`. No admin liste
 
 ## Provision scopes from the file
 
-Add one `[[scopes]]` table for each scope that the server must create at startup. The server creates or verifies every declared scope before it opens the listeners. An existing scope keeps all of its keys and receives the declared TTL guardrails. Startup fails when an entry is invalid or a name is declared more than once.
+Add one `[[scopes]]` table for each scope that the server must create at startup. The server creates or verifies every declared scope before it opens the listeners. An existing scope keeps all of its keys and receives the declared TTL guardrails. Startup fails when an entry is invalid or the file declares a name more than once.
 
 On a daemon restart, the server keeps existing scope data. It also applies the declared `min_ttl_ms`, `max_ttl_ms`, `allow_permanent`, and `active_ttl_tracking` values again, so the guardrails stay enforced. The manifest does not store these guardrails. The configuration file is the source of truth for them.
 
@@ -148,7 +148,7 @@ On Unix, use a socket path:
   --strict-admin
 ```
 
-An existing socket file at the path is removed before the bind.
+The server removes an existing socket file at the path before the bind.
 
 On Unix, `storkvd` sets the socket directory mode to `0700` and the socket file mode to `0600`. Only the server user can connect. Startup fails when the server cannot apply these modes.
 
@@ -166,7 +166,13 @@ The native TCP listener supports built-in TLS. Pass both the certificate and the
 
 Both files use PEM format. You must pass both flags together. Startup fails when only one flag is set or when the server cannot read a file. The server also checks that the certificate and key form a valid server identity.
 
-TLS applies to the native TCP listener only. The HTTP, WebSocket, gRPC, Redis, and Memcached listeners stay plaintext. Put a TLS proxy in front of those listeners when you need encrypted access.
+A Rust client connects to this listener with `storkvs://host:port`. The client trusts the system roots by default and uses the bundled `webpki-roots` bundle when the system store is empty. Set `STORKV_CA_FILE` to a PEM file to trust a private or self-signed CA:
+
+```bash
+STORKV_CA_FILE=/etc/storkv/ca.pem ./target/release/storkvctl health --sock storkvs://127.0.0.1:7878
+```
+
+TLS applies to the native TCP listener only. The HTTP, WebSocket, gRPC, Redis, and Memcached listeners stay plaintext. Put a TLS proxy in front of those listeners when you need encrypted access. Read [TLS and authentication](tls-and-authentication.md) for the trust rules, the token rules, and the scope guardrails.
 
 ## Protect auxiliary transports
 
@@ -270,93 +276,11 @@ unsupported backup compression `gzip` (expected none, zstd, or lz4)
 
 ## Run a primary and a replica
 
-A primary serves reads and writes and streams committed WAL frames. A replica applies those frames and rejects writes.
-
-Start the primary:
-
-```bash
-./target/release/storkvd \
-  --data-dir ./data/primary \
-  --listen 127.0.0.1:7878 \
-  --role primary
-```
-
-Start the replica against the primary native address:
-
-```bash
-./target/release/storkvd \
-  --data-dir ./data/replica \
-  --listen 127.0.0.1:7979 \
-  --role replica \
-  --primary-uri storkv://127.0.0.1:7878
-```
-
-The replica needs the same scopes as the primary. Create them on both nodes, or apply the primary snapshot path. A replica reconnects with backoff and resumes from its last applied sequence.
-
-A replica serves reads at its configured consistency level. The default for a replica is `Eventual`. A client can change the level with `AsyncClient::set_consistency` or `StorkvPoolOptions::consistency`:
-
-| Level                                          | Replica behavior                                                       |
-| :--------------------------------------------- | :--------------------------------------------------------------------- |
-| `Consistency::Strong`                          | Reject data reads and writes with `NotPrimary`                         |
-| `Consistency::BoundedStaleness { max_lag_ms }` | Serve reads while lag stays at or below the bound; else `StaleReplica` |
-| `Consistency::Eventual`                        | Serve reads at any lag                                                 |
-
-The consistency level is per connection. Each connection starts from the server default. A `ConfigureConsistency` request changes only the connection that sent it. One client cannot change the read policy of another client.
-
-The server default is set at startup with `Server::with_consistency`. `StorkvPoolOptions::consistency` applies to each new networked connection that the pool opens.
-
-Replication is asynchronous. It has no quorum, leader election, or automatic failover.
+A primary streams committed WAL frames to a replica. A replica rejects writes and serves reads at its consistency level. Read [Replication](replication.md) for the startup commands, the resume cursor, the snapshot fallback, and the limits.
 
 ## Run in a container
 
-The repository root contains a multi-stage `Dockerfile`, a `docker-compose.yml`, and the `storkv.example.toml` reference file. The image builds `storkvd` and `storkvctl` in release mode on `rust:1.100-slim-trixie` and runs on `gcr.io/distroless/cc-debian13:nonroot`.
-
-The runtime image has no shell. It runs as UID and GID `65532`, which the distroless `nonroot` user owns. The builder pre-creates `/var/lib/storkv`, `/var/lib/storkv/backups`, and `/etc/storkv` with that owner. The `HEALTHCHECK` runs `storkvctl health --sock 127.0.0.1:7878` in exec form, so it needs no shell.
-
-Build and run one container:
-
-```bash
-docker build -t storkv .
-docker run --rm -p 7878:7878 -v storkv-data:/var/lib/storkv storkv
-```
-
-The same image is published to the GitHub Container Registry for `linux/amd64` and `linux/arm64` when a `v*` tag is pushed:
-
-```bash
-docker pull ghcr.io/hardboss07/storkv:latest
-```
-
-Use `docker-compose.yml` for a persistent deployment. Copy the example file first, then set `STORKV_CONFIG` to the copied path:
-
-```bash
-cp storkv.example.toml storkv.toml
-STORKV_CONFIG=./storkv.toml \
-STORKV_ADMIN_TOKEN="$(openssl rand -hex 32)" \
-STORKV_REDIS_PASSWORD="$(openssl rand -hex 32)" \
-docker compose up -d
-```
-
-The compose file mounts the configuration read-only at `/etc/storkv/storkv.toml`, keeps `/var/lib/storkv` in the `storkv-data` named volume, and maps the native, HTTP, WebSocket, gRPC, Redis, and Memcached ports. It also demonstrates the `STORKV_*` overrides for the listen addresses, the replication role, the admin token, the Redis password, and backup settings. Every variable in the compose file is declared by `storkvd`. The daemon has no etcd listener flag, so the compose file sets no etcd variable. When `STORKV_CONFIG` is unset, the compose file mounts `storkv.example.toml`, so the environment values alone define the runtime.
-
-Start the primary and the replica together with the replica profile:
-
-```bash
-docker compose --profile replica up -d
-```
-
-The replica reads from `storkv://storkv:7878`, stores its data in `storkv-replica-data`, and publishes the native listener on host port `7978`.
-
-> [!WARNING]
-> The compose defaults `STORKV_ADMIN_TOKEN` and `STORKV_REDIS_PASSWORD` to `change-me-in-production`. Replace both values before you expose any listener.
-
-To refresh an existing deployment:
-
-```bash
-docker compose pull
-docker compose up -d
-```
-
-The `.github/workflows/docker.yml` workflow checks that the image builds on pull requests and pushes the multi-arch image to GHCR on `v*` tags.
+The repository ships a multi-stage `Dockerfile`, a `docker-compose.yml`, and the `storkv.example.toml` reference file. Read [Container deployment](container-deployment.md) for the image stages, the port map, the volume layout, the health check, the replica profile, and the image tags.
 
 ## Embedded options
 
@@ -369,16 +293,26 @@ use storkv_core::{Db, DbOptions};
 let options = DbOptions {
     max_wal_pin_bytes: 128 * 1024 * 1024,
     max_wal_pin_age: Duration::from_secs(120),
+    enable_background_compaction: true,
+    ..DbOptions::default()
 };
 let db = Db::open("./data/storkv", options)?;
 ```
 
-| Field               | Default | Effect                              |
-| :------------------ | :------ | :---------------------------------- |
-| `max_wal_pin_bytes` | 64 MiB  | Memtable size that triggers a flush |
-| `max_wal_pin_age`   | 60 s    | Memtable age that triggers a flush  |
+| Field                                 | Type          | Default | Effect                                                        |
+| :------------------------------------ | :------------ | :------ | :------------------------------------------------------------ |
+| `max_wal_pin_bytes`                   | `usize`       | 64 MiB  | Maximum WAL bytes that an active reader may pin               |
+| `max_wal_pin_age`                     | `Duration`    | 60 s    | Maximum time that an active reader may pin the WAL            |
+| `enable_background_compaction`        | `bool`        | `false` | Start the autonomous compaction scheduler                     |
+| `l0_compaction_trigger`               | `usize`       | 4       | L0 SSTable count that wakes the scheduler                     |
+| `max_background_compactions`          | `usize`       | 2       | Maximum concurrent background compactions                     |
+| `compaction_rate_limit_bytes_per_sec` | `Option<u64>` | `None`  | Write rate limit during compaction; `None` is no limit        |
+| `block_cache_bytes`                   | `usize`       | 64 MiB  | Shared SSTable block cache budget                             |
+| `max_total_wal_bytes`                 | `u64`         | 256 MiB | Maximum unflushed WAL bytes; `0` disables the watermark       |
+| `l0_slowdown_writes_trigger`          | `usize`       | 8       | L0 count that starts progressive write slowdown; `0` disables |
+| `l0_stop_writes_trigger`              | `usize`       | 12      | L0 count that stops foreground writes; `0` disables           |
 
-The daemon always uses the default `DbOptions`.
+The daemon always uses the default `DbOptions`. Read [Compaction and tuning](compaction-and-tuning.md) for the trigger values.
 
 ## Tuning flags that do not exist
 

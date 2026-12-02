@@ -167,6 +167,12 @@ storkvd --tls-cert server.crt --tls-key server.key
 
 You must pass both flags. TLS applies to the native listener only.
 
+A Rust client connects to that listener with `storkvs://host:port`. The client trusts the system roots by default and uses the bundled `webpki-roots` bundle when the system store is empty. Set `STORKV_CA_FILE` to a PEM file to trust a private or self-signed CA:
+
+```bash
+STORKV_CA_FILE=./ca.pem ./target/release/storkvctl health --sock storkvs://127.0.0.1:7878
+```
+
 The HTTP, WebSocket, gRPC, Redis, and Memcached listeners stay plaintext. The `https://` and `wss://` URI schemes in the Rust client still use the plaintext backends. Put a TLS proxy in front of those listeners when you need encryption:
 
 ```text
@@ -174,6 +180,8 @@ client -> TLS proxy (443) -> storkvd HTTP (8080)
 ```
 
 Connect the client to the proxy address with `http://` or `ws://` when the proxy forwards plaintext to `storkvd`.
+
+Read [TLS and authentication](../operations/tls-and-authentication.md) for every flag, token rule, and scope guardrail.
 
 ## Related guides
 

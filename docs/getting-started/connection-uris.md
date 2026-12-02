@@ -7,6 +7,7 @@ The StorKV clients select a transport from a connection URI. `AsyncClient::conne
 | URI form               | Transport          | Default port | Notes                                        |
 | :--------------------- | :----------------- | :----------- | :------------------------------------------- |
 | `storkv://host:port`   | Native TCP         | None         | Port is required                             |
+| `storkvs://host:port`  | Native TLS         | None         | Port is required; encrypted native protocol  |
 | `tcp://host:port`      | Native TCP         | None         | Alias for `storkv://`                        |
 | `host:port`            | Native TCP         | None         | Bare address keeps the historical meaning    |
 | `unix:///path/to.sock` | Native Unix socket | Not used     | The path must be absolute                    |
@@ -35,6 +36,7 @@ assert_eq!(target, "/run/storkv/admin.sock");
 | Value        | Meaning                       |
 | :----------- | :---------------------------- |
 | `NativeTcp`  | Native protocol over TCP      |
+| `NativeTls`  | Native protocol over TLS      |
 | `NativeUnix` | Native protocol over a socket |
 | `Http`       | HTTP binary tunnel            |
 | `WebSocket`  | WebSocket binary frames       |
@@ -62,7 +64,7 @@ The client keeps the URI target after it strips the scheme.
 - For `http://127.0.0.1:8080`, the HTTP backend appends `/v1/rpc`.
 - For `http://127.0.0.1:8080/v1/rpc`, the backend keeps the path.
 
-A trailing slash is removed from `storkv://`, `tcp://`, and `grpc://` targets.
+The parser removes a trailing slash from `storkv://`, `tcp://`, and `grpc://` targets.
 
 ## Query parameters
 
@@ -72,12 +74,15 @@ Use the REST API query strings for REST options such as `ttl_ms`, `prefix`, `sta
 
 ## Credentials and TLS
 
-The client URI parser has no user-info or TLS option fields.
+The client URI parser has no user-info fields. TLS comes from the scheme:
 
-- The native TCP listener on `storkvd` supports built-in TLS with `--tls-cert` and `--tls-key`. The Rust client has no TLS option for `storkv://` or `tcp://`, so these URIs open a plaintext socket. Use a TLS proxy when the client must encrypt native traffic.
+- The native TCP listener on `storkvd` supports built-in TLS with `--tls-cert` and `--tls-key`. A `storkvs://host:port` URI opens a TLS connection to that listener. A `storkv://` or `tcp://` URI opens a plaintext socket.
+- The TLS client trusts the system roots by default. When the system store is empty, it uses the bundled `webpki-roots` bundle. Set the `STORKV_CA_FILE` environment variable to a PEM file to trust a private or self-signed CA.
 - The parser accepts `https://` and `wss://` schemes, but the current HTTP and WebSocket backends do not add a TLS layer. Use a local TLS proxy in front of `storkvd` and connect to the proxy with `http://` or `ws://`.
 - gRPC uses h2c over plaintext. A `grpc://host:port` target connects with `http://host:port`.
 - Admin tokens are request headers, not URI fields. Use `x-storkv-admin-token` or an `Authorization: Bearer` header on HTTP requests.
+
+Read [TLS and authentication](../operations/tls-and-authentication.md) for the server flags and the trust rules.
 
 ## No multi-URI failover
 
