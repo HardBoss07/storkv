@@ -10,6 +10,7 @@ members = [
     "crates/storkv-sdk",
     "crates/storkv-ffi",
     "xtask",
+    "benchmarks",
 ]
 
 [workspace.package]

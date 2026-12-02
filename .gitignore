@@ -53,6 +53,12 @@ diff.txt
 # Release packaging output (cargo xtask dist)
 /dist/
 
+# Benchmark report output
+/bench-*.json
+/bench-embedded-load.json
+/bench-embedded-wb.json
+/bench-server-wa.json
+
 # OS and editor metadata
 .DS_Store
 Thumbs.db
