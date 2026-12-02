@@ -8,10 +8,14 @@ use std::path::{Path, PathBuf};
 
 use crate::error::{Result, XtaskError};
 
-mod drift;
-mod links;
-mod prose;
-mod rustdoc;
+#[doc(hidden)]
+pub mod drift;
+#[doc(hidden)]
+pub mod links;
+#[doc(hidden)]
+pub mod prose;
+#[doc(hidden)]
+pub mod rustdoc;
 
 /// One `file:line: rule: message` diagnostic.
 pub(crate) type Diagnostics = Vec<String>;
@@ -69,7 +73,8 @@ pub(crate) fn report(
 }
 
 /// Return the path used in a diagnostic, relative to the workspace root.
-pub(crate) fn label(root: &Path, path: &Path) -> String {
+#[doc(hidden)]
+pub fn label(root: &Path, path: &Path) -> String {
     path.strip_prefix(root).map_or_else(
         |_| path.to_string_lossy().into_owned(),
         |relative| {
@@ -107,17 +112,4 @@ fn markdown_files(root: &Path) -> Result<Vec<PathBuf>> {
     }
     files.sort();
     Ok(files)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::label;
-    use std::path::Path;
-
-    #[test]
-    fn label_uses_forward_slashes() {
-        let root = Path::new("root");
-        let path = root.join("docs").join("guide.md");
-        assert_eq!(label(root, &path), "docs/guide.md");
-    }
 }

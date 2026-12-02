@@ -3,7 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Collect heading anchors and keep GitHub-style suffixes for duplicates.
-pub(super) fn collect_headings(text: &str) -> BTreeSet<String> {
+#[doc(hidden)]
+pub fn collect_headings(text: &str) -> BTreeSet<String> {
     let mut headings = BTreeSet::new();
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     let mut in_fence = false;
@@ -41,7 +42,8 @@ pub(super) fn collect_headings(text: &str) -> BTreeSet<String> {
     headings
 }
 
-fn slug(heading: &str) -> String {
+#[doc(hidden)]
+pub fn slug(heading: &str) -> String {
     let mut slug = String::new();
     for character in heading.trim().chars() {
         if character.is_alphanumeric() {
@@ -53,22 +55,4 @@ fn slug(heading: &str) -> String {
         }
     }
     slug
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{collect_headings, slug};
-
-    #[test]
-    fn slug_matches_github() {
-        assert_eq!(slug("Conditional write"), "conditional-write");
-        assert_eq!(slug("`put_if` versus `put-if`"), "put_if-versus-put-if");
-    }
-
-    #[test]
-    fn duplicate_headings_get_suffixes() {
-        let headings = collect_headings("# Same\n# Same\n");
-        assert!(headings.contains("same"));
-        assert!(headings.contains("same-1"));
-    }
 }

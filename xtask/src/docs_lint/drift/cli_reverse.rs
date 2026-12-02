@@ -47,7 +47,8 @@ pub(super) fn check(root: &Path, files: &[PathBuf], diagnostics: &mut Diagnostic
 }
 
 /// Extract every `#[arg(long)]` flag name from a Clap source file.
-fn long_flags(source: &str) -> Vec<String> {
+#[doc(hidden)]
+pub fn long_flags(source: &str) -> Vec<String> {
     flag_specs(source)
         .into_iter()
         .map(|(name, _)| name)
@@ -139,7 +140,8 @@ fn field_parts(line: &str) -> Option<(&str, &str)> {
 }
 
 /// Join backslash continuations and keep the lines that invoke a binary.
-fn invocations(text: &str) -> Vec<(usize, String)> {
+#[doc(hidden)]
+pub fn invocations(text: &str) -> Vec<(usize, String)> {
     let mut result = Vec::new();
     let mut current = String::new();
     let mut start = 1;
@@ -166,7 +168,8 @@ fn invocations(text: &str) -> Vec<(usize, String)> {
 ///
 /// A token that directly follows a value flag is its value. The scan skips it,
 /// so a value such as `--bucket` is not reported as a flag.
-fn unknown_flags(command: &str, valid: &[String], values: &[String]) -> Vec<String> {
+#[doc(hidden)]
+pub fn unknown_flags(command: &str, valid: &[String], values: &[String]) -> Vec<String> {
     let tokens: Vec<&str> = command.split_whitespace().collect();
     let mut flags = Vec::new();
     let mut index = 0;
@@ -201,42 +204,4 @@ fn unknown_flags(command: &str, valid: &[String], values: &[String]) -> Vec<Stri
     flags.sort();
     flags.dedup();
     flags
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{invocations, long_flags, unknown_flags};
-
-    #[test]
-    fn extracts_multiline_flags() {
-        let source = "struct Args {\n    #[arg(\n        long,\n        env = \"STORKV_DATA_DIR\"\n    )]\n    pub(super) data_dir: String,\n    #[arg(long = \"backup-pipe-arg\")]\n    pub(super) backup_pipe_args: Vec<String>,\n}\n";
-        assert_eq!(long_flags(source), ["--backup-pipe-arg", "--data-dir"]);
-    }
-
-    #[test]
-    fn joins_continuation_lines() {
-        let text = "# title\nstorkvd \\\n  --data-dir ./data \\\n  --listen 127.0.0.1:7878\n";
-        let commands = invocations(text);
-        assert_eq!(commands.len(), 1);
-        assert_eq!(commands[0].0, 2);
-        assert!(commands[0].1.contains("--listen"));
-    }
-
-    #[test]
-    fn reports_unknown_flags_only() {
-        let valid = ["--data-dir".to_owned(), "--listen".to_owned()];
-        let command = "storkvd --data-dir x --typo y --<flag>";
-        assert_eq!(unknown_flags(command, &valid, &[]), ["--typo"]);
-    }
-
-    #[test]
-    fn skips_a_value_that_starts_with_dashes() {
-        let valid = ["--backup-pipe-arg".to_owned()];
-        let values = ["--backup-pipe-arg".to_owned()];
-        let command = "storkvd --backup-pipe-arg --bucket --backup-pipe-arg prod";
-        assert_eq!(
-            unknown_flags(command, &valid, &values),
-            Vec::<String>::new()
-        );
-    }
 }

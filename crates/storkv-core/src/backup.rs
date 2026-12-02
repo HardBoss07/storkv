@@ -11,7 +11,8 @@ mod retention;
 mod scheduler;
 mod sink;
 mod sink_local;
-mod sink_pipe;
+#[doc(hidden)]
+pub mod sink_pipe;
 mod verify;
 mod wal_index;
 

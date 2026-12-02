@@ -102,7 +102,8 @@ pub(super) fn check_terminology(
     }
 }
 
-fn is_procedural(text: &str) -> bool {
+#[doc(hidden)]
+pub fn is_procedural(text: &str) -> bool {
     let trimmed = text.trim_start();
     if trimmed.starts_with("- ") || trimmed.starts_with("* ") || trimmed.starts_with('|') {
         return true;
@@ -118,7 +119,8 @@ fn is_procedural(text: &str) -> bool {
     digits > 0
 }
 
-pub(super) fn without_inline_code(text: &str) -> String {
+#[doc(hidden)]
+pub fn without_inline_code(text: &str) -> String {
     let mut output = String::with_capacity(text.len());
     let mut in_code = false;
     for character in text.chars() {
@@ -132,22 +134,4 @@ pub(super) fn without_inline_code(text: &str) -> String {
         }
     }
     output
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{is_procedural, without_inline_code};
-
-    #[test]
-    fn inline_code_is_removed() {
-        let stripped = without_inline_code("use `storkvctl` now");
-        assert!(!stripped.contains("storkvctl"));
-        assert!(stripped.starts_with("use "));
-    }
-
-    #[test]
-    fn list_items_are_procedural() {
-        assert!(is_procedural("- Run the command."));
-        assert!(!is_procedural("The command runs."));
-    }
 }

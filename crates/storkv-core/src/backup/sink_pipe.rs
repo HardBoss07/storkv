@@ -10,7 +10,8 @@ use super::config::BackupCompression;
 use super::manifest::{BackupManifest, MANIFEST_FILENAME};
 use super::sink::{BackupSink, PruneReport, RetentionPlan, SinkKind, SinkStatus};
 
-mod archive;
+#[doc(hidden)]
+pub mod archive;
 mod process;
 
 use archive::{ArchiveEntry, EntrySource};

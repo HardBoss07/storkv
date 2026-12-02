@@ -80,7 +80,8 @@ fn check_file(
     Ok(())
 }
 
-fn db_options_fields(source: &str) -> Vec<String> {
+#[doc(hidden)]
+pub fn db_options_fields(source: &str) -> Vec<String> {
     let Some((_, remainder)) = source.split_once("pub struct DbOptions {") else {
         return Vec::new();
     };
@@ -98,7 +99,8 @@ fn db_options_fields(source: &str) -> Vec<String> {
         .collect()
 }
 
-fn v1_routes(source: &str) -> Vec<String> {
+#[doc(hidden)]
+pub fn v1_routes(source: &str) -> Vec<String> {
     let mut routes = Vec::new();
     let mut rest = source;
     while let Some(position) = rest.find("\"/v1/") {
@@ -114,7 +116,8 @@ fn v1_routes(source: &str) -> Vec<String> {
     routes
 }
 
-fn cli_flags(source: &str) -> Vec<String> {
+#[doc(hidden)]
+pub fn cli_flags(source: &str) -> Vec<String> {
     let Some((_, remainder)) = source.split_once("struct Args {") else {
         return Vec::new();
     };
@@ -148,7 +151,8 @@ fn explicit_long(attributes: &str) -> Option<String> {
     Some(format!("--{}", &rest[..end]))
 }
 
-fn rpc_names(source: &str) -> Vec<String> {
+#[doc(hidden)]
+pub fn rpc_names(source: &str) -> Vec<String> {
     source
         .lines()
         .filter_map(|line| {
@@ -159,7 +163,8 @@ fn rpc_names(source: &str) -> Vec<String> {
         .collect()
 }
 
-fn toml_keys(source: &str) -> Vec<String> {
+#[doc(hidden)]
+pub fn toml_keys(source: &str) -> Vec<String> {
     source
         .lines()
         .filter_map(|line| {
@@ -178,39 +183,4 @@ fn toml_keys(source: &str) -> Vec<String> {
             Some(key.to_owned())
         })
         .collect()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{cli_flags, db_options_fields, rpc_names, toml_keys, v1_routes};
-
-    #[test]
-    fn extracts_option_fields() {
-        let source = "pub struct DbOptions {\n    /// docs\n    pub first: usize,\n    pub second: bool,\n}\n";
-        assert_eq!(db_options_fields(source), ["first", "second"]);
-    }
-
-    #[test]
-    fn extracts_v1_routes() {
-        let source = r#".route("/v1/health", get(health))"#;
-        assert_eq!(v1_routes(source), ["/v1/health"]);
-    }
-
-    #[test]
-    fn extracts_cli_flags() {
-        let source = "struct Args {\n    #[arg(long)]\n    pub(super) data_dir: String,\n    #[arg(long = \"backup-pipe-arg\")]\n    pub(super) backup_pipe_args: Vec<String>,\n}\n";
-        assert_eq!(cli_flags(source), ["--data-dir", "--backup-pipe-arg"]);
-    }
-
-    #[test]
-    fn extracts_rpc_names() {
-        let source = "service Storkv {\n  rpc Get(GetRequest) returns (GetReply);\n}\n";
-        assert_eq!(rpc_names(source), ["Get"]);
-    }
-
-    #[test]
-    fn extracts_toml_keys() {
-        let source = "# data_dir = \"./data\"\n# [[scopes]]\n#   name = \"x\"\n";
-        assert_eq!(toml_keys(source), ["data_dir", "name"]);
-    }
 }

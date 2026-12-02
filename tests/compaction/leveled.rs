@@ -1,6 +1,9 @@
 use crate::common;
+use bytes::Bytes;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
+use storkv_core::compaction::leveled::apply_to_levels;
+use storkv_core::manifest::SstFileMeta;
 use storkv_core::{Durability, Retention, ScopeOptions};
 
 #[test]
@@ -73,4 +76,35 @@ fn test_leveled_compaction_over_10k_keys() {
         let value = db.get(&scope, key.as_bytes()).unwrap().unwrap();
         assert_eq!(value.as_ref(), format!("v:{id:05}").as_bytes());
     }
+}
+
+const fn file_meta(level: u8, file_num: u64) -> SstFileMeta {
+    SstFileMeta {
+        level,
+        scope_id: 7,
+        file_num,
+        file_size: 1,
+        min_seq: 1,
+        max_seq: 1,
+        max_expires_at_ms: 0,
+        min_key: Bytes::from_static(b"a"),
+        max_key: Bytes::from_static(b"z"),
+    }
+}
+
+#[test]
+fn compaction_keeps_l0_files_appended_after_source_selection() {
+    let levels = parking_lot::RwLock::new(std::collections::BTreeMap::from([
+        (0, vec![file_meta(0, 1), file_meta(0, 2)]),
+        (1, vec![file_meta(1, 3)]),
+    ]));
+    let sources = vec![(0, file_meta(0, 1))];
+    apply_to_levels(&levels, &sources, Some(file_meta(1, 4)));
+
+    let levels = levels.read();
+    let l0: Vec<u64> = levels[&0].iter().map(|file| file.file_num).collect();
+    assert_eq!(l0, vec![2], "a concurrent L0 flush must survive");
+    let l1: Vec<u64> = levels[&1].iter().map(|file| file.file_num).collect();
+    drop(levels);
+    assert_eq!(l1, vec![3, 4]);
 }

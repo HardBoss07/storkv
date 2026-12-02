@@ -95,7 +95,8 @@ pub(super) fn check(
 }
 
 /// Return the text after a `///` or `//!` prefix.
-fn doc_text(line: &str) -> Option<&str> {
+#[doc(hidden)]
+pub fn doc_text(line: &str) -> Option<&str> {
     let trimmed = line.trim_start();
     if trimmed.starts_with("////") {
         return None;
@@ -107,28 +108,10 @@ fn doc_text(line: &str) -> Option<&str> {
 }
 
 /// Return true for the standard Rustdoc section headings.
-fn is_section_header(text: &str) -> bool {
+#[doc(hidden)]
+pub fn is_section_header(text: &str) -> bool {
     let Some(heading) = text.strip_prefix('#') else {
         return false;
     };
     matches!(heading.trim(), "Examples" | "Errors" | "Panics" | "Safety")
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{doc_text, is_section_header};
-
-    #[test]
-    fn strips_doc_prefixes() {
-        assert_eq!(doc_text("    /// text"), Some("text"));
-        assert_eq!(doc_text("//! inner"), Some("inner"));
-        assert_eq!(doc_text("//// plain comment"), None);
-        assert_eq!(doc_text("let x = 1;"), None);
-    }
-
-    #[test]
-    fn detects_section_headers() {
-        assert!(is_section_header("# Errors"));
-        assert!(!is_section_header("# Example"));
-    }
 }

@@ -6,7 +6,8 @@ use grep_matcher::Matcher;
 use grep_regex::RegexMatcher;
 use grep_searcher::{Searcher, sinks::UTF8};
 
-mod text;
+#[doc(hidden)]
+pub mod text;
 
 use super::{Diagnostics, report};
 use crate::error::{Result, XtaskError};

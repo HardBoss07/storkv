@@ -75,7 +75,8 @@ fn check_language(
     Ok(())
 }
 
-fn python_methods(source: &str) -> Vec<String> {
+#[doc(hidden)]
+pub fn python_methods(source: &str) -> Vec<String> {
     source
         .lines()
         .filter_map(|line| {
@@ -92,7 +93,8 @@ fn python_methods(source: &str) -> Vec<String> {
         .collect()
 }
 
-fn typescript_methods(source: &str) -> Vec<String> {
+#[doc(hidden)]
+pub fn typescript_methods(source: &str) -> Vec<String> {
     source
         .lines()
         .filter_map(|line| {
@@ -114,7 +116,8 @@ fn typescript_methods(source: &str) -> Vec<String> {
         .collect()
 }
 
-fn cpp_methods(source: &str) -> Vec<String> {
+#[doc(hidden)]
+pub fn cpp_methods(source: &str) -> Vec<String> {
     source
         .lines()
         .filter_map(|line| {
@@ -147,7 +150,8 @@ fn cpp_methods(source: &str) -> Vec<String> {
         .collect()
 }
 
-fn java_methods(source: &str) -> Vec<String> {
+#[doc(hidden)]
+pub fn java_methods(source: &str) -> Vec<String> {
     source
         .lines()
         .filter_map(|line| {
@@ -177,35 +181,4 @@ fn identifier(name: &str) -> bool {
         && name
             .chars()
             .all(|character| character.is_ascii_alphanumeric() || character == '_')
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{cpp_methods, java_methods, python_methods, typescript_methods};
-
-    #[test]
-    fn extracts_python_methods() {
-        let source = "class Scope:\n    def get(self):\n        pass\n    def _hidden(self):\n";
-        assert_eq!(python_methods(source), ["get"]);
-    }
-
-    #[test]
-    fn extracts_typescript_methods() {
-        let source =
-            "export class Pool {\n  static connect(uri: string) {}\n  raw() {}\n  close() {}\n}\n";
-        assert_eq!(typescript_methods(source), ["connect", "close"]);
-    }
-
-    #[test]
-    fn extracts_cpp_methods() {
-        let source = "class Scope {\n    void put(int value) {}\n    void reset() {}\n};\n";
-        assert_eq!(cpp_methods(source), ["put"]);
-    }
-
-    #[test]
-    fn extracts_java_methods() {
-        let source =
-            "class Scope {\n    public void put(int value) {}\n    private void hidden() {}\n}\n";
-        assert_eq!(java_methods(source), ["put"]);
-    }
 }

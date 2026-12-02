@@ -1,7 +1,8 @@
 //! Compaction policy dispatch plus leveled and FIFO implementations.
 
 mod fifo;
-mod leveled;
+#[doc(hidden)]
+pub mod leveled;
 mod leveled_range;
 mod leveled_select;
 mod merge;

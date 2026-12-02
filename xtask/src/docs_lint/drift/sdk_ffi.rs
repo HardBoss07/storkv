@@ -85,7 +85,8 @@ fn verify(
     }
 }
 
-fn ffi_symbols(source: &str) -> Vec<String> {
+#[doc(hidden)]
+pub fn ffi_symbols(source: &str) -> Vec<String> {
     source
         .lines()
         .filter_map(|line| {
@@ -99,7 +100,8 @@ fn ffi_symbols(source: &str) -> Vec<String> {
         .collect()
 }
 
-fn rust_sdk_methods(source: &str) -> Vec<String> {
+#[doc(hidden)]
+pub fn rust_sdk_methods(source: &str) -> Vec<String> {
     source
         .lines()
         .filter_map(|line| {
@@ -114,27 +116,4 @@ fn rust_sdk_methods(source: &str) -> Vec<String> {
             Some(name)
         })
         .collect()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{ffi_symbols, rust_sdk_methods};
-
-    #[test]
-    fn extracts_c_symbols() {
-        let source = "pub unsafe extern \"C\" fn storkv_put(\n    scope: *mut Handle,\n) {\n}\n";
-        assert_eq!(ffi_symbols(source), ["storkv_put"]);
-    }
-
-    #[test]
-    fn ignores_non_storkv_externs() {
-        let source = "pub extern \"C\" fn other() {}\n";
-        assert_eq!(ffi_symbols(source), Vec::<String>::new());
-    }
-
-    #[test]
-    fn extracts_rust_async_methods() {
-        let source = "impl Scope {\n    pub async fn put(&self) {}\n    pub async fn new() {}\n}\n";
-        assert_eq!(rust_sdk_methods(source), ["put"]);
-    }
 }

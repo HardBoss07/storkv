@@ -15,6 +15,8 @@
 
 mod common;
 
+#[path = "backup_watch/archive.rs"]
+mod archive;
 #[path = "backup_watch/chaos.rs"]
 mod chaos;
 #[path = "backup_watch/checkpoint.rs"]

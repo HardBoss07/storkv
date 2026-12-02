@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 use super::{Diagnostics, label, report};
 use crate::error::Result;
 
-mod headings;
+#[doc(hidden)]
+pub mod headings;
 
 use headings::collect_headings;
 
@@ -180,7 +181,8 @@ fn extract_links(text: &str) -> Vec<(usize, String)> {
     links
 }
 
-fn clean_target(target: &str) -> String {
+#[doc(hidden)]
+pub fn clean_target(target: &str) -> String {
     let target = target.trim();
     let target = target.strip_prefix('<').map_or(target, |inner| {
         inner.split_once('>').map_or(inner, |(path, _)| path)
@@ -190,15 +192,4 @@ fn clean_target(target: &str) -> String {
         .next()
         .map_or(target, |path| path)
         .to_owned()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::clean_target;
-
-    #[test]
-    fn targets_drop_titles() {
-        assert_eq!(clean_target("page.md \"title\""), "page.md");
-        assert_eq!(clean_target("<page.md>"), "page.md");
-    }
 }

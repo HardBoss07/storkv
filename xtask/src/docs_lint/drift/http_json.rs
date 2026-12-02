@@ -48,7 +48,8 @@ fn fields_of(source: &str) -> Vec<String> {
 }
 
 /// Return every `"name":` object key.
-fn response_keys(source: &str) -> Vec<String> {
+#[doc(hidden)]
+pub fn response_keys(source: &str) -> Vec<String> {
     let mut keys = Vec::new();
     let mut rest = source;
     while let Some(position) = rest.find('"') {
@@ -68,7 +69,8 @@ fn response_keys(source: &str) -> Vec<String> {
 }
 
 /// Return every literal name passed to `.get("name")`.
-fn request_fields(source: &str) -> Vec<String> {
+#[doc(hidden)]
+pub fn request_fields(source: &str) -> Vec<String> {
     let mut names = Vec::new();
     let mut rest = source;
     while let Some(position) = rest.find(".get(\"") {
@@ -87,27 +89,4 @@ fn request_fields(source: &str) -> Vec<String> {
         rest = &after[end..];
     }
     names
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{request_fields, response_keys};
-
-    #[test]
-    fn extracts_response_keys() {
-        let source = "json!({\"found\": true, \"value_b64\": encode_base64(&bytes)})\n";
-        assert_eq!(response_keys(source), ["found", "value_b64"]);
-    }
-
-    #[test]
-    fn ignores_string_values() {
-        let source = "json!(\"kind\": \"put\")\n";
-        assert_eq!(response_keys(source), ["kind"]);
-    }
-
-    #[test]
-    fn extracts_request_fields() {
-        let source = "parsed.get(\"dest_dir\").and_then(Value::as_str);\nquery.get(name);\n";
-        assert_eq!(request_fields(source), ["dest_dir"]);
-    }
 }
