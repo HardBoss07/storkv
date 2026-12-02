@@ -200,7 +200,11 @@ fn directory_size(directory: &Path) -> Result<u64> {
     Ok(total)
 }
 
-const fn sync_directory(directory: &Path) {
+#[expect(
+    clippy::missing_const_for_fn,
+    reason = "file I/O is not allowed in a const function on Unix"
+)]
+fn sync_directory(directory: &Path) {
     #[cfg(unix)]
     if let Ok(file) = std::fs::File::open(directory) {
         let _ = file.sync_all();
