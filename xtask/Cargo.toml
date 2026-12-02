@@ -16,4 +16,8 @@ path = "src/main.rs"
 
 [dependencies]
 ctrlc.workspace = true
+grep-matcher.workspace = true
+grep-regex.workspace = true
+grep-searcher.workspace = true
+ignore.workspace = true
 rcgen.workspace = true

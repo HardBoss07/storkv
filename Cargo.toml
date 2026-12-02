@@ -46,9 +46,13 @@ crossterm = "0.29"
 ctrlc = "3"
 fs2 = "0.4"
 futures-util = "0.3"
+grep-matcher = "0.1"
+grep-regex = "0.1"
+grep-searcher = "0.1"
 http = "1"
 http-body-util = "0.1"
 hyper = { version = "1", features = ["client", "http1", "http2"] }
+ignore = "0.4"
 hyper-util = { version = "0.1", features = [
     "client-legacy",
     "http1",

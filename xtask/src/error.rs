@@ -24,6 +24,8 @@ pub enum XtaskError {
     Layout(String),
     /// The generated C header is stale.
     StaleHeader(String),
+    /// The documentation lint found violations.
+    DocsLint(String),
 }
 
 impl fmt::Display for XtaskError {
@@ -43,6 +45,7 @@ impl fmt::Display for XtaskError {
             Self::InvalidArgument(message) => write!(formatter, "invalid argument: {message}"),
             Self::Layout(message) => write!(formatter, "layout error: {message}"),
             Self::StaleHeader(message) => write!(formatter, "stale header: {message}"),
+            Self::DocsLint(message) => write!(formatter, "docs lint: {message}"),
         }
     }
 }

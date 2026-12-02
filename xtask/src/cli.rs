@@ -15,6 +15,8 @@ pub enum Action {
     Help,
     /// Regenerate the C header and fail when it changes.
     VerifyHeaders,
+    /// Check the Markdown documentation for style and link problems.
+    DocsLint,
 }
 
 /// Options for the `dist` command.
@@ -75,6 +77,7 @@ pub fn parse(arguments: impl Iterator<Item = String>) -> Result<Action> {
         "test" => parse_test(arguments).map(Action::Test),
         "sandbox" => parse_sandbox(arguments).map(Action::Sandbox),
         "verify-headers" => Ok(Action::VerifyHeaders),
+        "docs-lint" => Ok(Action::DocsLint),
         other => Err(XtaskError::InvalidArgument(format!(
             "unknown command `{other}`"
         ))),
@@ -89,7 +92,8 @@ pub const fn usage() -> &'static str {
      \x20 test <fast|pr|full|bindings|all> [--live-uri <URI>] [--with-server]\n\
      \x20      [--proptest-cases <N>]\n\
      \x20 sandbox [--tls] [--admin-token <TOKEN>] [--strict-admin]\n\
-     \x20 verify-headers\n"
+     \x20 verify-headers\n\
+     \x20 docs-lint\n"
 }
 
 fn parse_dist(mut arguments: impl Iterator<Item = String>) -> Result<DistOptions> {

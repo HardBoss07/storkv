@@ -5,6 +5,7 @@
 pub mod archive;
 pub mod build_rust;
 pub mod cli;
+pub mod docs_lint;
 pub mod error;
 pub mod metadata;
 pub mod sandbox;
@@ -37,6 +38,7 @@ fn run() -> Result<()> {
             Ok(())
         }
         Action::VerifyHeaders => build_rust::verify_header(&root),
+        Action::DocsLint => docs_lint::run(&root),
         Action::Dist(options) => run_dist(&root, &options),
         Action::Test(options) => run_test(&root, &options),
         Action::Sandbox(options) => sandbox::run(&root, &options),

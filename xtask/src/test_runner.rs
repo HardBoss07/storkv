@@ -91,6 +91,7 @@ fn checks(root: &Path) -> Result<()> {
 
 fn full(root: &Path) -> Result<()> {
     pr(root)?;
+    crate::docs_lint::run(root)?;
     cargo(
         root,
         &["build", "--workspace", "--release"],
