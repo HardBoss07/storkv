@@ -64,7 +64,7 @@ console.log(scope.scanPrefix("scan:").length);
 }
 ```
 
-The `using` keyword calls `[Symbol.dispose]` at the end of the block. Each class also has a `close()` method for code that does not use `using`.
+The `using` keyword calls `[Symbol.dispose]` at the end of the block. Each class also has a `close()` method for code that does not use `using`. A pool has `isClosed`, which reports whether `close` already ran.
 
 ## Install the package
 

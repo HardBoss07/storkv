@@ -196,6 +196,8 @@ try {
 
 A closed scope raises `INVALID_ARGUMENT`. A closed pool raises `POOL`.
 
+`StorkvClient.lastError()` returns the last thread-local message as an `Optional<String>`.
+
 Read [Error codes](../reference/error-codes.md) for the server-side wire codes.
 
 ## Test example

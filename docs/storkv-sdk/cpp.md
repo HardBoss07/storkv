@@ -68,6 +68,9 @@ int main() {
     scope.put("scan:2", "two");
     std::vector<storkv::detail::Entry> entries = scope.scan_prefix("scan:");
     std::printf("entries: %zu\n", entries.size());
+    std::vector<storkv::detail::Entry> window =
+        scope.scan_range("scan:1", "scan:3");
+    std::printf("window: %zu\n", window.size());
 
     {
         storkv::Transaction tx = pool.begin();

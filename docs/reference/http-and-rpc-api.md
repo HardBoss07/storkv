@@ -148,6 +148,70 @@ The `/metrics` route returns the Prometheus text exposition format. Read [Observ
 
 Read [Observability](../operations/observability.md) for every counter field.
 
+### Telemetry
+
+```json
+{
+  "writes_total": 0,
+  "reads_total": 0,
+  "write_conflicts_total": 0,
+  "compactions_total": 0,
+  "fsyncs_total": 0,
+  "backups_completed_total": 0,
+  "backups_failed_total": 0,
+  "last_backup_timestamp_ms": 0,
+  "last_backup_seq": 0,
+  "wal_segments_shipped_total": 0
+}
+```
+
+### Admin statistics
+
+```json
+{
+  "levels": [{ "level": 0, "file_count": 0, "size_bytes": 0 }],
+  "scopes": [
+    {
+      "scope_id": 1,
+      "name": "default",
+      "writes_total": 0,
+      "reads_total": 0,
+      "sst_files": 0
+    }
+  ],
+  "fsync_latency_p99_us": 0,
+  "fsync_latency_samples": 0,
+  "transports": [
+    {
+      "kind": "native",
+      "connections_total": 0,
+      "active_connections": 0,
+      "requests_total": 0
+    }
+  ],
+  "backups_completed_total": 0,
+  "backups_failed_total": 0,
+  "last_backup_timestamp_ms": 0,
+  "last_backup_seq": 0,
+  "wal_segments_shipped_total": 0
+}
+```
+
+A backup status result has these fields:
+
+| Field                      | Meaning                                |
+| :------------------------- | :------------------------------------- |
+| `enabled`                  | Whether automatic backup is active     |
+| `backup_root`              | Backup directory or sink               |
+| `last_backup_timestamp_ms` | Time of the last completed backup      |
+| `last_backup_seq`          | Sequence of the last completed backup  |
+| `backups_completed_total`  | Completed backup count                 |
+| `backups_failed_total`     | Failed backup count                    |
+| `wal_segments_shipped_total` | Shipped WAL segment count            |
+| `next_full_backup_in_ms`   | Delay until the next full backup       |
+| `last_error`               | Last failure message, or null          |
+| `sink`                     | Backup sink description                |
+
 ## Scopes
 
 ### Create a scope
@@ -386,16 +450,19 @@ curl -sS "http://127.0.0.1:8080/v1/scopes/default/scan?prefix_b64=dXNlcjo="
 { "pairs": [{ "key_b64": "dXNlcjowMDAw", "value_b64": "YWN0aXZl" }] }
 ```
 
-| Query        | Meaning                         |
-| :----------- | :------------------------------ |
-| `prefix_b64` | Base64 prefix; takes precedence |
-| `prefix`     | UTF-8 prefix, when not empty    |
-| `start_b64`  | Base64 start key, inclusive     |
-| `start`      | UTF-8 start key, when not empty |
-| `end_b64`    | Base64 end key, exclusive       |
-| `end`        | UTF-8 end key, when not empty   |
+| Query        | Meaning                                  |
+| :----------- | :--------------------------------------- |
+| `prefix_b64` | Base64 prefix; takes precedence          |
+| `prefix`     | UTF-8 prefix, when not empty             |
+| `start_b64`  | Base64 start key, inclusive              |
+| `start`      | UTF-8 start key, when not empty          |
+| `end_b64`    | Base64 end key, exclusive                |
+| `end`        | UTF-8 end key, when not empty            |
+| `limit`      | Maximum pairs; must be a positive number |
+| `reverse`    | `true` or `1` reverses the order         |
+| `keys_only`  | `true` or `1` omits values from the pairs |
 
-A scan returns every matching pair. A scan with no bounds returns the whole scope. Native and Redis clients can bound a scan with a limit. The HTTP query parameters above do not take a limit.
+A scan returns every matching pair. A scan with no bounds returns the whole scope.
 
 ## Transactions
 

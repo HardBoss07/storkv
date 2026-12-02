@@ -59,7 +59,7 @@ let pool = StorkvPool::connect("storkv://127.0.0.1:7878").await?;
 # }
 ```
 
-Use `StorkvPoolOptions` for explicit control:
+Use `StorkvPool::connect_with(uri, options)` when you already hold an options value. To build the options inline, use `StorkvPoolOptions`:
 
 ```rust
 use std::time::Duration;
@@ -287,6 +287,8 @@ let window = users
 
 The range includes the start key and excludes the end key. A `None` bound is open. These convenience methods return every match. The wire protocol also carries `limit`, `reverse`, and `keys_only` flags for a bounded scan. Use `storkv-core` `ScanOptions` for embedded scans with these flags.
 
+`scan_prefix_with_options` and `scan_range_with_options` accept a `ScanOptions` value. They exist on a scope and on a checked-out connection. A checked-out connection also has `key_meta`, which returns the sequence number and the expiry for one key.
+
 ## Typed collections
 
 A collection maps one prefix to a Rust type. The default `json` feature encodes each value as JSON.
@@ -422,7 +424,7 @@ transaction.commit().await?;
 # }
 ```
 
-`Transaction` buffers writes until `commit`. Dropping a transaction rolls it back. The explicit form does not retry. You must run the loop yourself.
+`Transaction` buffers writes until `commit`. Call `rollback` to drop the buffered writes. Dropping a transaction also rolls it back. The explicit form does not retry. You must run the loop yourself.
 
 ## Watch streams
 
@@ -462,6 +464,8 @@ A `WatchEvent` has these fields:
 `WatchEventKind::DropScope` appears only when the watched prefix is empty. The event carries no key.
 
 A networked stream reconnects with exponential backoff. It observes changes that are written after the subscription is ready. `watch_prefix` waits for that readiness before it returns. A write after the call therefore produces an event.
+
+Use `watch_prefix_from` to resume from a sequence number. A typed collection also has `watch_prefix_from`.
 
 ## Close the pool
 
