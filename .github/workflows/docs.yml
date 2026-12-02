@@ -5,12 +5,18 @@ on:
     branches: [main]
     paths:
       - "**.md"
+      - "crates/**/*.rs"
+      - "proto/**"
+      - "storkv.example.toml"
       - "crates/storkv-core/src/options.rs"
       - "crates/storkv-server/src/transports/http.rs"
       - "xtask/**"
   pull_request:
     paths:
       - "**.md"
+      - "crates/**/*.rs"
+      - "proto/**"
+      - "storkv.example.toml"
       - "crates/storkv-core/src/options.rs"
       - "crates/storkv-server/src/transports/http.rs"
       - "xtask/**"
