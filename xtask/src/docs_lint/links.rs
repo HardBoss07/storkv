@@ -6,6 +6,10 @@ use std::path::{Path, PathBuf};
 use super::{Diagnostics, label, report};
 use crate::error::Result;
 
+mod headings;
+
+use headings::collect_headings;
+
 /// Check every relative link and anchor, then look for orphan pages.
 ///
 /// # Errors
@@ -148,35 +152,6 @@ fn check_reachability(
     Ok(())
 }
 
-fn collect_headings(text: &str) -> BTreeSet<String> {
-    let mut headings = BTreeSet::new();
-    let mut in_fence = false;
-    for line in text.lines() {
-        let trimmed = line.trim_start();
-        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
-            in_fence = !in_fence;
-            continue;
-        }
-        if in_fence {
-            continue;
-        }
-        if let Some(rest) = trimmed.strip_prefix('#') {
-            headings.insert(slug(rest.trim_start_matches('#')));
-        }
-        for attribute in ["name=\"", "id=\""] {
-            if let Some(position) = line.find(&format!("<a {attribute}"))
-                && let Some(start) = line[position..].find(attribute)
-            {
-                let rest = &line[position + start + attribute.len()..];
-                if let Some(end) = rest.find('"') {
-                    headings.insert(rest[..end].to_owned());
-                }
-            }
-        }
-    }
-    headings
-}
-
 fn extract_links(text: &str) -> Vec<(usize, String)> {
     let mut links = Vec::new();
     let mut in_fence = false;
@@ -217,29 +192,9 @@ fn clean_target(target: &str) -> String {
         .to_owned()
 }
 
-fn slug(heading: &str) -> String {
-    let mut slug = String::new();
-    for character in heading.trim().chars() {
-        if character.is_alphanumeric() {
-            slug.extend(character.to_lowercase());
-        } else if character == ' ' {
-            slug.push('-');
-        } else if character == '-' || character == '_' {
-            slug.push(character);
-        }
-    }
-    slug
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{clean_target, slug};
-
-    #[test]
-    fn slug_matches_github() {
-        assert_eq!(slug("Conditional write"), "conditional-write");
-        assert_eq!(slug("`put_if` versus `put-if`"), "put_if-versus-put-if");
-    }
+    use super::clean_target;
 
     #[test]
     fn targets_drop_titles() {

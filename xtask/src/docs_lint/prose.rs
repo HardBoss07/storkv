@@ -12,19 +12,30 @@ use super::{Diagnostics, report};
 use crate::error::{Result, XtaskError};
 
 /// Matchers that the prose rules apply to each line.
-struct Rules {
+pub(super) struct Rules {
+    line_start: RegexMatcher,
     contraction: RegexMatcher,
     vague: RegexMatcher,
     wrong_term: RegexMatcher,
 }
 
 impl Rules {
-    fn new() -> Result<Self> {
+    /// Build every matcher once for the whole lint run.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when a pattern is invalid.
+    pub(super) fn new() -> Result<Self> {
         Ok(Self {
+            line_start: build(r"^")?,
             contraction: build(r"(?i)\b(don't|can't|isn't|won't|it's|you're|we're|doesn't)\b")?,
             vague: build(r"(?i)\b(etc\.|e\.g\.|i\.e\.|simply|just|easily|please|note that)\b")?,
             wrong_term: build(r"\b(Storkvd|Storkvctl|Storkv-Top|Storkv-top|storkv_top)\b")?,
         })
+    }
+
+    pub(super) const fn line_start(&self) -> &RegexMatcher {
+        &self.line_start
     }
 }
 
@@ -33,14 +44,17 @@ impl Rules {
 /// # Errors
 ///
 /// Returns an error when the file cannot be scanned.
-pub(super) fn check(path: &Path, file: &str, diagnostics: &mut Diagnostics) -> Result<()> {
-    let rules = Rules::new()?;
-    let all = build(r"^")?;
+pub(super) fn check(
+    path: &Path,
+    file: &str,
+    rules: &Rules,
+    diagnostics: &mut Diagnostics,
+) -> Result<()> {
     let mut searcher = Searcher::new();
     let mut in_fence = false;
     searcher
         .search_path(
-            &all,
+            rules.line_start(),
             path,
             UTF8(|line_number, line| {
                 let text = line.trim_end_matches(['\n', '\r']);
@@ -48,8 +62,9 @@ pub(super) fn check(path: &Path, file: &str, diagnostics: &mut Diagnostics) -> R
                     text,
                     line_number as usize,
                     file,
-                    &rules,
+                    rules,
                     &mut in_fence,
+                    false,
                     diagnostics,
                 );
                 Ok(true)
@@ -64,12 +79,13 @@ pub(super) fn check(path: &Path, file: &str, diagnostics: &mut Diagnostics) -> R
     Ok(())
 }
 
-fn check_line(
+pub(super) fn check_line(
     text: &str,
     line: usize,
     file: &str,
     rules: &Rules,
     in_fence: &mut bool,
+    skip_sentences: bool,
     diagnostics: &mut Diagnostics,
 ) {
     text::check_dashes(text, line, file, diagnostics);
@@ -122,7 +138,9 @@ fn check_line(
         );
     }
     text::check_passive(&visible, line, file, diagnostics);
-    text::check_sentences(&visible, line, file, diagnostics);
+    if !skip_sentences {
+        text::check_sentences(&visible, line, file, diagnostics);
+    }
     text::check_terminology(&visible, line, file, diagnostics);
 }
 

@@ -16,31 +16,68 @@ pub(super) fn check(root: &Path, files: &[PathBuf], diagnostics: &mut Diagnostic
         docs.push_str(&std::fs::read_to_string(path)?);
         docs.push('\n');
     }
+    check_file(
+        root,
+        "crates/storkv-core/src/options.rs",
+        diagnostics,
+        db_options_fields,
+        &docs,
+        "DbOptions field",
+    )?;
+    check_file(
+        root,
+        "crates/storkv-server/src/transports/http.rs",
+        diagnostics,
+        v1_routes,
+        &docs,
+        "route",
+    )?;
+    check_file(
+        root,
+        "crates/storkv-server/src/bin/storkvd/args.rs",
+        diagnostics,
+        cli_flags,
+        &docs,
+        "CLI flag",
+    )?;
+    check_file(
+        root,
+        "proto/storkv/v1/storkv.proto",
+        diagnostics,
+        rpc_names,
+        &docs,
+        "gRPC RPC",
+    )?;
+    check_file(
+        root,
+        "storkv.example.toml",
+        diagnostics,
+        toml_keys,
+        &docs,
+        "TOML key",
+    )?;
+    Ok(())
+}
 
-    let options_path = root.join("crates/storkv-core/src/options.rs");
-    let options = std::fs::read_to_string(&options_path)?;
-    for field in db_options_fields(&options) {
-        if !docs.contains(&field) {
+/// Run one extractor and report every name that the documentation misses.
+fn check_file(
+    root: &Path,
+    relative: &str,
+    diagnostics: &mut Diagnostics,
+    extract: impl Fn(&str) -> Vec<String>,
+    docs: &str,
+    kind: &str,
+) -> Result<()> {
+    let path = root.join(relative);
+    let source = std::fs::read_to_string(&path)?;
+    for name in extract(&source) {
+        if !docs.contains(&name) {
             report(
                 diagnostics,
-                &label(root, &options_path),
+                &label(root, &path),
                 1,
                 "doc-drift",
-                format!("DbOptions::{field} is not mentioned in the documentation"),
-            );
-        }
-    }
-
-    let http_path = root.join("crates/storkv-server/src/transports/http.rs");
-    let http = std::fs::read_to_string(&http_path)?;
-    for route in v1_routes(&http) {
-        if !docs.contains(&route) {
-            report(
-                diagnostics,
-                &label(root, &http_path),
-                1,
-                "doc-drift",
-                format!("route {route} is not mentioned in the documentation"),
+                format!("{kind} `{name}` is not mentioned in the documentation"),
             );
         }
     }
@@ -81,9 +118,75 @@ fn v1_routes(source: &str) -> Vec<String> {
     routes
 }
 
+fn cli_flags(source: &str) -> Vec<String> {
+    let Some((_, remainder)) = source.split_once("struct Args {") else {
+        return Vec::new();
+    };
+    let block = remainder
+        .split_once("\n}")
+        .map_or(remainder, |(block, _)| block);
+    let mut flags = Vec::new();
+    let mut attributes = String::new();
+    for line in block.lines() {
+        let line = line.trim();
+        let field = line
+            .strip_prefix("pub(super) ")
+            .or_else(|| line.strip_prefix("pub "));
+        if let Some(field) = field {
+            let name = field.split(':').next().unwrap_or(field).trim();
+            let flag = explicit_long(&attributes)
+                .unwrap_or_else(|| format!("--{}", name.replace('_', "-")));
+            flags.push(flag);
+            attributes.clear();
+        } else {
+            attributes.push_str(line);
+            attributes.push('\n');
+        }
+    }
+    flags
+}
+
+fn explicit_long(attributes: &str) -> Option<String> {
+    let rest = attributes.split_once("long = \"")?.1;
+    let end = rest.find('"')?;
+    Some(format!("--{}", &rest[..end]))
+}
+
+fn rpc_names(source: &str) -> Vec<String> {
+    source
+        .lines()
+        .filter_map(|line| {
+            let rest = line.trim().strip_prefix("rpc ")?;
+            let name = rest.split_once('(')?.0.trim();
+            Some(name.to_owned())
+        })
+        .collect()
+}
+
+fn toml_keys(source: &str) -> Vec<String> {
+    source
+        .lines()
+        .filter_map(|line| {
+            let line = line.trim().strip_prefix('#')?.trim();
+            if !line.contains('=') {
+                return None;
+            }
+            let key = line.split_once('=')?.0.trim();
+            if key.is_empty()
+                || !key
+                    .chars()
+                    .all(|character| character.is_ascii_alphanumeric() || character == '_')
+            {
+                return None;
+            }
+            Some(key.to_owned())
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{db_options_fields, v1_routes};
+    use super::{cli_flags, db_options_fields, rpc_names, toml_keys, v1_routes};
 
     #[test]
     fn extracts_option_fields() {
@@ -95,5 +198,23 @@ mod tests {
     fn extracts_v1_routes() {
         let source = r#".route("/v1/health", get(health))"#;
         assert_eq!(v1_routes(source), ["/v1/health"]);
+    }
+
+    #[test]
+    fn extracts_cli_flags() {
+        let source = "struct Args {\n    #[arg(long)]\n    pub(super) data_dir: String,\n    #[arg(long = \"backup-pipe-arg\")]\n    pub(super) backup_pipe_args: Vec<String>,\n}\n";
+        assert_eq!(cli_flags(source), ["--data-dir", "--backup-pipe-arg"]);
+    }
+
+    #[test]
+    fn extracts_rpc_names() {
+        let source = "service Storkv {\n  rpc Get(GetRequest) returns (GetReply);\n}\n";
+        assert_eq!(rpc_names(source), ["Get"]);
+    }
+
+    #[test]
+    fn extracts_toml_keys() {
+        let source = "# data_dir = \"./data\"\n# [[scopes]]\n#   name = \"x\"\n";
+        assert_eq!(toml_keys(source), ["data_dir", "name"]);
     }
 }

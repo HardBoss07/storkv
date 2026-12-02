@@ -11,6 +11,7 @@ use crate::error::{Result, XtaskError};
 mod drift;
 mod links;
 mod prose;
+mod rustdoc;
 
 /// One `file:line: rule: message` diagnostic.
 pub(crate) type Diagnostics = Vec<String>;
@@ -29,13 +30,22 @@ pub fn run(root: &Path) -> Result<()> {
         ));
     }
     let mut diagnostics: Diagnostics = Vec::new();
+    let rules = prose::Rules::new()?;
     for path in &files {
-        prose::check(path, &label(root, path), &mut diagnostics)?;
+        prose::check(path, &label(root, path), &rules, &mut diagnostics)?;
+    }
+    let rust_files = rustdoc::files(root)?;
+    for path in &rust_files {
+        rustdoc::check(root, path, &rules, &mut diagnostics)?;
     }
     links::check(root, &files, &mut diagnostics)?;
     drift::check(root, &files, &mut diagnostics)?;
     if diagnostics.is_empty() {
-        println!("docs-lint: {} files checked, no violations", files.len());
+        println!(
+            "docs-lint: {} Markdown and {} Rust files checked, no violations",
+            files.len(),
+            rust_files.len()
+        );
         return Ok(());
     }
     for diagnostic in &diagnostics {
@@ -72,12 +82,15 @@ pub(crate) fn label(root: &Path, path: &Path) -> String {
     )
 }
 
-/// Collect `README.md` and every public Markdown file under `docs/`.
+/// Collect `README.md`, the root specifications, and every public Markdown file
+/// under `docs/`.
 fn markdown_files(root: &Path) -> Result<Vec<PathBuf>> {
     let mut files = Vec::new();
-    let readme = root.join("README.md");
-    if readme.is_file() {
-        files.push(readme);
+    for name in ["README.md", "SPEC.md", "FORMAT.md"] {
+        let path = root.join(name);
+        if path.is_file() {
+            files.push(path);
+        }
     }
     let mut builder = ignore::WalkBuilder::new(root.join("docs"));
     builder.standard_filters(false);
