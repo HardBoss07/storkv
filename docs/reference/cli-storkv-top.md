@@ -4,15 +4,17 @@
 
 ## Flags
 
-| Flag            | Default          | Meaning                      |
-| :-------------- | :--------------- | :--------------------------- |
-| `--interval-ms` | `1000`           | Delay between polls, in ms   |
-| `--sock`        | `127.0.0.1:7878` | Native address of the server |
+| Flag            | Default              | Meaning                                |
+| :-------------- | :------------------- | :------------------------------------- |
+| `--interval-ms` | `1000`               | Delay between polls, in ms             |
+| `--sock`        | `127.0.0.1:7878`     | Native address of the server           |
+| `--admin-token` | `STORKV_ADMIN_TOKEN` | Shared admin token for the connection  |
 
-`--sock` accepts any URI that `AsyncClient::connect_uri` accepts, including `storkvs://`. An admin token is not a command line flag. The dashboard sends no admin token, so an admin-only metric needs an admin listener or a non-strict server.
+`--sock` accepts any URI that `AsyncClient::connect_uri` accepts, including `storkvs://`. When `--admin-token` is set, the dashboard presents the token with an admin handshake on the native connection before it sends any request. A strict-admin server then returns the admin statistics. When the flag and the environment variable are absent, the dashboard sends no token.
 
 ```bash
-./target/release/storkv-top --sock 127.0.0.1:7878 --interval-ms 500
+./target/release/storkv-top --sock 127.0.0.1:7878 --interval-ms 500 \
+  --admin-token local-secret
 ```
 
 ## Panels

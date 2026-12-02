@@ -179,6 +179,10 @@ pub(crate) fn encode_request(destination: &mut BytesMut, request: &Request) {
             destination.put_u8(mode);
             destination.put_u64_le(max_lag_ms);
         }
+        Request::AuthenticateAdmin { token } => {
+            destination.put_u8(32);
+            put_str(destination, token);
+        }
     }
 }
 

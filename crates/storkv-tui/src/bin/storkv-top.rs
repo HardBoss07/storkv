@@ -9,27 +9,14 @@ use crossterm::{
 use ratatui::{Terminal, backend::CrosstermBackend};
 use std::io;
 use std::time::Duration;
-use storkv_tui::{AdminPoll, BackupPoll, TelemetryPoll, fetch_dashboard, render_dashboard_full};
-
-/// `storkv-top`: live terminal diagnostics dashboard for `StorKV`.
-#[derive(Parser, Debug)]
-#[command(
-    name = "storkv-top",
-    version,
-    about = "Live StorKV diagnostics dashboard"
-)]
-struct Args {
-    /// Polling interval in milliseconds
-    #[arg(long, default_value_t = 1000)]
-    interval_ms: u64,
-    /// Address of the storkvd admin socket (TCP host:port)
-    #[arg(long, default_value = "127.0.0.1:7878")]
-    sock: String,
-}
+use storkv_tui::{
+    AdminPoll, BackupPoll, TelemetryPoll, TopArgs, fetch_dashboard_with_token,
+    render_dashboard_full,
+};
 
 #[tokio::main]
 async fn main() -> io::Result<()> {
-    let args = Args::parse();
+    let args = TopArgs::parse();
 
     // Set up crossterm raw mode and alternate screen
     enable_raw_mode()?;
@@ -45,7 +32,9 @@ async fn main() -> io::Result<()> {
 
     loop {
         // Attempt to fetch fresh telemetry; keep the last snapshot on failure
-        if let Ok(snapshot) = fetch_dashboard(&args.sock).await {
+        if let Ok(snapshot) =
+            fetch_dashboard_with_token(&args.sock, args.admin_token.as_deref()).await
+        {
             telemetry = snapshot.telemetry;
             admin = snapshot.admin;
             backup = snapshot.backup;

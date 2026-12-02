@@ -10,6 +10,8 @@
 
 pub mod common;
 
+#[path = "tui/args.rs"]
+mod args;
 #[path = "tui/backup_panel.rs"]
 mod backup_panel;
 #[path = "tui/live.rs"]

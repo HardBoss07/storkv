@@ -207,4 +207,9 @@ pub enum Request {
         /// Consistency level to apply.
         consistency: crate::Consistency,
     },
+    /// Present the shared admin token on a native connection.
+    AuthenticateAdmin {
+        /// Token that the server compares with its configured admin token.
+        token: String,
+    },
 }

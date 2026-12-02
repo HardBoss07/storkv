@@ -42,6 +42,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .with_role(role)
             .with_primary_uri(args.primary_uri.clone())
             .with_strict_admin(args.strict_admin)
+            .with_admin_token(admin_token.clone())
             .with_redis_password(redis_password),
     );
     startup::provision_scopes(&server, &scopes)?;

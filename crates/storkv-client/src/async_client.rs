@@ -106,6 +106,19 @@ impl AsyncClient {
         expect_variant(&self.send_request(Request::Ping).await?, &Response::Pong)
     }
 
+    /// Present the shared admin token on this native connection.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ClientError::Server`] when the server rejects the token.
+    /// Returns [`ClientError::Protocol`] when the reply is not empty.
+    pub async fn authenticate_admin(&self, token: &str) -> ClientResult<()> {
+        let request = Request::AuthenticateAdmin {
+            token: token.to_owned(),
+        };
+        expect_variant(&self.send_request(request).await?, &Response::Empty)
+    }
+
     /// Select the consistency level for later data operations on this server.
     ///
     /// # Errors

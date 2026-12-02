@@ -8,13 +8,18 @@
 
 #![warn(missing_docs)]
 
+pub mod args;
 pub mod model;
 mod poller;
 mod ui;
 
+pub use args::TopArgs;
 pub use model::{
     AdminPoll, BackupPoll, DashboardSnapshot, LevelStats, ScopeStats, TelemetryPoll,
     write_amplification,
 };
-pub use poller::{fetch_admin_stats, fetch_backup_status, fetch_dashboard, fetch_telemetry};
+pub use poller::{
+    fetch_admin_stats, fetch_backup_status, fetch_dashboard, fetch_dashboard_with_token,
+    fetch_telemetry,
+};
 pub use ui::{render_dashboard, render_dashboard_full, render_dashboard_with_stats};

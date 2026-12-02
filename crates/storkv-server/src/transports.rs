@@ -69,7 +69,7 @@ impl TransportOptions {
     }
 }
 
-fn tokens_match(expected: &str, presented: &str) -> bool {
+pub(crate) fn tokens_match(expected: &str, presented: &str) -> bool {
     let expected_bytes = expected.as_bytes();
     let presented_bytes = presented.as_bytes();
     if expected_bytes.len() != presented_bytes.len() {

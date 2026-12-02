@@ -83,6 +83,9 @@ pub(crate) fn decode_request(source: &mut BytesMut) -> Result<Request, StorkvWir
             scope_id: get_u32_le(source)?,
             key: get_bytes(source)?,
         }),
+        32 => Ok(Request::AuthenticateAdmin {
+            token: get_str(source)?,
+        }),
         other => Err(StorkvWireError::Protocol(format!(
             "Unknown request opcode: {other}"
         ))),

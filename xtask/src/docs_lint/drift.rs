@@ -5,11 +5,18 @@ use std::path::{Path, PathBuf};
 use super::Diagnostics;
 use crate::error::Result;
 
-mod bindings;
-mod cli_reverse;
-mod config_api;
-mod http_json;
-mod sdk_ffi;
+#[doc(hidden)]
+pub mod bindings;
+#[doc(hidden)]
+pub mod cli_reverse;
+#[doc(hidden)]
+pub mod config_api;
+#[doc(hidden)]
+pub mod http_json;
+#[doc(hidden)]
+pub mod native_protocol;
+#[doc(hidden)]
+pub mod sdk_ffi;
 
 /// Compare the documented surface with the code definitions.
 ///
@@ -23,6 +30,7 @@ pub(super) fn check(root: &Path, files: &[PathBuf], diagnostics: &mut Diagnostic
     bindings::check(root, diagnostics)?;
     cli_reverse::check(root, files, diagnostics)?;
     http_json::check(root, diagnostics)?;
+    native_protocol::check(root, diagnostics)?;
     Ok(())
 }
 

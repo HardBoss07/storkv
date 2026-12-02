@@ -29,6 +29,7 @@ pub struct Server {
     pub(crate) last_applied_seq: AtomicU64,
     pub(crate) last_frame_sent_at_ms: AtomicU64,
     pub(crate) primary_uri: Option<String>,
+    pub(crate) admin_token: Option<String>,
     pub(crate) redis_password: Option<String>,
     pub(crate) next_redis_client_id: AtomicU64,
     pub(crate) db: Arc<Db>,
@@ -63,6 +64,7 @@ impl Server {
             last_applied_seq: AtomicU64::new(db.newest_sequence()),
             last_frame_sent_at_ms: AtomicU64::new(0),
             primary_uri: None,
+            admin_token: None,
             redis_password: None,
             next_redis_client_id: AtomicU64::new(0),
             db,
@@ -100,6 +102,24 @@ impl Server {
     pub fn with_primary_uri(mut self, primary_uri: Option<String>) -> Self {
         self.primary_uri = primary_uri;
         self
+    }
+
+    /// Set the shared admin token for native connections.
+    ///
+    /// A native connection starts non-admin. It becomes admin after an
+    /// `AuthenticateAdmin` request that presents this token. When no token is
+    /// set, native connections cannot become admin through this request.
+    #[must_use]
+    pub fn with_admin_token(mut self, admin_token: Option<String>) -> Self {
+        self.admin_token = admin_token;
+        self
+    }
+
+    /// Return true when `presented` matches the configured admin token.
+    pub fn admin_token_grants(&self, presented: &str) -> bool {
+        self.admin_token
+            .as_deref()
+            .is_some_and(|expected| crate::transports::tokens_match(expected, presented))
     }
 
     /// Set the password for the Redis-compatible listener.

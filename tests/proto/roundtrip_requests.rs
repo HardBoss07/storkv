@@ -176,6 +176,9 @@ fn test_round_trip_all_requests() {
             target_seq: Some(42),
         },
         Request::ListBackups,
+        Request::AuthenticateAdmin {
+            token: "secret".into(),
+        },
     ];
 
     for (index, request) in requests.into_iter().enumerate() {

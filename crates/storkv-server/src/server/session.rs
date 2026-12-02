@@ -52,6 +52,17 @@ impl<W: AsyncWrite + Unpin> ConnectionSession<W> {
         self.server
             .stats
             .record_transport_request(TransportKind::Native.as_u8());
+        if let Request::AuthenticateAdmin { token } = request {
+            let response = if self.server.admin_token_grants(&token) {
+                self.is_admin = true;
+                Response::Empty
+            } else {
+                Response::Error(storkv_proto::StorkvWireError::Unauthorized)
+            };
+            self.write_message(Message::new_response(message.request_id, response))
+                .await?;
+            return Ok(());
+        }
         if request == Request::WatchSubscribe {
             self.start_watch(message.request_id, None).await?;
         } else if let Request::WatchFrom { from_seq } = request {

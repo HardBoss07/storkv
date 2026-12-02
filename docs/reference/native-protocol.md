@@ -74,6 +74,9 @@ Each request starts with one opcode byte. Fields follow in the order of the opco
 | 29     | `PutIf`                | `scope_id`, `key`, `condition`, `val`, `ttl`          |
 | 30     | `CompactRange`         | `scope`, `start`, `end`                               |
 | 31     | `GetWithMeta`          | `scope_id`, `key`                                     |
+| 32     | `AuthenticateAdmin`    | `token`                                               |
+
+A native connection presents the shared admin token with `AuthenticateAdmin`. The server compares the token with its configured admin token. A valid token returns `Empty`. An invalid token or a server without an admin token returns `Unauthorized`.
 
 ## Response opcodes
 

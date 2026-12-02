@@ -33,7 +33,26 @@ pub async fn fetch_admin_stats(address: &str) -> Result<AdminPoll, ClientError> 
 /// Returns an error when the connection, telemetry, admin, or backup request
 /// fails.
 pub async fn fetch_dashboard(address: &str) -> Result<DashboardSnapshot, ClientError> {
+    fetch_dashboard_with_token(address, None).await
+}
+
+/// Poll both telemetry and admin statistics over one authenticated connection.
+///
+/// The client presents `admin_token` with an admin handshake before it sends
+/// any request.
+///
+/// # Errors
+///
+/// Returns an error when the connection, the admin handshake, telemetry, admin,
+/// or backup request fails.
+pub async fn fetch_dashboard_with_token(
+    address: &str,
+    admin_token: Option<&str>,
+) -> Result<DashboardSnapshot, ClientError> {
     let client = AsyncClient::connect_uri(address).await?;
+    if let Some(token) = admin_token {
+        client.authenticate_admin(token).await?;
+    }
     let telemetry = TelemetryPoll::from(client.telemetry().await?);
     let admin = AdminPoll::from(client.admin_stats().await?);
     let backup = BackupPoll::from(client.backup_status().await?);

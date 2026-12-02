@@ -158,6 +158,8 @@ All transports execute through the same `Server::dispatch_request` core, so admi
 
 The read consistency level is per connection. Each connection starts from the server default. A `ConfigureConsistency` request changes only the connection that sent it, so one client cannot change the read policy of another client. On a replica, the default is `Eventual`.
 
+A native connection presents the shared admin token with `AuthenticateAdmin { token }` (request opcode `32`). The server compares the token with its configured admin token. A valid token returns `Empty`. An invalid token or a server without an admin token returns `Unauthorized`.
+
 The Redis adapter bounds untrusted input. An inline command line accepts at most 64 KiB. A request buffer accepts at most about 256 MiB. A `MATCH` or `KEYS` pattern accepts at most 1,024 bytes. The glob matcher is iterative with an `O(pattern_len * text_len)` worst case. A Redis or Memcached flush writes one range tombstone rather than reading each key. When `--strict-admin` is active, the server denies `FLUSHDB`, `FLUSHALL`, and Memcached `flush_all`.
 
 ### 4.5 Primary and Replica WAL Streaming

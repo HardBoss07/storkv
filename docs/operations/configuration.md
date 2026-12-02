@@ -272,7 +272,7 @@ Pass `--redis-password` or set `STORKV_REDIS_PASSWORD`. When `--redis-password` 
 A Redis client must run `AUTH` before it uses other commands. `AUTH`, `HELLO`, and `PING` work before authentication. Read [Redis compatibility](../guides/compatibility-redis.md) for the handshake details.
 
 > [!WARNING]
-> `--admin-token`, `--admin-token-file`, and `STORKV_ADMIN_TOKEN` do not protect the native listener. The native protocol has no token field. Use `--admin-sock` or a private network for native admin access.
+> `--admin-token`, `--admin-token-file`, and `STORKV_ADMIN_TOKEN` protect native admin access through an admin handshake. A native client starts non-admin and must present the token before it sends an admin-only request. `storkv-top --admin-token` and `STORKV_ADMIN_TOKEN` perform this handshake.
 
 ## Enable autonomous backup
 
