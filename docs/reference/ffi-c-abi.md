@@ -23,7 +23,7 @@ The files are in `target/debug` after a debug build. A release build writes them
 The ABI obeys these rules:
 
 1. Every struct uses `#[repr(C)]`.
-2. Fields are ordered from smallest binary field to largest.
+2. Order the fields from smallest binary field to largest.
 3. Enum values use a 32-bit integer representation.
 4. Opaque handles are pointers to incomplete types.
 5. The library never unwinds a panic across the boundary.

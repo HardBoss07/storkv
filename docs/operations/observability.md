@@ -138,13 +138,13 @@ The server keeps the last 2048 write request durations. It computes the p99 over
 
 A transport entry appears after its first counted event: a connection or an HTTP request.
 
-`connections_total` and `active_connections` are recorded for native, WebSocket, gRPC, Redis, and Memcached connections. The HTTP listener records requests only, so both connection fields stay zero for kind 1.
+The server records `connections_total` and `active_connections` for native, WebSocket, gRPC, Redis, and Memcached connections. The HTTP listener records requests only, so both connection fields stay zero for kind 1.
 
-`requests_total` is recorded for the native, HTTP, gRPC, and Redis paths. WebSocket and Memcached report zero requests in v1.
+The server records `requests_total` for the native, HTTP, gRPC, and Redis paths. WebSocket and Memcached report zero requests in v1.
 
 ## Terminal dashboard
 
-`storkv-top` polls the daemon and draws a live dashboard.
+`storkv-top` polls the daemon and draws a live dashboard. Read the [storkv-top reference](../reference/cli-storkv-top.md) for the flags, panels, refresh behavior, and exit keys.
 
 ```bash
 ./target/release/storkv-top --sock 127.0.0.1:7878 --interval-ms 1000

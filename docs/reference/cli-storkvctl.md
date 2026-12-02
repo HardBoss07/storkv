@@ -199,7 +199,7 @@ Restored generation full-1763400000000-00000000000000001234 to ./restore/storkv 
 | `--out-dir`    | required    | New data directory                 |
 | `--target-seq` | newest      | Point-in-time sequence to restore  |
 
-The output directory must be empty or absent. The command replays the WAL segments that are needed to reach `--target-seq`. It prints each non-fatal warning to standard error.
+The output directory must be empty or absent. The command replays the WAL segments that it needs to reach `--target-seq`. It prints each non-fatal warning to standard error.
 
 Start the daemon with `--data-dir` set to `--out-dir` after the restore.
 
@@ -251,10 +251,10 @@ An export calls `key_meta` for each key, so it preserves absolute expiry times.
 
 The Redis copy connects to database 0 and runs `SCAN` with `COUNT 1000`. It reads each key with `GET` and each remaining TTL with `PTTL`.
 
-- Only string values are copied. A key of another type causes a Redis error and stops the copy.
+- The command copies only string values. A key of another type causes a Redis error and stops the copy.
 - A key with no expiry receives no TTL in StorKV.
 - A positive TTL becomes an absolute `expires_at_ms` value.
-- A missing destination scope is created with strict durability and permanent retention.
+- The command creates a missing destination scope with strict durability and permanent retention.
 
 The tool prints the number of imported keys:
 
