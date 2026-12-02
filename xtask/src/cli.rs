@@ -1,5 +1,6 @@
 //! Command line parsing for xtask.
 
+use crate::demo::DemoOptions;
 use crate::error::{Result, XtaskError};
 use crate::test_runner::Tier;
 
@@ -7,6 +8,8 @@ use crate::test_runner::Tier;
 pub enum Action {
     /// Build the workspace and package a release.
     Dist(DistOptions),
+    /// Build the binaries and run a live multi-protocol demonstration.
+    Demo(DemoOptions),
     /// Run one test tier.
     Test(TestOptions),
     /// Start a local server and keep it in the foreground.
@@ -76,6 +79,7 @@ pub fn parse(arguments: impl Iterator<Item = String>) -> Result<Action> {
         .ok_or_else(|| XtaskError::InvalidArgument("missing command".into()))?;
     match command.as_str() {
         "dist" => parse_dist(arguments).map(Action::Dist),
+        "demo" => crate::demo::parse_options(arguments).map(Action::Demo),
         "test" => parse_test(arguments).map(Action::Test),
         "sandbox" => parse_sandbox(arguments).map(Action::Sandbox),
         "verify-headers" => Ok(Action::VerifyHeaders),
@@ -92,6 +96,7 @@ pub const fn usage() -> &'static str {
     "usage: cargo xtask <command>\n\n\
      Commands:\n\
      \x20 dist [--target <TRIPLE>] [--strict-sdks] [--skip-archive]\n\
+     \x20 demo [--headless] [--duration-secs <N>] [--port <N>]\n\
      \x20 test <fast|pr|full|bindings|all> [--live-uri <URI>] [--with-server]\n\
      \x20      [--proptest-cases <N>]\n\
      \x20 sandbox [--tls] [--admin-token <TOKEN>] [--strict-admin]\n\

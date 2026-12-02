@@ -5,7 +5,7 @@ use std::process::ExitCode;
 use xtask::cli::{self, Action, DistOptions, TestOptions};
 use xtask::error::Result;
 use xtask::{
-    archive, build_rust, docs_lint, hygiene, metadata, sandbox, stage_native, stage_sdks,
+    archive, build_rust, demo, docs_lint, hygiene, metadata, sandbox, stage_native, stage_sdks,
     test_runner,
 };
 
@@ -31,6 +31,7 @@ fn run() -> Result<()> {
         Action::DocsLint => docs_lint::run(&root),
         Action::CheckLayout => hygiene::check(&root),
         Action::Dist(options) => run_dist(&root, &options),
+        Action::Demo(options) => demo::run(&root, &options),
         Action::Test(options) => run_test(&root, &options),
         Action::Sandbox(options) => sandbox::run(&root, &options),
     }

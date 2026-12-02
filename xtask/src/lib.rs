@@ -7,6 +7,7 @@
 pub mod archive;
 pub mod build_rust;
 pub mod cli;
+pub mod demo;
 pub mod docs_lint;
 pub mod error;
 pub mod hygiene;
