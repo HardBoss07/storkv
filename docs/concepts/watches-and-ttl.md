@@ -41,13 +41,13 @@ match event {
 
 The watch registry applies these limits:
 
-| Limit | Value | Behavior when reached |
-| :--- | ---: | :--- |
-| Queued events per subscriber | 1024 | The registry removes the slow subscriber |
-| Concurrent subscribers | 1024 | Subscribe returns `StorkvError::TooManySubscribers` |
-| Replayed events per resume | 1024 | Resume returns `StorkvError::ReplayBudgetExceeded` |
-| Replayed payload bytes per resume | 16 MiB | Resume returns `StorkvError::ReplayBudgetExceeded` |
-| Watchers per WebSocket connection | 16 | The server returns a `TooManySubscribers` wire error |
+| Limit                             |  Value | Behavior when reached                                |
+| :-------------------------------- | -----: | :--------------------------------------------------- |
+| Queued events per subscriber      |   1024 | The registry removes the slow subscriber             |
+| Concurrent subscribers            |   1024 | Subscribe returns `StorkvError::TooManySubscribers`  |
+| Replayed events per resume        |   1024 | Resume returns `StorkvError::ReplayBudgetExceeded`   |
+| Replayed payload bytes per resume | 16 MiB | Resume returns `StorkvError::ReplayBudgetExceeded`   |
+| Watchers per WebSocket connection |     16 | The server returns a `TooManySubscribers` wire error |
 
 The registry uses a non-blocking send. A subscriber with a full queue cannot stall a writer. Instead, the registry drops that subscriber, and the receiver reports a disconnect. A slow client must reconnect and resume from its last sequence number.
 

@@ -16,7 +16,7 @@ Each line of a JSONL file is one JSON object:
 | `value_b64`     | Yes      | Standard base64 of the value bytes                      |
 | `expires_at_ms` | No       | Absolute Unix expiry in ms; 0 or absent means no expiry |
 
-Empty lines are skipped. A malformed line stops the import and reports the file and line number. A bad base64 payload also stops the import.
+The importer skips empty lines. A malformed line stops the import and reports the file and line number. A bad base64 payload also stops the import.
 
 ## Export a scope
 

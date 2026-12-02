@@ -149,7 +149,7 @@ client.merge(scope, b"page_views", WireMergeOp::CounterAdd(1)).await?;
 # }
 ```
 
-The range is half-open. The start key is included and the end key is excluded.
+The range is half-open. The range includes the start key and excludes the end key.
 
 `WireMergeOp` supports `CounterAdd(i64)`, `AppendBytes { data, max_len }`, `MaxI64(i64)`, `MinI64(i64)`, `BitOr(u64)`, `BitAnd(u64)`, and `Custom(Bytes)`. Read [Merge operators](../concepts/mvcc-and-transactions.md#merge-operators).
 

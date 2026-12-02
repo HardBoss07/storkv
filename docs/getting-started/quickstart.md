@@ -6,11 +6,11 @@ This page shows how to build StorKV, start the server, write and read data, and 
 
 You need these tools:
 
-- Rust 1.87 or later.
+- Rust 1.100.0 or later.
 - `curl` for the HTTP examples.
 - A terminal for `storkv-top`.
 
-StorKV uses the Rust 2024 edition.
+StorKV uses the Rust 2024 edition. The workspace pins the toolchain in `rust-toolchain.toml`.
 
 ## Build the workspace
 
@@ -158,7 +158,21 @@ curl -sS -X PUT \
 
 The key becomes invisible when the wall clock reaches the expiry time. The write path does not remove the key at that moment. Reads filter expired entries.
 
-Read the remaining time with the Rust client method `key_ttl_remaining_ms`. The REST data routes do not expose TTL metadata.
+Read the expiry and the sequence with the metadata route:
+
+```bash
+curl -sS http://127.0.0.1:8080/v1/scopes/default/meta/sess:abc
+```
+
+```json
+{ "found": true, "expires_at_ms": 1763400060000, "seq": 18422 }
+```
+
+`expires_at_ms` is the absolute Unix time in milliseconds. It is `0` when the key has no TTL. The Rust client returns the same data from `key_meta`:
+
+```rust
+let meta = client.key_meta(&scope, b"sess:abc").await?;
+```
 
 ## Scan a range or prefix
 

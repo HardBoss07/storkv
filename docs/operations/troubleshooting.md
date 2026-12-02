@@ -73,7 +73,7 @@ The error text names the missing scope.
 | `Scope already exists: <name>` | A create used a live name        | Use the existing scope               |
 | `Scope has been dropped: <id>` | A drop raced with a request      | Reopen the scope and retry           |
 
-The `default` scope is created on first open. Redis and Memcached adapters create their scope on first use. A custom scope needs an explicit create.
+The server creates the `default` scope on first open. Redis and Memcached adapters create their scope on first use. A custom scope needs an explicit create.
 
 ```bash
 curl -sS -X POST http://127.0.0.1:8080/v1/scopes \

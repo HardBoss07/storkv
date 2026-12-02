@@ -41,16 +41,16 @@ The `storkv-ffi` layer owns one multithreaded Tokio runtime for each pool. Forei
 
 ## Choose a language
 
-| Language | Binding mechanism | Memory model | Minimum version | Guide |
-| :--- | :--- | :--- | :--- | :--- |
-| Rust | Native crate `storkv-sdk` | Rust ownership and `Drop` | Rust 1.87 | [Rust](rust.md) |
-| C | C ABI through `bindings/c/storkv.h` | Manual free calls | C99 | [C](c.md) |
-| C++ | Header-only RAII in `bindings/cpp/storkv.hpp` | Move-only objects and `std::vector` | C++20 | [C++](cpp.md) |
-| Java | Foreign Function and Memory API | `AutoCloseable` and `Arena` | Java 21 | [Java](java.md) |
-| TypeScript | koffi dynamic calls | `Uint8Array` and `close()` | Node.js 22 | [TypeScript](typescript.md) |
-| Python | `ctypes` module | Context managers and `bytes` | Python 3.9 | [Python](python.md) |
+| Language   | Binding mechanism                             | Memory model                        | Minimum version | Guide                       |
+| :--------- | :-------------------------------------------- | :---------------------------------- | :-------------- | :-------------------------- |
+| Rust       | Native crate `storkv-sdk`                     | Rust ownership and `Drop`           | Rust 1.100.0    | [Rust](rust.md)             |
+| C          | C ABI through `bindings/c/storkv.h`           | Manual free calls                   | C99             | [C](c.md)                   |
+| C++        | Header-only RAII in `bindings/cpp/storkv.hpp` | Move-only objects and `std::vector` | C++20           | [C++](cpp.md)               |
+| Java       | Foreign Function and Memory API               | `AutoCloseable` and `Arena`         | Java 21         | [Java](java.md)             |
+| TypeScript | koffi dynamic calls                           | `Uint8Array` and `close()`          | Node.js 22      | [TypeScript](typescript.md) |
+| Python     | `ctypes` module                               | Context managers and `bytes`        | Python 3.9      | [Python](python.md)         |
 
-The Rust path has no FFI boundary. A Rust application uses `StorkvPool` directly. The other languages call the same C functions. Read the [C ABI reference](../reference/ffi-c-abi.md) for exact struct layouts and function signatures.
+The Rust path has no FFI boundary. A Rust application uses `StorkvPool` directly. The other languages call the same C functions. Read the [C ABI reference](../reference/ffi-c-abi.md) for exact struct layouts and function signatures. The workspace pins Rust 1.100.0 in `rust-toolchain.toml`.
 
 ## Handle life cycle
 
@@ -73,12 +73,12 @@ Every language follows the same order:
 
 The C ABI uses two buffer classes:
 
-| Buffer class | Owner before the call | Owner after the call | Release rule |
-| :--- | :--- | :--- | :--- |
-| `StorkvSlice` | Caller | Caller | Keep the bytes alive during the call only |
-| `StorkvBytes` | Library | Caller | Call `storkv_bytes_free` after use |
-| `StorkvEntries` | Library | Caller | Call `storkv_entries_free` after use |
-| `StorkvString` | Library | Caller | Call `storkv_string_free` after use |
+| Buffer class    | Owner before the call | Owner after the call | Release rule                              |
+| :-------------- | :-------------------- | :------------------- | :---------------------------------------- |
+| `StorkvSlice`   | Caller                | Caller               | Keep the bytes alive during the call only |
+| `StorkvBytes`   | Library               | Caller               | Call `storkv_bytes_free` after use        |
+| `StorkvEntries` | Library               | Caller               | Call `storkv_entries_free` after use      |
+| `StorkvString`  | Library               | Caller               | Call `storkv_string_free` after use       |
 
 An input slice is a borrowed pointer and a length. The library copies input bytes before the call returns. You can release or change the input buffer after the call.
 
@@ -90,24 +90,24 @@ Every data function returns a `StorkvStatus` value. A zero value means success. 
 
 Call `storkv_last_error_message` after a failure. The function returns the message for the calling thread. Release the message with `storkv_string_free`.
 
-| Status | Value | Typical cause |
-| :--- | :--- | :--- |
-| `Ok` | 0 | Success |
-| `NullPointer` | 1 | A required pointer is null |
-| `InvalidArgument` | 2 | The caller supplied a malformed URI, option, or argument |
-| `Pool` | 3 | The pool cannot open or is closed |
-| `Scope` | 4 | The scope does not resolve |
-| `Transaction` | 5 | The transaction cannot start or commit |
-| `Serialization` | 6 | A value cannot encode or decode |
-| `Watch` | 7 | The watch stream ended or failed |
-| `Timeout` | 8 | The operation exceeded its deadline |
-| `Internal` | 9 | Another internal failure |
+| Status            | Value | Typical cause                                            |
+| :---------------- | :---- | :------------------------------------------------------- |
+| `Ok`              | 0     | Success                                                  |
+| `NullPointer`     | 1     | A required pointer is null                               |
+| `InvalidArgument` | 2     | The caller supplied a malformed URI, option, or argument |
+| `Pool`            | 3     | The pool cannot open or is closed                        |
+| `Scope`           | 4     | The scope does not resolve                               |
+| `Transaction`     | 5     | The transaction cannot start or commit                   |
+| `Serialization`   | 6     | A value cannot encode or decode                          |
+| `Watch`           | 7     | The watch stream ended or failed                         |
+| `Timeout`         | 8     | The operation exceeded its deadline                      |
+| `Internal`        | 9     | Another internal failure                                 |
 
 Read [Error codes](../reference/error-codes.md) for the server-side wire codes.
 
 ## Thread safety
 
-A pool handle can serve more than one thread. The pool controls concurrent access with a semaphore. Each checked-out connection returns to the pool when it is released.
+A pool handle can serve more than one thread. The pool controls concurrent access with a semaphore. Each checked-out connection returns to the pool on release.
 
 Do not use one transaction handle or one watch handle from two threads at the same time. Each handle holds mutable state. Wrap the handle in your own lock when you need shared access.
 

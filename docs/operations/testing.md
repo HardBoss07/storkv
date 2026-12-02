@@ -4,13 +4,13 @@ StorKV uses `cargo xtask test` for verification. The command has several tiers. 
 
 ## Test tiers
 
-| Tier | What it runs |
-| --- | --- |
-| `fast` | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test --workspace`. |
-| `pr` | The fast checks, the generated C header check, and a rustdoc build. |
-| `full` | The `pr` checks and a release build of the workspace. |
-| `bindings` | The FFI library build and the C, C++, Python, Java, and TypeScript binding suites. |
-| `all` | The complete verification suite in one pass. |
+| Tier       | What it runs                                                                                                         |
+| ---------- | -------------------------------------------------------------------------------------------------------------------- |
+| `fast`     | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test --workspace`. |
+| `pr`       | The fast checks, the generated C header check, and a rustdoc build.                                                  |
+| `full`     | The `pr` checks and a release build of the workspace.                                                                |
+| `bindings` | The FFI library build and the C, C++, Python, Java, and TypeScript binding suites.                                   |
+| `all`      | The complete verification suite in one pass.                                                                         |
 
 Run a tier from the workspace root:
 

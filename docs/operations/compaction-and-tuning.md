@@ -33,7 +33,7 @@ The method merges only SSTables that overlap `[start, end)`. Files outside the r
 
 ## Flush before compaction
 
-A write lands in a scope memtable. The engine flushes the memtable to an L0 SSTable when either limit is reached:
+A write lands in a scope memtable. The engine flushes the memtable to an L0 SSTable when it reaches either limit:
 
 | Limit               | Default | Meaning                            |
 | :------------------ | :------ | :--------------------------------- |
@@ -69,7 +69,7 @@ The merge keeps old versions that a reader can still need. The safe sequence is 
 - The oldest pinned snapshot sequence.
 - The last visible sequence.
 
-A version below that floor can be removed. A long-lived snapshot or transaction holds old versions on disk. Unpin snapshots and commit transactions to let compaction reclaim them.
+Compaction can remove a version below that floor. A long-lived snapshot or transaction holds old versions on disk. Unpin snapshots and commit transactions to let compaction reclaim them.
 
 ## FIFO compaction
 
@@ -105,7 +105,7 @@ A large L0 backlog or a large un-flushed WAL slows or stops new writes. These li
 | `l0_stop_writes_trigger`     | 12      | Blocks foreground writes until the backlog shrinks |
 | `max_total_wal_bytes`        | 256 MiB | Blocks writes until the WAL flush catches up       |
 
-A value of `0` disables that limit. A blocked write sleeps and retries. Set `WriteOptions::non_blocking` to `true` to receive `StorkvError::WriteStalled` instead of blocking. A non-blocking write skips the slowdown delay and returns at once when a stop watermark is exceeded. Use this mode when a caller must not block, such as a network request with a deadline.
+A value of `0` disables that limit. A blocked write sleeps and retries. Set `WriteOptions::non_blocking` to `true` to receive `StorkvError::WriteStalled` instead of blocking. A non-blocking write skips the slowdown delay and returns at once when it exceeds a stop watermark. Use this mode when a caller must not block, such as a network request with a deadline.
 
 ## Block cache
 

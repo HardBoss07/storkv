@@ -18,16 +18,16 @@ protobuf files and `build.rs` output.
 
 ## storkv-sdk
 
-| Parent       | Child modules                                      |
-| ------------ | -------------------------------------------------- |
-| `pool`       | `builder`, `routing`, `ops`                        |
-| `backend`    | `embedded`, `remote`                               |
-| `collection` | `codec`, `ops`                                     |
-| `options`    | `pool`, `policy`                                   |
-| `watch`      | `stream`, `invalidator`                            |
-| `scope`      | `cached`, `ops`                                    |
-| `cache`      | `store`, `events`                                  |
-| `transaction`| `read`, `write`                                    |
+| Parent        | Child modules               |
+| ------------- | --------------------------- |
+| `pool`        | `builder`, `routing`, `ops` |
+| `backend`     | `embedded`, `remote`        |
+| `collection`  | `codec`, `ops`              |
+| `options`     | `pool`, `policy`            |
+| `watch`       | `stream`, `invalidator`     |
+| `scope`       | `cached`, `ops`             |
+| `cache`       | `store`, `events`           |
+| `transaction` | `read`, `write`             |
 
 The root `lib.rs` keeps these exports: `Collection`, `TypedWatchEvent`,
 `TypedWatchStream`, `Result`, `SdkError`, `CacheOptions`, `RetryPolicy`,
@@ -37,53 +37,53 @@ The root `lib.rs` keeps these exports: `Collection`, `TypedWatchEvent`,
 
 ## storkv-core
 
-| Parent            | Child modules                                           |
-| ----------------- | ------------------------------------------------------- |
-| `db/handle`       | `handle_kv`, `handle_scopes`, `handle_backup`, `handle_streams` |
-| `backup/restore`  | `staging`, `replay`                                     |
-| `backup/verify`   | `files`, `records`                                      |
-| `backup/sink_pipe`| `archive`, `process`                                    |
-| `transaction`     | `read`, `write`                                         |
-| `db_ops/commit`   | `validate`, `apply`                                     |
-| `vfs/memory`      | `fs`, `file`                                            |
+| Parent             | Child modules                                                   |
+| ------------------ | --------------------------------------------------------------- |
+| `db/handle`        | `handle_kv`, `handle_scopes`, `handle_backup`, `handle_streams` |
+| `backup/restore`   | `staging`, `replay`                                             |
+| `backup/verify`    | `files`, `records`                                              |
+| `backup/sink_pipe` | `archive`, `process`                                            |
+| `transaction`      | `read`, `write`                                                 |
+| `db_ops/commit`    | `validate`, `apply`                                             |
+| `vfs/memory`       | `fs`, `file`                                                    |
 
 ## storkv-client
 
-| Parent              | Child modules         |
-| ------------------- | --------------------- |
-| `backend/grpc`      | `admin`, `data`       |
-| `async_client`      | `scope_ops`, `admin_ops` |
+| Parent         | Child modules            |
+| -------------- | ------------------------ |
+| `backend/grpc` | `admin`, `data`          |
+| `async_client` | `scope_ops`, `admin_ops` |
 
 ## storkv-ffi
 
-| Parent         | Child modules          |
-| -------------- | ---------------------- |
-| `transaction`  | `lifecycle`, `ops`     |
-| `scope`        | `point`, `scan`        |
-| `types`        | `options`, `results`   |
+| Parent        | Child modules        |
+| ------------- | -------------------- |
+| `transaction` | `lifecycle`, `ops`   |
+| `scope`       | `point`, `scan`      |
+| `types`       | `options`, `results` |
 
 ## storkv-proto
 
-| Parent             | Child modules           |
-| ------------------ | ----------------------- |
-| `response/types`   | `core`, `admin`         |
-| `request/types`    | `enum_def`, `methods`   |
+| Parent           | Child modules         |
+| ---------------- | --------------------- |
+| `response/types` | `core`, `admin`       |
+| `request/types`  | `enum_def`, `methods` |
 
 ## storkv-server
 
-| Parent                             | Child modules            |
-| ---------------------------------- | ------------------------ |
-| `compat/redis/commands_tx`         | `queue`, `exec`          |
-| `server`                           | `state`, `session`       |
-| `transports/ws/session`            | `loop_io`, `watchers`    |
-| `transports/http/rest_data`        | `keys`, `queries`        |
-| `compat/memcached/commands`        | `storage`, `ops`         |
-| `transports/grpc/service`          | `data`, `streams`        |
-| `compat/redis/helpers`             | `args`, `matchers`       |
-| `compat/redis/codec_decode`        | `scalars`, `aggregates`  |
-| `transports/ws/json_rpc`           | `dispatch`, `codec`      |
-| `compat/redis/commands_strings`    | `basic`, `mutate`        |
-| `bin/storkvd`                      | `args`, `bootstrap`      |
+| Parent                          | Child modules           |
+| ------------------------------- | ----------------------- |
+| `compat/redis/commands_tx`      | `queue`, `exec`         |
+| `server`                        | `state`, `session`      |
+| `transports/ws/session`         | `loop_io`, `watchers`   |
+| `transports/http/rest_data`     | `keys`, `queries`       |
+| `compat/memcached/commands`     | `storage`, `ops`        |
+| `transports/grpc/service`       | `data`, `streams`       |
+| `compat/redis/helpers`          | `args`, `matchers`      |
+| `compat/redis/codec_decode`     | `scalars`, `aggregates` |
+| `transports/ws/json_rpc`        | `dispatch`, `codec`     |
+| `compat/redis/commands_strings` | `basic`, `mutate`       |
+| `bin/storkvd`                   | `args`, `bootstrap`     |
 
 ## storkv-cli and storkv-tui
 

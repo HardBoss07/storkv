@@ -143,7 +143,9 @@ flowchart LR
     H --> J[Manual compaction]
 ```
 
-StorKV does not start a background compaction thread in v1. A caller triggers compaction through `Db::compact`, `POST /v1/admin/compact`, or the gRPC `Compact` method.
+Background compaction is off by default. A caller enables the scheduler with `DbOptions::enable_background_compaction`. A caller can also trigger compaction through `Db::compact`, `POST /v1/admin/compact`, or the gRPC `Compact` method.
+
+Read [Compaction and tuning](docs/operations/compaction-and-tuning.md) for the flush limits, the scheduler settings, and range compaction.
 
 Read [Architecture](docs/concepts/architecture.md) for the write path, read path, crash recovery, and the on-disk model.
 
@@ -165,6 +167,7 @@ Read [Architecture](docs/concepts/architecture.md) for the write path, read path
 ### Guides
 
 - [Rust client](docs/guides/rust-client.md)
+- [Conditional writes and merge operators](docs/guides/conditional-writes-and-merge.md)
 - [Transports](docs/guides/transports.md)
 - [Redis compatibility](docs/guides/compatibility-redis.md)
 - [Memcached and etcd compatibility](docs/guides/compatibility-memcached-etcd.md)
@@ -183,6 +186,9 @@ Read [Architecture](docs/concepts/architecture.md) for the write path, read path
 ### Operations
 
 - [Configuration](docs/operations/configuration.md)
+- [Replication](docs/operations/replication.md)
+- [TLS and authentication](docs/operations/tls-and-authentication.md)
+- [Container deployment](docs/operations/container-deployment.md)
 - [Backup and restore](docs/operations/backup-and-restore.md)
 - [Compaction and tuning](docs/operations/compaction-and-tuning.md)
 - [Observability](docs/operations/observability.md)
@@ -191,6 +197,9 @@ Read [Architecture](docs/concepts/architecture.md) for the write path, read path
 ### Reference
 
 - [storkvctl reference](docs/reference/cli-storkvctl.md)
+- [storkv-top reference](docs/reference/cli-storkv-top.md)
+- [Native protocol](docs/reference/native-protocol.md)
+- [gRPC API](docs/reference/grpc-api.md)
 - [HTTP and RPC API](docs/reference/http-and-rpc-api.md)
 - [C ABI reference](docs/reference/ffi-c-abi.md)
 - [Error codes](docs/reference/error-codes.md)
@@ -199,6 +208,8 @@ Read [Architecture](docs/concepts/architecture.md) for the write path, read path
 
 - [Decomposition plan](docs/internal/DECOMPOSITION_PLAN.md)
 - [Feature plan](docs/internal/FEATURE_PLAN.md)
+- [Benchmark plan](docs/internal/BENCHMARK_PLAN.md)
+- [Security audit](docs/internal/SECURITY_AUDIT.md)
 
 ### Format specifications
 
@@ -212,6 +223,11 @@ storkv/
 ├── Cargo.toml
 ├── SPEC.md
 ├── FORMAT.md
+├── LICENSE
+├── Dockerfile
+├── docker-compose.yml
+├── storkv.example.toml
+├── proto/                  # gRPC service and message definitions
 ├── crates/
 │   ├── storkv-core/       # Engine, WAL, memtable, SSTable, MVCC, backup, telemetry
 │   ├── storkv-proto/      # Wire frames, requests, responses, and errors
@@ -236,6 +252,7 @@ storkv/
 │   ├── reference/
 │   ├── storkv-sdk/
 │   └── internal/
+├── scripts/                # WSL2 and CI helper scripts
 └── tests/
     ├── backup_watch/
     ├── transports/
@@ -303,9 +320,9 @@ The tiers run these checks:
 
 - `fast` runs `cargo fmt --check`, `cargo clippy`, and the workspace tests.
 - `pr` runs `fast`, the C header check, and a documentation build.
-- `full` runs `pr` and a release build of the workspace.
+- `full` runs `pr`, the documentation lint, and a release build of the workspace.
 - `bindings` builds the FFI library and runs the C, C++, Python, Java, and TypeScript tests.
-- `all` runs the complete verification suite in one pass: formatting, clippy, the C header check, rustdoc, all Rust workspace tests including chaos and doctests, and all five language binding suites. It does not repeat any check.
+- `all` runs the complete verification suite in one pass. The suite covers formatting, clippy, the C header check, rustdoc, and all Rust workspace tests including chaos and doctests. It also runs all five language binding suites. It does not repeat any check.
 
 Use `cargo xtask test all` as the single command for full verification before a release or a large change:
 
@@ -372,6 +389,8 @@ The `scripts/sandbox.sh` file is a thin wrapper around the same command.
 
 The `CI` workflow runs `cargo xtask test fast` on a push to `main`. It runs `cargo xtask test pr` on a pull request and on a manual run.
 
+The `Documentation lint` workflow runs `cargo xtask docs-lint` when a Markdown file, the options source, the HTTP router, or `xtask` changes.
+
 The `Full verification` workflow runs only on a manual run. It checks the C header, runs `cargo xtask test full`, builds the release bundle with `--strict-sdks`, and runs `cargo xtask test bindings --with-server`.
 
 ### Output layout
@@ -430,4 +449,4 @@ cargo doc --no-deps --workspace
 
 ## License
 
-This repository carries no license file. Treat the code as private until a license is added.
+This repository is licensed under the GNU Affero General Public License, version 3, or AGPL-3.0. Read [LICENSE](LICENSE) for the full terms.

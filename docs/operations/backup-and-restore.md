@@ -85,7 +85,7 @@ A generation ID has the form `full-<unix-ms>-<sequence>`. A WAL generation ID ha
 
 Sealed WAL segments go to `<backup-dir>/wal/`. The shipper starts with the current segment number and copies later sealed segments.
 
-A segment is sealed when it reaches 32 MiB or is 300 seconds old. The current segment is never shipped.
+The engine seals a segment when it reaches 32 MiB or is 300 seconds old. The current segment is never shipped.
 
 ### Retention
 
@@ -239,7 +239,7 @@ Read [Error codes](../reference/error-codes.md) for the full list.
 5. Restore the newest generation into a test directory once a week.
 6. Run `doctor` on each restored directory.
 
-Test a restore before you need it. A backup that has never been restored is not proven.
+Test a restore before you need it. A backup is not proven until a restore succeeds.
 
 ## Related guides
 

@@ -78,7 +78,7 @@ The REST body accepts these retention values:
 | `{"ttl":{"compaction_style":"fifo"}}`    | `Ttl` with FIFO compaction    |
 | `{"ttl":{"compaction_style":"leveled"}}` | `Ttl` with leveled compaction |
 
-The `default_ttl_ms` value is recorded in the scope options and the manifest. A key expires only when its write sets an explicit TTL or expiry time.
+The scope options and the manifest record the `default_ttl_ms` value. A key expires only when its write sets an explicit TTL or expiry time.
 
 The REST body does not carry a storage mode. A scope created over REST uses `StorageMode::Disk`.
 
@@ -118,7 +118,7 @@ An in-memory scope keeps its memtable and SSTables in RAM. It has no SSTable fil
 
 The last `Db` handle flushes on drop. Call `db.flush()` before a planned shutdown when you need a known snapshot time.
 
-`Db::open_in_memory(DbOptions::default())` opens a database that uses no disk. No lock file, WAL, or manifest is created. Every scope in that database loses its data when the process exits.
+`Db::open_in_memory(DbOptions::default())` opens a database that uses no disk. The engine creates no lock file, WAL, or manifest. Every scope in that database loses its data when the process exits.
 
 ## Retention and compaction
 

@@ -6,15 +6,15 @@ Both modes use the same storage engine, the same on-disk format, and the same sc
 
 ## Compare the modes
 
-| Topic            | Embedded `storkv-core`                       | Server `storkvd`                                |
-| :--------------- | :------------------------------------------- | :---------------------------------------------- |
-| Access           | Direct Rust method calls                     | Native, HTTP, WebSocket, gRPC, Redis, Memcached |
-| Process model    | One process owns the data directory          | One `storkvd` process owns the data directory   |
-| Latency          | No network hop                               | One network hop per request                     |
-| Language support | Rust, plus C, C++, Java, TypeScript, and Python through `storkv-ffi` | Any client that speaks a supported protocol |
-| Admin surface    | Library types and methods                    | CLI, REST admin routes, gRPC admin service      |
-| Backup           | `Db::start_auto_backup` and `Db::checkpoint` | Server flags and `storkvctl` commands           |
-| Upgrade path     | Rebuild the host application                 | Restart `storkvd`                               |
+| Topic            | Embedded `storkv-core`                                               | Server `storkvd`                                |
+| :--------------- | :------------------------------------------------------------------- | :---------------------------------------------- |
+| Access           | Direct Rust method calls                                             | Native, HTTP, WebSocket, gRPC, Redis, Memcached |
+| Process model    | One process owns the data directory                                  | One `storkvd` process owns the data directory   |
+| Latency          | No network hop                                                       | One network hop per request                     |
+| Language support | Rust, plus C, C++, Java, TypeScript, and Python through `storkv-ffi` | Any client that speaks a supported protocol     |
+| Admin surface    | Library types and methods                                            | CLI, REST admin routes, gRPC admin service      |
+| Backup           | `Db::start_auto_backup` and `Db::checkpoint`                         | Server flags and `storkvctl` commands           |
+| Upgrade path     | Rebuild the host application                                         | Restart `storkvd`                               |
 
 ## Use the embedded engine when
 

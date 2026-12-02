@@ -58,7 +58,7 @@ A batch that touches several scopes uses the strictest mode of every touched sco
 
 ### MemTable flush
 
-A commit checks the active memtable after it applies the write. The engine flushes the memtable when either limit is reached:
+A commit checks the active memtable after it applies the write. The engine flushes the memtable when it reaches either limit:
 
 - The memtable size is at least `max_wal_pin_bytes`. The default is 64 MiB.
 - The memtable age is at least `max_wal_pin_age`. The default is 60 seconds.
@@ -108,7 +108,7 @@ Compaction keeps versions that a reader or a pinned snapshot can still need. The
 - The oldest pinned snapshot sequence.
 - The current visible sequence.
 
-An expired or deleted version below that floor can be removed.
+Compaction can remove an expired or deleted version below that floor.
 
 ```mermaid
 flowchart TD

@@ -103,18 +103,18 @@ The adapter computes the item count with a full scan. It does not track hits, mi
 
 The etcd gateway uses the HTTP listener. It has eight routes:
 
-| Route                       | etcd method     |
-| :-------------------------- | :-------------- |
-| `POST /v3/kv/put`           | `Put`           |
-| `POST /v3/kv/range`         | `Range`         |
-| `POST /v3/kv/deleterange`   | `DeleteRange`   |
-| `POST /v3/kv/txn`           | `Txn`           |
-| `POST /v3/lease/grant`      | `LeaseGrant`    |
-| `POST /v3/lease/keepalive`  | `LeaseKeepAlive`|
-| `POST /v3/lease/revoke`     | `LeaseRevoke`   |
-| `POST /v3/lease/timetolive` | `LeaseTimeToLive`|
+| Route                       | etcd method       |
+| :-------------------------- | :---------------- |
+| `POST /v3/kv/put`           | `Put`             |
+| `POST /v3/kv/range`         | `Range`           |
+| `POST /v3/kv/deleterange`   | `DeleteRange`     |
+| `POST /v3/kv/txn`           | `Txn`             |
+| `POST /v3/lease/grant`      | `LeaseGrant`      |
+| `POST /v3/lease/keepalive`  | `LeaseKeepAlive`  |
+| `POST /v3/lease/revoke`     | `LeaseRevoke`     |
+| `POST /v3/lease/timetolive` | `LeaseTimeToLive` |
 
-Every key lives in the `etcd` scope. The scope is created on first use with strict durability and permanent retention.
+Every key lives in the `etcd` scope. The server creates the scope on first use with strict durability and permanent retention.
 
 Keys and values in requests and responses are standard base64 strings.
 
@@ -268,12 +268,12 @@ An error response carries three fields:
 { "error": "key is required", "message": "key is required", "code": 3 }
 ```
 
-| HTTP status | Code | Cause                                   |
-| :---------- | :--- | :-------------------------------------- |
-| 400         | 3    | Missing key, unknown lease, or bad txn  |
-| 400         | 9    | The node is a replica                   |
-| 404         | 5    | Unknown or expired lease                |
-| 500         | 13   | Storage failure or txn conflict         |
+| HTTP status | Code | Cause                                  |
+| :---------- | :--- | :------------------------------------- |
+| 400         | 3    | Missing key, unknown lease, or bad txn |
+| 400         | 9    | The node is a replica                  |
+| 404         | 5    | Unknown or expired lease               |
+| 500         | 13   | Storage failure or txn conflict        |
 
 ### Unsupported etcd features
 

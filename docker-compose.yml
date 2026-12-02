@@ -20,11 +20,11 @@ services:
     restart: unless-stopped
     command: ["--config", "/etc/storkv/storkv.toml"]
     ports:
-      - "7878:7878"   # Native
-      - "8080:8080"   # HTTP
-      - "8081:8081"   # WebSocket
-      - "9090:9090"   # gRPC
-      - "6379:6379"   # Redis RESP
+      - "7878:7878" # Native
+      - "8080:8080" # HTTP
+      - "8081:8081" # WebSocket
+      - "9090:9090" # gRPC
+      - "6379:6379" # Redis RESP
       - "11211:11211" # Memcached
     environment:
       STORKV_DATA_DIR: /var/lib/storkv
