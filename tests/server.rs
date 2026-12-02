@@ -25,6 +25,8 @@ mod lifecycle;
 mod put_if;
 #[path = "server/replication.rs"]
 mod replication;
+#[path = "server/replication_snapshot.rs"]
+mod replication_snapshot;
 #[path = "server/support.rs"]
 mod support;
 #[path = "server/transactions.rs"]

@@ -1,78 +1,23 @@
 use std::ffi::{CString, c_void};
-use std::path::PathBuf;
 use std::ptr;
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use storkv_ffi::{
-    StorkvBytes, StorkvEntries, StorkvEventKind, StorkvPoolHandle, StorkvScopeHandle, StorkvSlice,
-    StorkvStatus, StorkvTxHandle, StorkvWatchEvent, StorkvWatchHandle, storkv_bytes_free,
-    storkv_delete, storkv_entries_free, storkv_exists, storkv_get, storkv_get_and_touch,
-    storkv_pool_close, storkv_pool_is_closed, storkv_pool_open, storkv_put, storkv_put_with_ttl,
-    storkv_scan_prefix, storkv_scope_close, storkv_scope_open, storkv_tx_begin, storkv_tx_commit,
-    storkv_tx_get, storkv_tx_put, storkv_tx_rollback, storkv_tx_run, storkv_watch_close,
-    storkv_watch_next, storkv_watch_prefix,
+    StorkvBytes, StorkvEntries, StorkvEventKind, StorkvPoolHandle, StorkvScopeHandle, StorkvStatus,
+    StorkvTxHandle, StorkvWatchEvent, StorkvWatchHandle, storkv_delete, storkv_exists, storkv_get,
+    storkv_get_and_touch, storkv_pool_close, storkv_pool_is_closed, storkv_pool_open, storkv_put,
+    storkv_put_with_ttl, storkv_scan_prefix, storkv_scope_close, storkv_scope_open,
+    storkv_tx_begin, storkv_tx_commit, storkv_tx_get, storkv_tx_put, storkv_tx_rollback,
+    storkv_tx_run, storkv_watch_close, storkv_watch_next, storkv_watch_prefix,
 };
 
-static COUNTER: AtomicU64 = AtomicU64::new(1);
+#[path = "api/concurrency.rs"]
+mod concurrency;
+#[path = "api/support.rs"]
+mod support;
+#[path = "api/validation.rs"]
+mod validation;
 
-struct TempDir {
-    path: PathBuf,
-}
-
-impl TempDir {
-    fn new(prefix: &str) -> Self {
-        let count = COUNTER.fetch_add(1, Ordering::SeqCst);
-        let path = std::env::temp_dir().join(format!(
-            "storkv_ffi_test_{}_{}_{}",
-            prefix,
-            std::process::id(),
-            count
-        ));
-        let _ = std::fs::remove_dir_all(&path);
-        if let Err(error) = std::fs::create_dir_all(&path) {
-            panic!("create temp dir: {error}");
-        }
-        Self { path }
-    }
-}
-
-impl Drop for TempDir {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.path);
-    }
-}
-
-const fn slice(bytes: &[u8]) -> StorkvSlice {
-    StorkvSlice {
-        data: bytes.as_ptr(),
-        len: bytes.len(),
-    }
-}
-
-unsafe fn take_bytes(bytes: StorkvBytes) -> Vec<u8> {
-    if bytes.data.is_null() {
-        return Vec::new();
-    }
-    let owned = unsafe { std::slice::from_raw_parts(bytes.data, bytes.len) }.to_vec();
-    unsafe { storkv_bytes_free(bytes) };
-    owned
-}
-
-unsafe fn take_entries(entries: StorkvEntries) -> Vec<(Vec<u8>, Vec<u8>)> {
-    if entries.entries.is_null() {
-        return Vec::new();
-    }
-    let slice = unsafe { std::slice::from_raw_parts(entries.entries, entries.len) };
-    let mut owned = Vec::with_capacity(entries.len);
-    for entry in slice {
-        let key = unsafe { std::slice::from_raw_parts(entry.key.data, entry.key.len) }.to_vec();
-        let value =
-            unsafe { std::slice::from_raw_parts(entry.value.data, entry.value.len) }.to_vec();
-        owned.push((key, value));
-    }
-    unsafe { storkv_entries_free(entries) };
-    owned
-}
+use support::{TempDir, slice, take_bytes, take_entries};
 
 #[test]
 #[expect(
@@ -263,123 +208,4 @@ unsafe extern "C" fn bump_counter(
             slice(next.as_bytes()),
         )
     }
-}
-
-#[test]
-fn watch_close_is_safe_while_next_blocks() {
-    let dir = TempDir::new("watch_close_race");
-    let uri = CString::new(format!("file://{}", dir.path.display())).unwrap();
-    let mut pool: *mut StorkvPoolHandle = ptr::null_mut();
-    assert_eq!(
-        unsafe { storkv_pool_open(uri.as_ptr(), ptr::null(), &raw mut pool) },
-        StorkvStatus::Ok
-    );
-    let name = CString::new("default").unwrap();
-    let mut scope: *mut StorkvScopeHandle = ptr::null_mut();
-    assert_eq!(
-        unsafe { storkv_scope_open(pool, name.as_ptr(), &raw mut scope) },
-        StorkvStatus::Ok
-    );
-    let mut watch: *mut StorkvWatchHandle = ptr::null_mut();
-    assert_eq!(
-        unsafe { storkv_watch_prefix(scope, slice(b"race:"), &raw mut watch) },
-        StorkvStatus::Ok
-    );
-
-    let watch_address = watch as usize;
-    let (started, started_rx) = std::sync::mpsc::channel();
-    let reader = std::thread::spawn(move || {
-        started.send(()).expect("signal start");
-        let mut event = std::mem::MaybeUninit::<StorkvWatchEvent>::uninit();
-        unsafe {
-            storkv_watch_next(
-                watch_address as *mut StorkvWatchHandle,
-                event.as_mut_ptr(),
-                5_000,
-            )
-        }
-    });
-
-    started_rx.recv().expect("reader started");
-    std::thread::sleep(std::time::Duration::from_millis(100));
-    unsafe { storkv_watch_close(watch) };
-
-    let status = reader.join().expect("reader thread must not abort");
-    assert_ne!(
-        status,
-        StorkvStatus::Ok,
-        "a closed watch must not return an event"
-    );
-
-    unsafe { storkv_scope_close(scope) };
-    unsafe { storkv_pool_close(pool) };
-}
-
-#[test]
-fn malformed_slices_and_out_pointers_are_rejected() {
-    let dir = TempDir::new("slice_bounds");
-    let uri = CString::new(format!("file://{}", dir.path.display())).unwrap();
-    let mut pool: *mut StorkvPoolHandle = ptr::null_mut();
-    assert_eq!(
-        unsafe { storkv_pool_open(uri.as_ptr(), ptr::null(), &raw mut pool) },
-        StorkvStatus::Ok
-    );
-    let name = CString::new("default").unwrap();
-    let mut scope: *mut StorkvScopeHandle = ptr::null_mut();
-    assert_eq!(
-        unsafe { storkv_scope_open(pool, name.as_ptr(), &raw mut scope) },
-        StorkvStatus::Ok
-    );
-
-    let buffer = [b'k'; 8];
-    let mut value = StorkvBytes::EMPTY;
-    let oversized = StorkvSlice {
-        data: buffer.as_ptr(),
-        len: usize::MAX,
-    };
-    assert_eq!(
-        unsafe { storkv_get(scope, oversized, &raw mut value) },
-        StorkvStatus::InvalidArgument,
-        "a length above isize::MAX must be rejected"
-    );
-
-    let null_with_len = StorkvSlice {
-        data: ptr::null(),
-        len: 4,
-    };
-    assert_eq!(
-        unsafe { storkv_get(scope, null_with_len, &raw mut value) },
-        StorkvStatus::InvalidArgument,
-        "a null pointer with a non-zero length must be rejected"
-    );
-
-    let mut storage = [0u8; 64];
-    #[expect(
-        clippy::cast_ptr_alignment,
-        reason = "the test checks that a misaligned pointer is rejected"
-    )]
-    let misaligned_out = unsafe { storage.as_mut_ptr().add(1) }.cast::<StorkvBytes>();
-    assert_eq!(
-        unsafe { storkv_get(scope, slice(b"k"), misaligned_out) },
-        StorkvStatus::NullPointer,
-        "a misaligned out pointer must be rejected before dereference"
-    );
-
-    unsafe { storkv_scope_close(scope) };
-    unsafe { storkv_pool_close(pool) };
-}
-
-#[test]
-fn null_pointers_are_rejected() {
-    let mut value = StorkvBytes::EMPTY;
-    assert_eq!(
-        unsafe { storkv_get(ptr::null_mut(), slice(b"k"), &raw mut value) },
-        StorkvStatus::NullPointer
-    );
-    let mut pool: *mut StorkvPoolHandle = ptr::null_mut();
-    assert_eq!(
-        unsafe { storkv_pool_open(ptr::null(), ptr::null(), &raw mut pool) },
-        StorkvStatus::NullPointer
-    );
-    assert!(pool.is_null());
 }

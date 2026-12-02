@@ -20,6 +20,8 @@ mod adversarial;
 mod etcd;
 #[path = "compat/etcd_leases_txn.rs"]
 mod etcd_leases_txn;
+#[path = "compat/etcd_txn.rs"]
+mod etcd_txn;
 #[path = "compat/memcached.rs"]
 mod memcached;
 #[path = "compat/migrate.rs"]
@@ -30,6 +32,8 @@ mod mixed_protocol;
 mod redis;
 #[path = "compat/redis_auth.rs"]
 mod redis_auth;
+#[path = "compat/redis_client.rs"]
+mod redis_client;
 #[path = "compat/redis_collections.rs"]
 mod redis_collections;
 #[path = "compat/redis_collections_keys.rs"]
@@ -42,6 +46,8 @@ mod redis_expiry;
 mod redis_extended;
 #[path = "compat/redis_rename.rs"]
 mod redis_rename;
+#[path = "compat/redis_transactions.rs"]
+mod redis_transactions;
 #[path = "compat/replica.rs"]
 mod replica;
 #[path = "compat/tree.rs"]

@@ -17,6 +17,8 @@ mod common;
 mod backend;
 #[path = "sdk/cache.rs"]
 mod cache;
+#[path = "sdk/cache_networked.rs"]
+mod cache_networked;
 #[path = "sdk/collection.rs"]
 mod collection;
 #[path = "sdk/pool.rs"]

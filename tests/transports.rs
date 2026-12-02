@@ -23,6 +23,8 @@ mod adversarial;
 mod grpc;
 #[path = "transports/http.rs"]
 mod http;
+#[path = "transports/http_metrics.rs"]
+mod http_metrics;
 #[path = "transports/native.rs"]
 mod native;
 #[path = "transports/tls_auth_matrix.rs"]

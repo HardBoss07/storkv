@@ -14,6 +14,8 @@ mod common;
 mod concurrency;
 #[path = "mvcc/isolation.rs"]
 mod isolation;
+#[path = "mvcc/merge_partial.rs"]
+mod merge_partial;
 #[path = "mvcc/merge_ttl.rs"]
 mod merge_ttl;
 #[path = "mvcc/occ.rs"]
@@ -22,7 +24,13 @@ mod occ;
 mod proptest_oracle;
 #[path = "mvcc/put_if.rs"]
 mod put_if;
+#[path = "mvcc/range_tombstone.rs"]
+mod range_tombstone;
+#[path = "mvcc/scan_limits.rs"]
+mod scan_limits;
 #[path = "mvcc/scans.rs"]
 mod scans;
 #[path = "mvcc/sequencing.rs"]
 mod sequencing;
+#[path = "mvcc/ttl.rs"]
+mod ttl;
