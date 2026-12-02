@@ -6,6 +6,7 @@ on:
     paths:
       - "**.md"
       - "crates/**/*.rs"
+      - "bindings/**"
       - "proto/**"
       - "storkv.example.toml"
       - "crates/storkv-core/src/options.rs"
@@ -15,6 +16,7 @@ on:
     paths:
       - "**.md"
       - "crates/**/*.rs"
+      - "bindings/**"
       - "proto/**"
       - "storkv.example.toml"
       - "crates/storkv-core/src/options.rs"
