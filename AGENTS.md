@@ -49,11 +49,19 @@ Follow `docs/internal/DECOMPOSITION_PLAN.md` and workspace lints strictly:
 5. **No Async Runtime in `storkv-core`:**
    - Keep `storkv-core` free of `tokio`, `async-std`, or `futures`. Concurrency in `storkv-core` uses `parking_lot`, `crossbeam-skiplist`, `crossbeam-channel`, and `std::sync`.
 6. **Test Organization:**
-   - Place Rust integration and unit-style module tests under `tests/` (using `tests/common.rs` `TempDb` or `storkv_core::vfs::MemoryVfs`) and foreign-language binding tests under `bindings/<lang>/`. Do not add large `#[cfg(test)]` blocks inside `crates/*/src/`.
+   - **Never put a `#[cfg(test)]` block inside `src/`.** This rule has no size exception. Every unit and integration test belongs under the package `tests/` directory (using `tests/common.rs` `TempDb` or `storkv_core::vfs::MemoryVfs`) or under `bindings/<lang>/` for foreign-language tests.
+   - When a test needs an internal helper, expose the helper through a lightweight `src/lib.rs` with `#[doc(hidden)] pub mod ...` re-exports. Do not add test-only items to the public APIs of `storkv-core`, `storkv-proto`, `storkv-client`, `storkv-sdk`, or `storkv-ffi`.
 7. **C ABI Layout & Ownership Rules (`crates/storkv-ffi`):**
    - Every public struct in `crates/storkv-ffi` must use `#[repr(C)]` with fields ordered from **smallest binary size/alignment to largest** to prevent implicit padding and preserve ABI stability (`StorkvBytes` = 16 bytes, align 8; `StorkvWatchEvent` = 48 bytes, align 8).
    - Every exported `extern "C"` function returns `StorkvStatus` and stores failure details in thread-local storage retrievable via `storkv_last_error_message`.
    - Input `StorkvSlice` buffers are borrowed only for the duration of the call. Output buffers (`StorkvBytes`, `StorkvEntries`, `StorkvString`) are owned by the caller and must be released via `storkv_bytes_free`, `storkv_entries_free`, and `storkv_string_free`.
+8. **Automated Workspace Hygiene (`cargo xtask check-layout`):**
+   - `cargo xtask check-layout` enforces these rules and fails with a nonzero exit code:
+     1. No `#[cfg(test)]` attribute inside `xtask/src/` or `crates/*/src/`.
+     2. Every `.rs` file under `xtask/`, `crates/`, or `tests/` has at most 250 lines.
+     3. No file under `xtask/`, `crates/`, or `tests/` is named `mod.rs`.
+     4. No library source file under `crates/storkv-core/src`, `crates/storkv-proto/src`, `crates/storkv-client/src`, `crates/storkv-sdk/src`, or `crates/storkv-ffi/src` calls `.unwrap()`, `.expect(`, or `panic!(` outside comments and strings.
+   - `cargo xtask test pr` and `cargo xtask test full` run this check. Do not bypass the check in a pull request.
 
 ## 4. Subsystem Specifications & Audit Invariants
 
@@ -111,6 +119,7 @@ Run workspace-wide `cargo xtask` **only once** after the crate-scoped loop passe
 - **`cargo xtask test full`**: Runs `pr` plus `cargo build --workspace --release`.
 - **`cargo xtask test bindings [--with-server | --live-uri <URI>]`**: Builds `storkv-ffi` and runs C, C++, Python, Java, and TypeScript binding test suites.
 - **`cargo xtask test all [--with-server | --live-uri <URI>] [--proptest-cases <N>]`**: Runs formatting, clippy, header verification, rustdoc, all Rust workspace tests (including chaos and `--ignored` live tests), and all five language binding suites in one pass.
+- **`cargo xtask check-layout`**: Enforces the workspace hygiene rules: no `#[cfg(test)]` in `src/`, at most 250 lines per `.rs` file, zero `mod.rs` files, and zero panicking calls in library `src/`.
 - **`cargo xtask verify-headers`**: Verifies `bindings/c/storkv.h` on disk matches freshly generated `cbindgen` output.
 - **`cargo xtask sandbox [--tls] [--admin-token <TOKEN>] [--strict-admin]`**: Starts a local server on loopback ports `7878` (native), `7879` (HTTP), `7880` (WS), `7881` (gRPC), `7882` (Redis), and `7883` (Memcached).
 - **`cargo xtask dist [--target <TRIPLE>] [--strict-sdks] [--skip-archive]`**: Builds release binaries, regenerates `storkv.h`, packages SDK artifacts, and writes release archives and SHA-256 checksums to `dist/`.

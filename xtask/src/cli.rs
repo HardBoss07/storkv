@@ -17,6 +17,8 @@ pub enum Action {
     VerifyHeaders,
     /// Check the Markdown documentation for style and link problems.
     DocsLint,
+    /// Check the workspace layout and hygiene rules.
+    CheckLayout,
 }
 
 /// Options for the `dist` command.
@@ -78,6 +80,7 @@ pub fn parse(arguments: impl Iterator<Item = String>) -> Result<Action> {
         "sandbox" => parse_sandbox(arguments).map(Action::Sandbox),
         "verify-headers" => Ok(Action::VerifyHeaders),
         "docs-lint" => Ok(Action::DocsLint),
+        "check-layout" => Ok(Action::CheckLayout),
         other => Err(XtaskError::InvalidArgument(format!(
             "unknown command `{other}`"
         ))),
@@ -93,7 +96,8 @@ pub const fn usage() -> &'static str {
      \x20      [--proptest-cases <N>]\n\
      \x20 sandbox [--tls] [--admin-token <TOKEN>] [--strict-admin]\n\
      \x20 verify-headers\n\
-     \x20 docs-lint\n"
+     \x20 docs-lint\n\
+     \x20 check-layout\n"
 }
 
 fn parse_dist(mut arguments: impl Iterator<Item = String>) -> Result<DistOptions> {

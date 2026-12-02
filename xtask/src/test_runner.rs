@@ -70,6 +70,7 @@ fn pr(root: &Path) -> Result<()> {
 }
 
 fn checks(root: &Path) -> Result<()> {
+    crate::hygiene::check(root)?;
     cargo(
         root,
         &["fmt", "--all", "--", "--check"],

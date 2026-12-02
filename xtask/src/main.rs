@@ -1,23 +1,13 @@
 //! Build and release automation for the `StorKV` workspace.
 
-#![warn(missing_docs)]
-
-pub mod archive;
-pub mod build_rust;
-pub mod cli;
-pub mod docs_lint;
-pub mod error;
-pub mod metadata;
-pub mod sandbox;
-pub mod stage_native;
-pub mod stage_sdks;
-pub mod test_runner;
-pub mod tools;
-
 use std::process::ExitCode;
 
-use cli::{Action, DistOptions, TestOptions};
-use error::Result;
+use xtask::cli::{self, Action, DistOptions, TestOptions};
+use xtask::error::Result;
+use xtask::{
+    archive, build_rust, docs_lint, hygiene, metadata, sandbox, stage_native, stage_sdks,
+    test_runner,
+};
 
 fn main() -> ExitCode {
     match run() {
@@ -39,6 +29,7 @@ fn run() -> Result<()> {
         }
         Action::VerifyHeaders => build_rust::verify_header(&root),
         Action::DocsLint => docs_lint::run(&root),
+        Action::CheckLayout => hygiene::check(&root),
         Action::Dist(options) => run_dist(&root, &options),
         Action::Test(options) => run_test(&root, &options),
         Action::Sandbox(options) => sandbox::run(&root, &options),
