@@ -125,9 +125,7 @@ fn meta_from_sst<FS: FileSystem>(
     read_seq: SequenceNumber,
     now_ms: TimestampMs,
 ) -> Option<Option<KeyMeta>> {
-    if file_meta.max_expires_at_ms > 0 && file_meta.max_expires_at_ms <= now_ms.get() {
-        return None;
-    }
+    // Same rule as point reads: `max_expires_at_ms` does not prove every key expired.
     let sst_path = scope
         .scope_dir
         .join(format!("{:016x}.sst", file_meta.file_num));

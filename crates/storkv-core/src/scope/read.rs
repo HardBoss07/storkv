@@ -152,9 +152,8 @@ fn collect_file_versions<FS: FileSystem>(
     if !file_may_contain_key(file_meta, user_key) {
         return false;
     }
-    if file_meta.max_expires_at_ms > 0 && file_meta.max_expires_at_ms <= now_ms.get() {
-        return false;
-    }
+    // Do not skip the file on `max_expires_at_ms`: a permanent key in the same
+    // file stays visible after a sibling TTL entry expires.
 
     let sst_path = scope
         .scope_dir

@@ -84,7 +84,7 @@ A pass checks every SSTable in the scope. It drops a whole file when the newest 
 FIFO is the right choice for sessions, caches, rate limits, and the Memcached scope. It gives cheap space reclamation and no rewrite cost.
 
 > [!IMPORTANT]
-> FIFO drops a file only when every key in it has expired. One live key keeps the whole file. Mix keys with similar lifetimes in one FIFO scope.
+> FIFO drops a whole file when its newest expiry passes. A permanent key in that file goes with it. Mix keys with similar lifetimes in one FIFO scope.
 
 ## TTL and compaction
 
