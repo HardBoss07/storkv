@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Use StorKV from TypeScript
 
 The TypeScript binding loads the `storkv-ffi` library with koffi. It runs in Node.js and provides typed classes for the pool, scopes, transactions, and watches.
@@ -299,3 +303,19 @@ Limitation: the C ABI has no merge function. Merge operators are available from 
 - [C guide](c.md)
 - [Connection URIs](../getting-started/connection-uris.md)
 - [Error codes](../reference/error-codes.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

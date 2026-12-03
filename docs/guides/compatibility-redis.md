@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Redis compatibility
 
 `--redis-listen` serves a RESP2 and RESP3 endpoint that maps Redis string, hash, and set commands onto StorKV scopes. Existing Redis clients can connect without a code change for the supported command set.
@@ -224,3 +228,19 @@ Adapter errors use Redis error replies:
 - [Memcached and etcd compatibility](compatibility-memcached-etcd.md)
 - [Migrating data](migrating-data.md)
 - [Transports](transports.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

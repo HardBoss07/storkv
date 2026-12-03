@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Native protocol
 
 The native protocol carries requests and responses over one TCP or Unix socket connection. It uses a binary frame format with a fixed header and one opcode byte. A client and a server exchange frames in both directions on the same connection.
@@ -112,3 +116,19 @@ Read [Error codes](error-codes.md) for the stable wire error tags. Read [HTTP an
 - [HTTP and RPC API](http-and-rpc-api.md)
 - [Transports](../guides/transports.md)
 - [Architecture](../concepts/architecture.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

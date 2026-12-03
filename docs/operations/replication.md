@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Replication
 
 A primary streams committed WAL frames to a replica. A replica applies each frame in order and rejects writes. Replication is asynchronous. This page shows how to start both nodes and how to read from a replica.
@@ -98,3 +102,19 @@ The replica reads from `storkv://storkv:7878`, stores its data in the `storkv-re
 - [TLS and authentication](tls-and-authentication.md)
 - [Architecture](../concepts/architecture.md)
 - [Error codes](../reference/error-codes.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

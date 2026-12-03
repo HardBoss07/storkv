@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Memcached and etcd compatibility
 
 StorKV has a Memcached ASCII listener and an etcd v3 JSON gateway. Both use ordinary scopes, so their data is visible to native clients and is included in backups.
@@ -294,3 +298,19 @@ Use the native watch stream, the WebSocket watch operation, or gRPC `Watch` when
 - [Scopes](../concepts/scopes.md)
 - [Transports](transports.md)
 - [HTTP and RPC API](../reference/http-and-rpc-api.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

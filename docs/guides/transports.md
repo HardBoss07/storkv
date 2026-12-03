@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Transports
 
 `storkvd` can serve the same database through several network protocols at the same time. Each listener is optional. No transport has a default port.
@@ -189,3 +193,19 @@ Read [TLS and authentication](../operations/tls-and-authentication.md) for every
 - [HTTP and RPC API](../reference/http-and-rpc-api.md)
 - [Configuration](../operations/configuration.md)
 - [Troubleshooting](../operations/troubleshooting.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

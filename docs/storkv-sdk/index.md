@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # StorKV SDK
 
 The `storkv-sdk` crate gives one pooled API for local storage and remote servers. The `storkv-ffi` crate exposes that API through the C ABI. The C ABI is the bridge for C, C++, Java, TypeScript, and Python.
@@ -122,3 +126,19 @@ The FFI layer records the last error message in thread-local storage. A thread m
 - [TypeScript guide](typescript.md): use koffi from Node.js.
 - [Python guide](python.md): use `ctypes` context managers.
 - [C ABI reference](../reference/ffi-c-abi.md): inspect layouts, status codes, and every function.
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

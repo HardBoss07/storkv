@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Compaction and tuning
 
 StorKV writes immutable SSTables and merges them in compaction. Compaction can run in the foreground or on an optional background thread. You control both paths.
@@ -191,3 +195,19 @@ Version 1 exposes no flag for these values.
 - [Scopes](../concepts/scopes.md)
 - [Watches and TTL](../concepts/watches-and-ttl.md)
 - [Observability](observability.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

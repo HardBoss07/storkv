@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Connection URIs
 
 The StorKV clients select a transport from a connection URI. `AsyncClient::connect_uri` and `SyncClient::connect_uri` accept every URI form on this page.
@@ -149,3 +153,19 @@ let client = storkv_client::AsyncClient::connect_uri("grpc://127.0.0.1:9090").aw
 - [Rust client](../guides/rust-client.md)
 - [Transports](../guides/transports.md)
 - [Troubleshooting](../operations/troubleshooting.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

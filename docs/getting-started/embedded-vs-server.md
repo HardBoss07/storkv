@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Embedded or server
 
 StorKV has two deployment modes. An application can embed `storkv-core` as a Rust library. An operator can run `storkvd` as a network server.
@@ -119,3 +123,19 @@ Read the [SDK overview](../storkv-sdk/index.md) for the architecture. Read the [
 - [Rust client](../guides/rust-client.md)
 - [Configuration](../operations/configuration.md)
 - [Backup and restore](../operations/backup-and-restore.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

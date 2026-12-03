@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Testing
 
 StorKV uses `cargo xtask test` for verification. The command has several tiers. Use the smallest tier that covers your change, and use `cargo xtask test all` for complete verification.
@@ -68,3 +72,19 @@ The binding tests receive `PATH`, `STORKV_FFI_LIB_DIR`, and `STORKV_LIB_DIR` poi
 ## Continuous integration
 
 The `CI` workflow runs the `fast` tier on a push to `main` and the `pr` tier on a pull request. The `Full verification` workflow checks the C header, runs the `full` tier, builds the release bundle, and runs the binding tier.
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

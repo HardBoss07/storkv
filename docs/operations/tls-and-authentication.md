@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # TLS and authentication
 
 `storkvd` protects the native listener with TLS. It protects administrative routes with a token and listener rules. This page shows both controls.
@@ -136,3 +140,19 @@ The scope options store `default_ttl_ms`. It is not applied to a write that omit
 - [Connection URIs](../getting-started/connection-uris.md)
 - [Transports](../guides/transports.md)
 - [HTTP and RPC API](../reference/http-and-rpc-api.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

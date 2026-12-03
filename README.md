@@ -1,10 +1,16 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg">
+    <img alt="StorKV" src="assets/logo-dark.svg" width="380">
+  </picture>
+</p>
+
 # StorKV
 
 A scoped, crash-hardened MVCC key-value storage engine and server, written in Rust.
 
-## Pronunciation
-
-StorKV is pronounced `/ˈstɔːrkviː/` (_stork-vee_). Say `kv` as one sound. Do not say _stor-k-vee_.
+`/ˈstɔːrkviː/` (_stork-vee_)
 
 StorKV runs in two forms:
 

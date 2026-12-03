@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Rust client
 
 The `storkv-client` crate provides a non-blocking client (`AsyncClient`) and a blocking wrapper (`SyncClient`). Both clients use the same transports and the same request types.
@@ -285,3 +289,19 @@ Match `ClientError::Server` to inspect the wire error. Read [Error codes](../ref
 - [Transports](transports.md)
 - [MVCC and transactions](../concepts/mvcc-and-transactions.md)
 - [Observability](../operations/observability.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Watches and TTL
 
 StorKV provides change event streams and per-key time to live (TTL). This page explains both contracts.
@@ -223,3 +227,19 @@ Use an explicit TTL on each write when you need a lifetime.
 - [MVCC and transactions](mvcc-and-transactions.md)
 - [Compaction and tuning](../operations/compaction-and-tuning.md)
 - [Redis compatibility](../guides/compatibility-redis.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

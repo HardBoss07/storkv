@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # storkvctl reference
 
 `storkvctl` is the operational command line tool for StorKV. It runs health checks, offline integrity checks, backups, restore operations, data migration, and a YCSB-style benchmark.
@@ -300,3 +304,19 @@ The benchmark always uses scope ID 0. Do not run it against a production `defaul
 - [Backup and restore](../operations/backup-and-restore.md)
 - [Migrating data](../guides/migrating-data.md)
 - [Troubleshooting](../operations/troubleshooting.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

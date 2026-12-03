@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Use StorKV from Rust
 
 The `storkv-sdk` crate gives a pooled API in the style of `sqlx`. One type, `StorkvPool`, connects to an embedded directory or a remote `storkvd` server. The application code stays the same.
@@ -637,3 +641,19 @@ The `tests/sdk/support.rs` helper also starts a server on an ephemeral port. Tha
 - [Scopes](../concepts/scopes.md)
 - [MVCC and transactions](../concepts/mvcc-and-transactions.md)
 - [Watches and TTL](../concepts/watches-and-ttl.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Error codes
 
 StorKV reports errors through typed values in the Rust API and numeric codes on the wire. The REST and WebSocket layers add a text code to each error.
@@ -178,3 +182,19 @@ Add a retry limit in production. A hot key can conflict many times in a row.
 - [Troubleshooting](../operations/troubleshooting.md)
 - [MVCC and transactions](../concepts/mvcc-and-transactions.md)
 - [Rust client](../guides/rust-client.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

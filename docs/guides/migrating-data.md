@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Migrating data
 
 `storkvctl migrate` moves keys between StorKV instances, between scopes, from Redis, or between a live server and an offline data directory. It uses a JSONL record format for file transfers.
@@ -177,3 +181,19 @@ Split a very large export into several files and import them in sequence.
 - [Backup and restore](../operations/backup-and-restore.md)
 - [Redis compatibility](compatibility-redis.md)
 - [Scopes](../concepts/scopes.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

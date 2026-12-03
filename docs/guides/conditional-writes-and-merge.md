@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Conditional writes and merge operators
 
 StorKV stores a value in one round trip when the current state matches a condition. This operation is `put_if`. StorKV also applies a merge operator to an existing value without a read and a write. This page shows both operations.
@@ -142,3 +146,19 @@ No binding exposes a merge operator function. A non-Rust application that needs 
 - [HTTP and RPC API](../reference/http-and-rpc-api.md)
 - [Rust SDK](../storkv-sdk/rust.md)
 - [C ABI reference](../reference/ffi-c-abi.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

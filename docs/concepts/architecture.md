@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Architecture
 
 StorKV is a log-structured merge-tree engine. It writes changes to a shared write-ahead log, buffers them in scope memtables, flushes immutable memtables to SSTables, and merges SSTables during compaction.
@@ -141,3 +145,19 @@ A corrupted frame in the middle of a segment stops startup with a corruption err
 - [MVCC and transactions](mvcc-and-transactions.md)
 - [Compaction and tuning](../operations/compaction-and-tuning.md)
 - On-disk format: `FORMAT.md`
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

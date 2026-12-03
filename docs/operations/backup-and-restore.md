@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Backup and restore
 
 StorKV has two backup paths: a point-in-time checkpoint image and an autonomous backup catalog. They serve different purposes.
@@ -247,3 +251,19 @@ Test a restore before you need it. A backup is not proven until a restore succee
 - [Observability](observability.md)
 - [Compaction and tuning](compaction-and-tuning.md)
 - [Troubleshooting](troubleshooting.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # StorKV Security Audit
 
 ## 1. Audit Metadata
@@ -610,3 +614,19 @@ The `2026-12-02` follow-up pass added these checks:
 - `cargo audit --deny warnings`, `cargo deny check`, `cargo fmt --all -- --check`, `cargo xtask check-layout`, `cargo xtask docs-lint`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo build --release --locked --workspace`, and `cargo xtask test pr` all exit 0.
 
 Run `cargo xtask test pr` to repeat the workspace verification.
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

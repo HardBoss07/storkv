@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # gRPC API
 
 `storkvd` serves two gRPC services from one listener. The data service is `storkv.v1.Storkv`. The admin service is `storkv.v1.StorkvAdmin`. Both use the proto3 definition in `proto/storkv/v1/storkv.proto`.
@@ -101,3 +105,19 @@ Proto3 encodes bytes fields as base64 in JSON. The example reads the key `key` f
 - [HTTP and RPC API](http-and-rpc-api.md)
 - [TLS and authentication](../operations/tls-and-authentication.md)
 - [Error codes](error-codes.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

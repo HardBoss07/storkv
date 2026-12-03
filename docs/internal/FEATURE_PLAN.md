@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # StorKV Feature Plan
 
 This document tracks upcoming engine, protocol, and operational features for StorKV. Features already implemented in the workspace (MVCC snapshot isolation with OCC transactions, scoped column families, lazy read-time TTL expiration, on-demand compaction, automated backups via `AutoBackupHandle`, WAL pin thresholds, watch registry, and baseline TCP/HTTP/gRPC/Redis/etcd endpoints) have been removed.
@@ -125,3 +129,19 @@ Do not introduce external crates for the following items; implement them using `
     - Build `storkvd` and `storkvctl` in `--release` inside a multi-stage `Dockerfile` running as a non-root user with a `HEALTHCHECK` invoking `storkvctl health --sock 127.0.0.1:7878`.
     - Include a reference `docker-compose.yml` and `storkv.example.toml` demonstrating volume persistence, bind-mounted `storkv.toml`, and `STORKV_*` environment overrides for primary/replica nodes.
     - Add a `.github/workflows/docker.yml` workflow that builds and pushes `linux/amd64` and `linux/arm64` images to `ghcr.io` on `v*` git tags.
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # MVCC and transactions
 
 StorKV uses multi-version concurrency control (MVCC) with snapshot isolation. It uses optimistic concurrency control (OCC) for write conflicts.
@@ -169,3 +173,19 @@ Add explicit `record_read` calls for keys that guard a range invariant.
 - [Conditional writes and merge operators](../guides/conditional-writes-and-merge.md)
 - [Rust client](../guides/rust-client.md)
 - [Error codes](../reference/error-codes.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

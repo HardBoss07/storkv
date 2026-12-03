@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Scopes
 
 A scope is an isolated keyspace inside one StorKV database. Every read and write targets one scope.
@@ -223,3 +227,19 @@ The flush scheduler uses these values during the write path. A flush turns the a
 - [Watches and TTL](watches-and-ttl.md)
 - [Redis compatibility](../guides/compatibility-redis.md)
 - [Memcached and etcd compatibility](../guides/compatibility-memcached-etcd.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # storkv-top reference
 
 `storkv-top` is a terminal dashboard. It polls one running `storkvd` node and renders live telemetry, storage layout, WAL counters, backup state, and per-scope metrics.
@@ -50,3 +54,19 @@ Read [Observability](../operations/observability.md) for the metric sources and 
 - [Observability](../operations/observability.md)
 - [storkvctl reference](cli-storkvctl.md)
 - [Configuration](../operations/configuration.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

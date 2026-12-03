@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # BENCHMARK_PLAN.md
 
 ## 1. Objectives & Architectural Scope
@@ -205,3 +209,19 @@ Automate every `(Mode × Tier × Database × Workload)` combination sequentially
 4. **Measurement Window (20-30 Minutes):** Record 1-second time-series telemetry (`docker stats`, `iostat`, `pidstat`, and client HDR latency histograms).
 5. **Teardown & Purge:** Stop the database container and delete the named volume (`docker volume rm kv_bench_vol`).
 6. **Host Cache & SSD Cooldown (30 Seconds):** Drop Linux VM page caches inside WSL2 (`docker run --rm --privileged alpine sh -c "sync && echo 3 > /proc/sys/vm/drop_caches"`) and pause 30 seconds so the NVMe controller completes internal garbage collection and thermal recovery before starting the next test.
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

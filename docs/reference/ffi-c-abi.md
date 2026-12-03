@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # C ABI reference
 
 The `storkv-ffi` crate exposes the StorKV SDK through a C ABI. It builds a `cdylib` and a `staticlib`. Every data function returns a `StorkvStatus` value. The caller owns every returned buffer.
@@ -919,3 +923,19 @@ void storkv_watch_close(struct StorkvWatchHandle *watch);
 - [TypeScript guide](../storkv-sdk/typescript.md)
 - [Python guide](../storkv-sdk/python.md)
 - [Error codes](error-codes.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

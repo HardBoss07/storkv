@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Documentation Plan
 
 This plan records a read-only audit of `README.md` and `docs/` against the current code.
@@ -171,3 +175,19 @@ Priority meanings:
 - Run the relative link check again after the edits.
 - Confirm that `cargo xtask test pr` still passes, because `docs/` is inside the workspace.
 - Keep rustdoc and Markdown text in ASD-STE100 style, and use no em dashes or en dashes.
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

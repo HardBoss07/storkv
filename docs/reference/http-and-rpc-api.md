@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # HTTP and RPC API
 
 `storkvd` serves a JSON REST API, a binary frame tunnel, a WebSocket upgrade route, and an etcd v3 gateway on the HTTP listener. Enable the listener with `--http-listen`:
@@ -748,3 +752,19 @@ Read [Memcached and etcd compatibility](../guides/compatibility-memcached-etcd.m
 - [storkvctl reference](cli-storkvctl.md)
 - [Observability](../operations/observability.md)
 - On-disk format: `FORMAT.md`
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

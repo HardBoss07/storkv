@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Troubleshooting
 
 This page lists common StorKV failures and the checks for each one. Start with the health check and the daemon output.
@@ -290,3 +294,19 @@ Do not copy live SSTables or the WAL while the daemon writes. Use a checkpoint f
 - [Backup and restore](backup-and-restore.md)
 - [Compaction and tuning](compaction-and-tuning.md)
 - [Error codes](../reference/error-codes.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

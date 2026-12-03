@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Quickstart
 
 This page shows how to build StorKV, start the server, write and read data, and open the terminal dashboard.
@@ -301,3 +305,19 @@ The command exits with status 1 when it finds an error.
 - Learn when to embed the engine in [Embedded or server](embedded-vs-server.md).
 - Learn every URI form in [Connection URIs](connection-uris.md).
 - Learn the write and read path in [Architecture](../concepts/architecture.md).
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>
