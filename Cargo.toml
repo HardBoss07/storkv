@@ -16,7 +16,7 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-license = "AGPL-3.0"
+license = "AGPL-3.0-only"
 repository = "https://github.com/HardBoss07/storkv"
 rust-version = "1.100.0"
 
@@ -62,7 +62,7 @@ hyper-util = { version = "0.1", features = [
 ] }
 lz4_flex = "0.14"
 parking_lot = "0.12"
-postcard = { version = "1", features = ["alloc"] }
+postcard = { version = "1", default-features = false, features = ["alloc"] }
 proptest = "1"
 prost = "0.14"
 protoc-bin-vendored = "3"
