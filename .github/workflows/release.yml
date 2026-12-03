@@ -29,6 +29,10 @@ jobs:
         with:
           toolchain: 1.100.0
           components: rustfmt, clippy
+      - name: Install cargo-audit and cargo-deny
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit,cargo-deny
       - uses: Swatinem/rust-cache@v2
       - name: Run full verification suite
         run: |
