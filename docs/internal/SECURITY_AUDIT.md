@@ -9,61 +9,52 @@
 | Field             | Value                                                                 |
 | :---------------- | :-------------------------------------------------------------------- |
 | Project           | StorKV (`storkv`)                                                     |
-| Audit date        | 2026-12-02 (follow-up; prior remediation verified 2026-11-30)         |
+| Audit date        | 2026-12-02 (third pass; prior remediation verified 2026-11-30)        |
 | Branch            | `main`                                                                |
-| HEAD commit       | `2c6014cc199064d32c196d41cf6f62a0db7eb873` (`2026-12-02`)             |
-| Audit baseline    | `c1f240f2922a3b8e75944a10fc7c5b57c1ed666e` (`2026-11-28`)             |
-| Previous baseline | `cc14dec8221f9b9e21cda9146015a4c5391859ef` (`2026-11-20`, superseded) |
-| Method            | Source review, supply-chain tools, and crate-scoped test execution     |
-| Constraints       | Uncommitted working tree. No live network probe.                      |
-| Sole output       | `docs/internal/SECURITY_AUDIT.md` plus uncommitted hardening fixes    |
+| HEAD commit       | `06056dca7a1a8a4643ebd2b5a4ae7884c7ad0893` (`2026-12-02`)             |
+| Audit baseline    | `2c6014cc199064d32c196d41cf6f62a0db7eb873` (`2026-12-02`)             |
+| Previous baseline | `c1f240f2922a3b8e75944a10fc7c5b57c1ed666e` (`2026-11-28`)             |
+| Method            | Source review, supply-chain tools, and crate-scoped test execution    |
+| Constraints       | Phase 2 remediation verified in the working tree. No commit or push.  |
+| Outputs           | This report and the `H-11` to `H-13` remediation files.                |
 
-This audit uses the Cloudflare `security-audit` bar. A finding requires a real trust boundary, a verified code path, a missing control, and a bounded impact. Defense-in-depth improvements and API parity gaps without a direct security boundary violation are recorded as hardening notes.
+This audit uses the Cloudflare `security-audit` bar. A confirmed finding requires a real trust boundary or a durability and integrity invariant, a verified code path, a missing or defective control, and a bounded impact with explicit preconditions. Defense-in-depth improvements and supply-chain process gaps without a demonstrated exploit are recorded as hardening notes.
 
-The previous audit report (`cc14dec8221f9b9e21cda9146015a4c5391859ef`, `2026-11-20`) was outdated relative to `HEAD` (`c1f240f2922a3b8e75944a10fc7c5b57c1ed666e`, `2026-11-28`). This document supersedes the `2026-11-20` report, records controls already completed and verified at `c1f240f` (Section 6), lists all confirmed findings (`F-01` through `F-11`, Section 3), tracks carry-over items to verify against the live tree (`N-01` through `N-06`, Section 4), and tracks hardening and API parity items (`H-01` through `H-10`, Section 5) as an actionable checklist.
+This pass re-checked the workspace at `06056dc` (`2026-12-02`). The previous report used `2c6014cc` as `HEAD` and `c1f240f` as the audit baseline. The `cc14dec` (`2026-11-20`) report remains superseded. All prior confirmed findings, leads, and hardening items are carried forward with their original IDs and decisions.
 
-### 1.0 Follow-up audit (2026-12-02)
+The commits since `2c6014cc` add the terminal startup banner, the background TUI poller, and documentation and asset updates. They add no new network listener, authentication path, binary codec, or persistence writer. No new confirmed finding was identified. Three open hardening items cover the supply chain: a yanked transitive crate, missing automated advisory gates, and an uncommitted lockfile update.
 
-This pass re-checked the workspace at `2c6014cc` (`2026-12-02`) and added two supply-chain tools and two configuration hardening fixes.
+### 1.0 Supply-Chain and Static Checks
 
-**Supply chain**
+| Check                                      | Command                                                                                                      | Exit | Result                                                                                              |
+| :----------------------------------------- | :----------------------------------------------------------------------------------------------------------- | ---: | :-------------------------------------------------------------------------------------------------- |
+| Rust advisory audit                        | `cargo audit --deny warnings`                                                                                |    0 | `pin-project-lite 0.2.19` is pinned. Zero denied warnings.                                          |
+| Rust policy audit                          | `cargo deny check`                                                                                           |    0 | `advisories ok, bans ok, licenses ok, sources ok`. Wildcards, unknown registries, and unknown git sources are denied. |
+| Lockfile freshness                         | `cargo metadata --locked --format-version 1 > /dev/null`                                                     |    0 | No lockfile drift.                                                                                  |
+| TypeScript advisory audit                  | `npm audit` in `bindings/ts`                                                                                 |    0 | `found 0 vulnerabilities`.                                                                          |
+| Formatting                                 | `cargo fmt --all -- --check`                                                                                 |    0 | Clean.                                                                                              |
+| Layout and panic hygiene                   | `cargo xtask check-layout`                                                                                   |    0 | `check-layout: no violations`.                                                                      |
+| Compiler lints                             | `cargo clippy -p storkv-core -p storkv-server -p storkv-tui --tests -- -D warnings`                          |    0 | Clean.                                                                                              |
+| Banner regression tests                    | `cargo test -p storkv-core --test banner`                                                                    |    0 | 6 passed.                                                                                           |
+| TUI regression tests                       | `cargo test -p storkv-tui --test tui`                                                                        |    0 | 17 passed.                                                                                          |
+| Admin-token startup regression test        | `cargo test -p storkv-server --test server empty_inline_admin_token_fails_fast`                              |    0 | 1 passed.                                                                                           |
 
-| Check                          | Result                                                                                                 |
-| :----------------------------- | :----------------------------------------------------------------------------------------------------- |
-| `cargo audit --deny warnings`  | Exit 0.                                                                                                |
-| `cargo deny check`             | Exit 0 (`advisories ok, bans ok, licenses ok, sources ok`).                                            |
-| Locked TLS and HTTP stack      | `rustls` and `ring` (no `aws-lc-rs`), `tokio`, `hyper`, `tonic`, and `h2` present at locked versions.  |
-| `cargo build --release --locked --workspace` | Exit 0.                                                                                    |
+The `cargo audit` run loaded 1596 advisories and scanned 399 crate dependencies. `pin-project-lite 0.2.19` now resolves at `Cargo.lock:1811-1814`. The crates.io API reported that `0.2.17` was yanked on 2026-12-02 at 16:31 UTC. Release `0.2.19` fixes parser acceptance bugs, including one that can violate the pin drop guarantee. The workspace does not call the `pin-project-lite` macros directly. Its dependents use accepted forms. The check exits 0 with zero denied warnings. The fix is tracked as `H-11`.
 
-The first `cargo audit` run failed on `RUSTSEC-2023-0089` (`atomic-polyfill` unmaintained) and `RUSTSEC-2026-0574` through `RUSTSEC-2026-0582` (`heapless 0.7.17` unsound). The fix disables the `postcard` default features and keeps only `alloc`. The dependency tree no longer contains `heapless 0.7.17` or `atomic-polyfill 1.0.3`.
+The `cargo deny` run prints duplicate-version warnings for crates such as `base64`, `digest`, `getrandom`, and `rand`, and warnings for license allowances that the tree does not encounter. `deny.toml` sets `wildcards = "deny"`, `unknown-registry = "deny"`, and `unknown-git = "deny"`, and keeps `multiple-versions = "warn"`. Workspace path dependencies declare the `0.1.0` version so that the wildcard policy accepts them. The run exits 0. The duplicate warnings are tracked as `B-01`. The tightened policy and the enforced gates are tracked as `H-12`.
 
-The first `cargo deny check` run failed the license policy because the workspace used the deprecated SPDX identifier `AGPL-3.0`. The workspace now declares `AGPL-3.0-only`, which matches `deny.toml`. `cargo deny` still prints warnings for duplicate crate versions and for license allowances that the tree does not encounter. The policy sets `multiple-versions = "warn"`, so these warnings do not fail the check. They are tracked as `B-01` in the backlog.
+Static scans of `crates/*/src` and `xtask/src` found zero `.unwrap()`, `.expect(`, `panic!(`, `todo!(`, or `unimplemented!(` calls. The same scan found zero `TODO`, `FIXME`, `HACK`, or `XXX` markers. A credential scan found zero AWS access-key patterns, zero private-key PEM blocks, and zero hardcoded password, secret, or token assignments. The 134 `unsafe` matches are FFI function and block markers plus identifier text in `backup/manifest/paths.rs`. The new banner and TUI files contain no `unsafe` code.
 
-**Audited scope**
+Phase 2 updates `Cargo.lock`. It moves `pin-project-lite` to `0.2.19` and keeps the `crossterm` edge for `storkv-core`. `crates/storkv-core/Cargo.toml:47` requires `crossterm`, and the updated lock now records it. The `.github/workflows/ci.yml` locked metadata check (`cargo metadata --locked --format-version 1 > /dev/null`) makes lockfile drift fail CI without a build. The fix is tracked as `H-13`.
 
-- `crates/**` and `xtask/**`: authentication and admin parity on every listener, protocol frame and parser bounds, WAL and SSTable corruption handling, compaction result application, backup and restore path safety, secret exposure, and FFI ownership and alignment contracts.
-- `bindings/**`: C ABI null, length, alignment, UTF-8, and free contracts.
-- `presets/**`, `showcase/**`, `deny.toml`, `Cargo.lock`, and the operations and reference documentation.
+### 1.0.1 Deferred Low and Informational Backlog
 
-**Findings fixed in this pass**
-
-| ID     | Severity | Finding                                                                                                                                                                                                                         | Fix                                                                                                  |
-| :----- | :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------- |
-| `F-12` | MEDIUM   | An empty inline admin token (`--admin-token ""` or `STORKV_ADMIN_TOKEN=""`) became `Some("")`. `tokens_match("", "")` then accepted an empty header, and the Redis fallback made an empty `AUTH` password succeed.                  | `resolve_admin_token` rejects a whitespace-only inline token. `storkvd` treats an empty Redis password as unset. Regression tests: `empty_inline_admin_token_fails_fast` and `empty_admin_token_file_fails_fast`. |
-| `F-13` | LOW      | Documentation drift: the dashboard table omitted `storkv-top --admin-token`, the `storkvctl` reference denied every environment variable, and the native admin section omitted the `AuthenticateAdmin` handshake.                 | Updated `docs/operations/configuration.md`, `docs/operations/tls-and-authentication.md`, and `docs/reference/cli-storkvctl.md`. |
-
-No open Critical, High, or Medium finding remains after these fixes. The controls from `F-01` through `F-11` are re-verified in the live tree, including the `apply_to_levels` retain-by-file-number fix for `F-01` and the constant-time admin token compare.
-
-### 1.0.1 Deferred Low and Informational backlog (`v0.1.1`)
-
-| ID     | Severity | Item                                                                                                                                                              | Reason for deferral                                                                 |
-| :----- | :------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
-| `B-01` | INFO     | Duplicate crate versions and unused license allowances reported by `cargo deny`.                                                                                   | Policy is `warn` and exit code is 0. No security impact.                            |
-| `B-02` | LOW      | `Args` and `FileConfig` derive `Debug` and hold token and password fields.                                                                                         | Neither value is logged today. Remove or redact the derive in `v0.1.1`.              |
-| `B-03` | INFO     | FFI `acquire` trusts any aligned caller pointer before it dereferences the handle cell.                                                                            | The C ABI contract requires a pointer from the matching `allocate`. A live-handle registry is a larger change. |
-| `B-04` | INFO     | `storkv_tx_run` disposes the callback transaction handle when the callback returns.                                                                                | The documented contract is synchronous callback use. An asynchronous use is caller error. |
-| `B-05` | INFO     | A failed Redis `HELLO ... AUTH` leaves an already-authenticated session authenticated.                                                                             | This matches Redis re-authentication behavior and does not grant new access.         |
-| `B-06` | INFO     | `CreateScope` is a data-plane write, not an admin-only request under `strict_admin`.                                                                                | Scope creation is a documented data-plane operation. `DropScope` remains admin-only. |
+- [ ] **B-01 (Duplicate crates and unused license allowances)**: `cargo deny` reports duplicate versions of `base64`, `block-buffer`, `cpufeatures`, `crypto-common`, `digest`, `foldhash`, `getrandom`, `hashbrown`, `prettyplease`, `r-efi`, `rand`, and `rand_core`, plus license allowances that the tree does not encounter. The policy is `warn` and the check exits 0. No security impact today.
+- [ ] **B-02 (Secret-bearing `Debug` derives)**: `Args` and `FileConfig` derive `Debug` and hold admin-token and Redis-password fields. Neither value is logged today. Remove or redact the derives in `v0.1.1`.
+- [ ] **B-03 (FFI handle-cell trust)**: `acquire` trusts any aligned caller pointer before it reads the handle cell (`crates/storkv-ffi/src/handles.rs:128-139`). The C ABI contract requires a pointer from the matching `allocate`. A live-handle registry is a larger change.
+- [ ] **B-04 (Callback transaction disposal)**: `storkv_tx_run` disposes the callback transaction handle when the callback returns. The documented contract is synchronous callback use. An asynchronous use is caller error.
+- [ ] **B-05 (Redis re-authentication state)**: A failed Redis `HELLO ... AUTH` leaves an already-authenticated session authenticated. This matches Redis re-authentication behavior and does not grant new access.
+- [ ] **B-06 (`CreateScope` admin classification)**: `CreateScope` is a data-plane write, not an admin-only request under `strict_admin`. Scope creation is a documented data-plane operation. `DropScope` remains admin-only.
 
 ### 1.1 Severity Counts
 
@@ -75,32 +66,30 @@ No open Critical, High, or Medium finding remains after these fixes. The control
 | `LOW`               |            0 |                4 |
 | **Total confirmed** |        **0** |           **13** |
 
-The counts include `F-12` and `F-13` from the `2026-12-02` follow-up pass.
-
 | Other class                 | Open (`[ ]`) | Closed / Verified (`[x]`) |
 | :-------------------------- | -----------: | ------------------------: |
 | `NEEDS_VALIDATION`          |            0 |                         6 |
-| `HARDENING_NOTE`            |            0 |                        10 |
+| `HARDENING_NOTE`            |            0 |                        13 |
+| `DEFERRED_BACKLOG`          |            6 |                         0 |
 | `CLOSED_FROM_PREVIOUS`      |            0 |                         5 |
-| `REJECTED` (from `cc14dec`) |            0 |                        15 |
+| `REJECTED`                  |            0 |                        18 |
+
+The report contains 6 open checklist items and 55 closed checklist items, including the 19 resolved finding and lead headings. The open confirmed severity counts are all zero. The 6 open items are the deferred backlog entries `B-01` through `B-06`. The hardening notes `H-11` through `H-13` are now closed and verified.
 
 ### 1.2 Executive Summary
 
-Between `cc14dec` (`2026-11-20`) and `c1f240f` (`2026-11-28`), several controls from the prior audit were implemented:
+The controls from `F-01` through `F-13` remain implemented at `HEAD`. Spot checks of the current files confirm the compaction retain-by-file-number fix, the FFI `Arc` handle cell and cancellation path, the symlink and restore target checks, the REST merge and scan validation, the etcd lease deadline checks, and the Redis authentication reset.
 
-- Local SDK cache entries written via `Scope::get` and `Scope::put_with_ttl` now track server-side `expires_at_ms` deadlines (`C-01`).
-- Native protocol TLS (`crates/storkv-server/src/tls.rs`) is implemented using Rustls PEM certificate and private-key loading (`C-02`).
-- Redis `AUTH` with constant-time password verification (`subtle::ConstantTimeEq`) is implemented (`C-03`).
-- Workspace-wide static scans confirm zero `.unwrap()`, `.expect()`, `panic!()`, `todo!()`, `unimplemented!()`, or `TODO`/`FIXME` markers in production crate sources (`C-04`, `C-05`).
+The new commits add two user-facing components:
 
-Review of `c1f240f` (`2026-11-28`) identifies eleven open issues across the storage engine, C ABI FFI boundary, backup/restore pipelines, compatibility protocols, and HTTP REST transport:
+1. **Startup and shutdown banner (`crates/storkv-core/src/banner.rs`)**: the renderer uses fixed glyph rows and fixed RGB endpoints. It writes only to a terminal, honors `NO_COLOR`, and uses operator-supplied values that are already validated as listen addresses or fixed transport names.
+2. **Background TUI poller (`crates/storkv-tui/src/bin/storkv-top.rs`)**: the poller uses a bounded channel of size one, a five-second fetch timeout, a cancellation flag, and `JoinHandle::abort`. A stalled server cannot block the input loop or grow an unbounded queue.
 
-1. **Silent durable data loss in leveled compaction (`F-01`, `CRITICAL`)**: `apply_compaction_result` clears the entire `LEVEL_ZERO` vector after releasing the lock during SSTable I/O, wiping out any L0 SSTables flushed concurrently while compaction runs.
-2. **FFI undefined behavior and cross-thread use-after-free (`F-02`, `F-03`, `HIGH`)**: `tx_from_raw` hands out unsynchronized `&mut *handle.transaction` references via `#[allow(clippy::mut_from_ref)]`, raw pointer reads/writes and `StorkvSlice` conversions omit alignment and `isize::MAX` checks, and `storkv_watch_close` / `storkv_pool_close` / `storkv_scope_close` can free handles concurrently while another thread executes a blocking runtime call.
-3. **Backup pipe symlink traversal (`F-04`, `HIGH`) and restore TOCTOU (`F-05`, `MEDIUM`)**: `sink_pipe::archive::collect_entries` follows symlinks via `path.is_dir()` instead of `symlink_metadata`, while `restore::staging::prepare_target` uses `exists()` + `remove_dir_all()` across a TOCTOU window.
-4. **Compaction MVCC snapshot violation and overlapping L1 ranges (`F-06`, `MEDIUM`)**: `write_compacted_sstable` drops expired keys without checking `seq < gc_safe_seq`, and `select_source_files` never merges overlapping `LEVEL_ONE` SSTables.
-5. **HTTP REST silent data corruption and unbounded scan fallback (`F-07`, `F-08`, `MEDIUM`)**: REST `merge` converts malformed JSON or unknown `"op"` strings into `+1` counter increments, and REST `scan` silently turns invalid base64 bounds into unbounded full-scope scans.
-6. **Compaction cleanup stall stranding (`F-09`, `LOW`), etcd expired lease resurrection (`F-10`, `LOW`), and Redis re-`AUTH` state retention (`F-11`, `LOW`)**.
+The audit found no new exploitable code path. Phase 2 resolved and verified the three supply-chain hardening items:
+
+- `H-11`: `pin-project-lite` now resolves to `0.2.19`, and `cargo audit --deny warnings` exits 0.
+- `H-12`: the PR tier and CI run `cargo audit --deny warnings` and `cargo deny check`, and `deny.toml` denies wildcards, unknown registries, and unknown git sources.
+- `H-13`: `Cargo.lock` records the `crossterm` edge for `storkv-core`, and CI runs `cargo metadata --locked --format-version 1 > /dev/null` so lockfile drift fails without a build.
 
 ## 2. Architecture and Trust-Boundary Map
 
@@ -108,43 +97,47 @@ Review of `c1f240f` (`2026-11-28`) identifies eleven open issues across the stor
 
 | Entrypoint                            | Code                                                                                                                                                  | Privilege gate                                                                                          |
 | :------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------ |
-| Native TCP, TLS, and UDS (`STORKPRT`) | `crates/storkv-server/src/server/listener.rs:20-60,68-101,108-158`; `crates/storkv-server/src/tls.rs:23-44`; `crates/storkv-proto/src/frame.rs:11-12` | `is_admin` comes from the listener. Native TLS uses Rustls PEM certificates (`with_no_client_auth`).    |
-| HTTP REST and JSON-RPC                | `crates/storkv-server/src/transports/http.rs:31-50`; `crates/storkv-server/src/transports/http/rest_data/key.rs:17-193`; `rest_data/scan.rs:14-105`   | `HttpState::is_admin` checks `x-storkv-admin-token` or bearer token. Data routes call `state.dispatch`. |
-| WebSocket binary and JSON-RPC         | `crates/storkv-server/src/transports/ws/session/routing.rs:25-44`; `crates/storkv-server/src/transports/ws/session.rs:141,183`                        | Token check at upgrade. Requests call `dispatch_request`.                                               |
-| gRPC data and admin                   | `crates/storkv-server/src/transports/grpc.rs:72-96`; `crates/storkv-server/src/transports/grpc/service/data.rs:16-169`                                | Metadata token check. Data methods call `dispatch`.                                                     |
-| Redis RESP2/RESP3                     | `crates/storkv-server/src/compat/redis.rs:30-70`; `crates/storkv-server/src/compat/redis/commands_client.rs:17-46`                                    | Optional password `AUTH` (`ConstantTimeEq`). Replica write gate tracked under `N-01`.                   |
-| Memcached ASCII                       | `crates/storkv-server/src/compat/memcached.rs:20-60`                                                                                                  | No authentication. Replica write gate tracked under `N-01`.                                             |
-| etcd v3 JSON                          | `crates/storkv-server/src/compat/etcd_http.rs:18-135`; `crates/storkv-server/src/compat/etcd_http/lease_registry.rs:24-121`                           | No authentication. In-memory lease table (`LeaseRegistry`). Replica write gate tracked under `N-01`.    |
-| C ABI (`storkv-ffi`)                  | `crates/storkv-ffi/src/pool.rs`, `watch.rs`, `transaction.rs`, `handles.rs`, `scope/put_if.rs`, `types.rs`                                            | Caller-owned raw pointers and opaque handles across C, C++, Python, Java, and TypeScript bindings.      |
-| Backup pipe & restore pipelines       | `crates/storkv-core/src/backup/sink_pipe/process.rs`, `archive.rs`, `restore/staging.rs`, `manifest/paths.rs`                                         | Operator-configured command pipe and backup/restore directories.                                        |
-| Storage compaction & backpressure     | `crates/storkv-core/src/compaction/leveled.rs`, `db_ops/compaction_apply.rs`, `db_ops/backpressure.rs`                                                | Background and foreground flush/compaction and write-stall watermarks.                                  |
+| Native TCP, TLS, and UDS (`STORKPRT`) | `crates/storkv-server/src/server/listener.rs:20-158`; `crates/storkv-server/src/tls.rs:23-110`; `crates/storkv-proto/src/frame.rs:11-12`             | `is_admin` comes from the listener. Native TLS uses Rustls PEM certificates and optional client CAs.     |
+| HTTP REST and JSON-RPC                | `crates/storkv-server/src/transports/http.rs:55-120`; `rest_data/key.rs:114-234`; `rest_data/scan.rs:105-175`                                          | `HttpState::is_admin` checks `x-storkv-admin-token` or a bearer token. Data routes call `state.dispatch`. |
+| WebSocket binary and JSON-RPC         | `crates/storkv-server/src/transports/ws/session/routing.rs:35-80`; `crates/storkv-server/src/transports/ws/session.rs:81-160`                          | Token check at upgrade. Requests call `dispatch_request`.                                               |
+| gRPC data and admin                   | `crates/storkv-server/src/transports/grpc.rs:52-96`; `crates/storkv-server/src/transports/grpc/service/data.rs`                                        | Metadata token check. Data methods call `dispatch`.                                                     |
+| Redis RESP2/RESP3                     | `crates/storkv-server/src/compat/redis.rs:33-70`; `crates/storkv-server/src/compat/redis/commands_client.rs:17-80`                                     | Optional password `AUTH` with `ConstantTimeEq`. Replica write gate.                                     |
+| Memcached ASCII                       | `crates/storkv-server/src/compat/memcached.rs:20-60`                                                                                                  | No authentication. Replica write gate.                                                                  |
+| etcd v3 JSON                          | `crates/storkv-server/src/compat/etcd_http.rs`; `crates/storkv-server/src/compat/etcd_http/kv.rs:17-150`; `lease_registry.rs:75-180`                  | No authentication. In-memory lease table. Replica write gate.                                           |
+| C ABI (`storkv-ffi`)                  | `crates/storkv-ffi/src/pool.rs`, `watch.rs`, `transaction.rs`, `handles.rs`, `scope/put_if.rs`, `types.rs`                                              | Caller-owned raw pointers and opaque handles across C, C++, Python, Java, and TypeScript bindings.       |
+| Backup pipe and restore pipelines     | `crates/storkv-core/src/backup/sink_pipe/process.rs:52-110`; `archive.rs:137-170`; `restore/staging.rs:37-85`; `manifest/paths.rs:22-90`               | Operator-configured command pipe and backup or restore directories.                                      |
+| Storage compaction and backpressure   | `crates/storkv-core/src/compaction/leveled.rs:19-182`; `compaction/leveled_select.rs:38-68`; `db_ops/compaction_apply.rs:15-53`                          | Background and foreground flush and compaction with write-stall watermarks.                             |
+| TUI dashboard (`storkv-top`)          | `crates/storkv-tui/src/bin/storkv-top.rs:28-120`; `crates/storkv-tui/src/args.rs:12-24`; `crates/storkv-tui/src/poller.rs:48-120`                       | Local operator tool. Optional `--admin-token` performs the native admin handshake.                       |
 
 ### 2.2 Principals and Boundaries
 
 | Principal                      | Resource                          | Control                                                                                                                             |
 | :----------------------------- | :-------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
-| Non-admin network client       | Admin-only request set            | `dispatch_request` at `crates/storkv-server/src/dispatch.rs:26-28`; set at `crates/storkv-proto/src/request/types/methods.rs:10-23` |
+| Non-admin network client       | Admin-only request set            | `dispatch_request` at `crates/storkv-server/src/dispatch.rs:26-34`; set at `crates/storkv-proto/src/request/types/methods.rs:10-23` |
 | Admin listener or token holder | Global state and backup internals | `strict_admin` and `TransportOptions::grants_admin` at `crates/storkv-server/src/transports.rs:61-83`                               |
 | Local user                     | Native admin Unix socket          | Parent `0700` and socket `0600` at `crates/storkv-server/src/bin/storkvd.rs:161-172`                                                |
 | Any client                     | Scope data                        | Logical namespace (`SPEC.md:23`), not a security tenant                                                                             |
-| Redis client                   | Redis session state               | `AUTH` verified via `subtle::ConstantTimeEq` (`commands_client.rs:34-45, 99-101`)                                                   |
-| Backup / restore operator      | Backup root, target dir, pipe cmd | Path confinement (`manifest/paths.rs`), symlink checks (`staging.rs`), child process spawn (`process.rs`)                           |
-| C / FFI caller                 | Opaque handles and slices         | Null checks and `catch_unwind` guards (`guard_status` / `guard_void`), missing alignment & cross-thread lifetime guards             |
+| Redis client                   | Redis session state               | `AUTH` verified with `subtle::ConstantTimeEq` (`commands_client.rs:36-52, 107-109`)                                                 |
+| Backup or restore operator     | Backup root, target dir, pipe cmd | Path confinement (`manifest/paths.rs`), symlink checks (`staging.rs`), child process spawn (`process.rs`)                           |
+| C or FFI caller                | Opaque handles and slices         | Null and alignment checks, `catch_unwind` guards, `Arc` handle cells, and `try_as_bytes` (`types.rs:97-107`)                        |
+| Local TUI operator             | Dashboard and shutdown summary    | Terminal-only output, optional admin token, bounded snapshot channel, and fetch timeout                                              |
 
 ### 2.3 Coverage Ledger
 
 | Area                          | Files reviewed                                                                                                                      | Result                                                                  |
 | :---------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------- |
-| Panic / marker hygiene        | Workspace-wide `rg` across `crates/`, `tests/`, `xtask/`                                                                            | Clean: 0 panics/unwraps in prod, 0 TODO/FIXME markers (`C-04`, `C-05`)  |
-| Compaction & backpressure     | `crates/storkv-core/src/compaction/leveled.rs`, `db_ops/compaction_apply.rs`, `db_ops/backpressure.rs`                              | L0 wipeout (`F-01`), MVCC/L1 (`F-06`), cleanup (`F-09`), stall (`H-06`) |
-| Backup pipe & restore         | `crates/storkv-core/src/backup/sink_pipe/process.rs`, `archive.rs`, `restore/staging.rs`, `manifest/paths.rs`                       | Symlink walk (`F-04`), TOCTOU delete (`F-05`), pipe/path (`H-01..03`)   |
-| FFI C ABI                     | `crates/storkv-ffi/src/watch.rs`, `pool.rs`, `scope/put_if.rs`, `transaction.rs`, `handles.rs`, `types.rs`, `types/put_if.rs`       | Aliasing UB (`F-02`), close UAF (`F-03`), UTF-8/out-param (`H-05`)      |
-| Native TLS                    | `crates/storkv-server/src/tls.rs`                                                                                                   | Server PEM loader closed (`C-02`); mTLS/multi-key note (`H-04`)         |
-| Redis client commands         | `crates/storkv-server/src/compat/redis/commands_client.rs`                                                                          | `AUTH` added (`C-03`); re-auth & `SETNAME` defect (`F-11`)              |
-| etcd lease registry           | `crates/storkv-server/src/compat/etcd_http/lease_registry.rs`                                                                       | Expired lease resurrection (`F-10`); `O(L*K)` scan (`H-08`)             |
-| HTTP REST data handlers       | `crates/storkv-server/src/transports/http/rest_data/key.rs`, `scan.rs`                                                              | Merge corruption (`F-07`), scan fallback (`F-08`), parity (`H-09`)      |
-| Client & SDK data/cache ops   | `crates/storkv-client/src/async_client/data_ops.rs`, `put_if.rs`; `crates/storkv-sdk/src/scope/cached.rs`, `ops.rs`                 | Local TTL cached (`C-01`); race & scan options (`N-04`, `H-09`)         |
-| Carry-over replication/compat | `crates/storkv-server/src/compat/*`, `server/session.rs`, `core/db_ops/replication.rs`, `sdk/watch/invalidator.rs`, `client/uri.rs` | Tracked in Section 4 (`N-01` through `N-06`) and `H-10`                 |
+| Panic and marker hygiene      | Workspace-wide `rg` across `crates/*/src` and `xtask/src`                                                                            | Clean: 0 panics or unwraps in production code, 0 TODO or FIXME markers  |
+| New banner component          | `crates/storkv-core/src/banner.rs`, `banner/gradient.rs`, `lib.rs`                                                                    | No new finding. `H-14` not raised because inputs are fixed or validated. |
+| New TUI polling and input     | `crates/storkv-tui/src/bin/storkv-top.rs`, `input.rs`, `args.rs`, `lib.rs`                                                            | No new finding. Bounded channel and timeout confirmed.                  |
+| Server startup and config     | `crates/storkv-server/src/bin/storkvd/{args,main,startup}.rs`                                                                        | `F-12` fix confirmed. Banner order and empty-password rejection checked. |
+| Supply chain                  | `Cargo.lock`, `Cargo.toml`, `deny.toml`, `.github/workflows/ci.yml`, `xtask/src/test_runner.rs`                                       | `H-11`, `H-12`, `H-13`.                                                 |
+| Compaction and backpressure   | `crates/storkv-core/src/compaction/leveled.rs`, `leveled_select.rs`, `db_ops/compaction_apply.rs`                                     | `F-01`, `F-06`, and `F-09` fixes confirmed.                             |
+| FFI C ABI                     | `crates/storkv-ffi/src/{handles,types,transaction,watch,pool}.rs`, `scope/{put_if,read,write}.rs`                                     | `F-02` and `F-03` fixes confirmed. `R-18` records the unsafe accessor.   |
+| Backup pipe and restore       | `crates/storkv-core/src/backup/sink_pipe/{process,archive}.rs`, `restore/staging.rs`, `manifest/paths.rs`                             | `F-04`, `F-05`, `H-01` to `H-03` confirmed.                             |
+| HTTP REST data handlers       | `crates/storkv-server/src/transports/http/{http,rest_data/key,rest_data/scan}.rs`                                                    | `F-07`, `F-08`, and `H-09` confirmed.                                   |
+| Redis and etcd compatibility  | `crates/storkv-server/src/compat/redis/commands_client.rs`, `compat/etcd_http/lease_registry.rs`                                      | `F-10` and `F-11` confirmed. `B-05` remains deferred.                   |
+| Native TLS                    | `crates/storkv-server/src/tls.rs`                                                                                                    | `C-02` and `H-04` confirmed.                                            |
+| Admin and replica gates       | `crates/storkv-server/src/transports.rs`, `dispatch.rs`, `request/types/methods.rs`                                                   | `R-11`, `R-12`, and `N-01` confirmed.                                   |
 
 ## 3. Confirmed Findings
 
@@ -159,31 +152,27 @@ Review of `c1f240f` (`2026-11-28`) identifies eleven open issues across the stor
 
 **Locations**
 
-- `crates/storkv-core/src/compaction/leveled.rs:62-70`
-- `crates/storkv-core/src/compaction/leveled.rs:166-172`
+- `crates/storkv-core/src/compaction/leveled.rs:19-40`
+- `crates/storkv-core/src/compaction/leveled.rs:156-182`
 
 **Description**
 
-`compact_leveled` selects compaction inputs by calling `select_source_files(scope)`, which acquires a read lock on `scope.sst_levels`, clones the current `LEVEL_ZERO` vector, and immediately releases the lock (`crates/storkv-core/src/compaction/leveled.rs:62-70`). Compaction then performs disk I/O in `read_source_entries` and `write_compacted_sstable` without holding `sst_levels`.
-
-When I/O finishes, `apply_compaction_result` acquires the write lock on `scope.sst_levels` and unconditionally executes `files.clear()` on `LEVEL_ZERO` (`crates/storkv-core/src/compaction/leveled.rs:166-172`).
+`compact_leveled` selects source files, writes the merged SSTable, and then calls `apply_compaction_result`. The old implementation cleared the entire `LEVEL_ZERO` vector under the write lock. A concurrent flush that appended a new L0 file during SSTable I/O was silently removed. The current implementation builds a `HashSet<u64>` of compacted file numbers and calls `files.retain(|file| !compacted.contains(&file.file_num))` on every level. L0 files that are not in `sources` stay in place.
 
 **Impact**
 
-Any MemTable flush that completes and appends a new SSTable to `LEVEL_ZERO` while an L0-to-L1 compaction is in progress is silently removed from `scope.sst_levels` by `files.clear()`. Committed writes in those newly flushed L0 SSTables vanish from reads and future compactions, causing silent data loss.
+Any MemTable flush that completed while an L0 to L1 compaction was in progress could lose its SSTable from `scope.sst_levels`, causing silent loss of committed writes. The fix removes that risk.
 
 **Preconditions**
 
-- `LEVEL_ZERO` reaches `LEVEL_ZERO_TRIGGER` (4 files).
-- A foreground or background MemTable flush completes and registers a new L0 file while `compact_leveled` is reading or writing SSTables.
+- `LEVEL_ZERO` reaches `LEVEL_ZERO_TRIGGER`.
+- A foreground or background flush completes while `compact_leveled` is reading or writing SSTables.
 
 **Recommendation**
 
-Pass the compacted `&[SstFileMeta]` (or a `HashSet<u64>` of compacted `file_num`s) into `apply_compaction_result` and retain non-compacted L0 files via `files.retain(|meta| !compacted_file_nums.contains(&meta.file_num))`.
+Keep the file-number retention logic and keep the regression test that appends a concurrent L0 file during compaction.
 
----
-
-### - [x] F-02: FFI aliased `&mut` Undefined Behavior and unvalidated raw pointer alignment/slices
+### - [x] F-02: FFI aliased `&mut` undefined behavior and unvalidated raw pointer slices
 
 | Field    | Value                   |
 | :------- | :---------------------- |
@@ -194,23 +183,17 @@ Pass the compacted `&[SstFileMeta]` (or a `HashSet<u64>` of compacted `file_num`
 
 **Locations**
 
-- `crates/storkv-ffi/src/transaction.rs:83-89`
-- `crates/storkv-ffi/src/handles.rs:41-53`
-- `crates/storkv-ffi/src/scope/put_if.rs:40, 50, 68`
-- `crates/storkv-ffi/src/types/put_if.rs:58`
-- `crates/storkv-ffi/src/types.rs:96`
-- `crates/storkv-ffi/src/watch.rs:18-25, 53, 66, 101, 127`
-- `crates/storkv-ffi/src/pool.rs:39, 46, 59, 104, 126, 138`
+- `crates/storkv-ffi/src/handles.rs:53-80`
+- `crates/storkv-ffi/src/transaction.rs:60-120`
+- `crates/storkv-ffi/src/types.rs:97-144`
 
 **Description**
 
-`tx_from_raw` suppresses `clippy::mut_from_ref` and casts an immutable pointer field inside `&TxHandle` directly into `&mut *handle.transaction` (`crates/storkv-ffi/src/transaction.rs:83-89`). If two threads invoke any `storkv_tx_*` function concurrently with the same `StorkvTxHandle`, Rust creates two simultaneous `&mut` references to the same transaction struct, which is immediate Undefined Behavior.
-
-Additionally, raw pointer casts and dereferences across `handles.rs:41-53` (`pointer.cast::<T>().as_ref()`), `scope/put_if.rs:40, 50, 68`, `watch.rs:53, 66, 101, 127`, and `pool.rs:39, 46, 59, 104, 126, 138` check only `is_null()` and never verify `pointer.is_aligned()`. Similarly, `StorkvSlice::as_bytes` (`types.rs:96`), `StorkvPutCondition::to_core` (`types/put_if.rs:58`), and duplicated `slice_bytes` helpers (`watch.rs:18-25`, `transaction.rs:32-39`, `scope/read.rs:10-17`) call `std::slice::from_raw_parts` without checking `data.is_aligned()` or `len <= isize::MAX as usize`.
+The old `tx_from_raw` helper used `#[allow(clippy::mut_from_ref)]` and produced unsynchronized `&mut` references to one transaction. The current `TxHandle` stores its source in a `Mutex<TxSource>` and exposes `with_transaction`, which serializes all access. `storkv_tx_begin` and `storkv_tx_run` check output-pointer alignment. `StorkvSlice::try_as_bytes` rejects null data with a non-zero length, misaligned data, and lengths above `isize::MAX`.
 
 **Impact**
 
-Misaligned C/FFI caller pointers, oversized slice lengths, or concurrent FFI calls on a transaction handle trigger immediate Rust Undefined Behavior (memory corruption or process abort).
+Misaligned caller pointers, oversized slice lengths, or concurrent FFI calls on one transaction handle previously caused immediate Rust undefined behavior. The mutex and validation checks remove the aliasing and malformed-slice paths.
 
 **Preconditions**
 
@@ -218,9 +201,7 @@ Misaligned C/FFI caller pointers, oversized slice lengths, or concurrent FFI cal
 
 **Recommendation**
 
-Eliminate `#[allow(clippy::mut_from_ref)]` in `transaction.rs` by protecting `TxHandle` with synchronization or an atomic in-use state. Centralize slice validation in `StorkvSlice::try_as_bytes` checking alignment and `isize::MAX`, and verify `is_aligned()` before every raw pointer dereference and `.as_ref()` conversion.
-
----
+Keep the mutex-backed transaction source and the `try_as_bytes` validation. Keep the FFI regression tests for malformed slices and output pointers.
 
 ### - [x] F-03: Cross-thread FFI handle close race causes use-after-free
 
@@ -233,27 +214,25 @@ Eliminate `#[allow(clippy::mut_from_ref)]` in `transaction.rs` by protecting `Tx
 
 **Locations**
 
-- `crates/storkv-ffi/src/watch.rs:105-120, 153-155`
-- `crates/storkv-ffi/src/pool.rs:72-78, 146-148`
-- `crates/storkv-ffi/src/handles.rs:74-96`
+- `crates/storkv-ffi/src/handles.rs:113-160`
+- `crates/storkv-ffi/src/watch.rs:139-168`
+- `crates/storkv-ffi/src/pool.rs:92-100, 180-182`
 
 **Description**
 
-`storkv_watch_next` obtains a shared reference `&WatchHandle` via `watch_from_raw(watch)` and blocks on `exec(&handle.runtime, timed)` (`crates/storkv-ffi/src/watch.rs:105-120`). If another thread calls `storkv_watch_close(watch)` while `storkv_watch_next` is blocked waiting for an event, `drop_watch` immediately executes `Box::from_raw(pointer.cast::<WatchHandle>())` and drops the handle (`crates/storkv-ffi/src/handles.rs:95-97`). The same unsynchronized `Box::from_raw` reclamation exists in `storkv_pool_close` (`pool.rs:72-78`) and `storkv_scope_close` (`pool.rs:146-148`).
+Each opaque handle now points to a `HandleCell<T>` that holds `Mutex<Option<Arc<T>>>`. Every FFI call clones the `Arc` before it runs. A close call takes the `Arc` out of the cell and drops the cell only when the handle is short-lived. `storkv_watch_close` notifies waiters, and `next_with_timeout` selects on the cancel notification. A blocked `storkv_watch_next` returns `Closed` instead of reading freed memory.
 
 **Impact**
 
-Closing a watch, scope, or pool handle from a shutdown/cancellation thread while an operation is in flight on another thread frees memory still borrowed by `exec(...)`, resulting in use-after-free.
+Closing a watch, scope, or pool handle from a shutdown thread while an operation was in flight could free memory still borrowed by `exec`. The `Arc` lifetime and cancel path remove that use-after-free.
 
 **Preconditions**
 
-- Multi-threaded FFI consumer invokes `storkv_watch_close` (or `storkv_pool_close` / `storkv_scope_close`) concurrently with an active call on that handle.
+- A multi-threaded FFI consumer closes a watch, pool, or scope handle while another thread uses the same handle.
 
 **Recommendation**
 
-Manage internal FFI handle state behind `Arc` / atomic lifecycle state (or an active-borrow counter) so `*_close` marks the handle closed, wakes/cancels any blocked watcher, and defers deallocation until the last in-flight FFI call exits.
-
----
+Keep the `Arc` handle-cell lifecycle and the `watch_close` cancel test.
 
 ### - [x] F-04: Symlink traversal in command-pipe backup archive collection
 
@@ -266,25 +245,23 @@ Manage internal FFI handle state behind `Arc` / atomic lifecycle state (or an ac
 
 **Locations**
 
-- `crates/storkv-core/src/backup/sink_pipe/archive.rs:60-76`
+- `crates/storkv-core/src/backup/sink_pipe/archive.rs:137-170`
 
 **Description**
 
-`collect_entries` traverses a backup directory recursively using `if path.is_dir()` (`crates/storkv-core/src/backup/sink_pipe/archive.rs:61`) and reads files with `std::fs::read(&path)?` (`line 76`). Unlike `restore/staging.rs:63-78`, which inspects `std::fs::symlink_metadata(&path)` and rejects symbolic links, `Path::is_dir()` follows symbolic links.
+`collect_entries` now calls `std::fs::symlink_metadata` for each child. It rejects symbolic links with `StorkvError::BackupCorruption`, rejects special files, and recurses only into real directories. The previous `Path::is_dir()` check followed symbolic links and read files outside the backup root.
 
 **Impact**
 
-If a symbolic link exists inside the backup root (placed locally or via an untrusted staging tree), `collect_entries` follows it outside `root` and streams arbitrary host files into the backup archive pipe.
+A symbolic link inside a backup tree can no longer stream arbitrary host files into the backup archive pipe.
 
 **Preconditions**
 
-- Command-pipe backup is invoked on a directory tree containing a symlinked file or directory.
+- Command-pipe backup runs on a directory tree that contains a symlinked file or directory.
 
 **Recommendation**
 
-Use `std::fs::symlink_metadata(&path)?` in `collect_entries` and reject symlinks and non-regular files with `StorkvError::BackupCorruption`, matching `restore/staging.rs:63-78`.
-
----
+Keep the `symlink_metadata` walk and the `unix` regression test.
 
 ### - [x] F-05: TOCTOU recursive deletion and symlink hazard in restore `prepare_target`
 
@@ -297,25 +274,23 @@ Use `std::fs::symlink_metadata(&path)?` in `collect_entries` and reject symlinks
 
 **Locations**
 
-- `crates/storkv-core/src/backup/restore/staging.rs:33-42`
+- `crates/storkv-core/src/backup/restore/staging.rs:37-55`
 
 **Description**
 
-`prepare_target` checks `if !target.exists()` (which follows symlinks), opens `std::fs::read_dir(target)?` to verify the directory is empty, and then calls `std::fs::remove_dir_all(target)?` (`crates/storkv-core/src/backup/restore/staging.rs:33-42`).
+`prepare_target` now inspects `symlink_metadata`, returns `Ok(())` on `NotFound`, rejects symlinks and non-directories, verifies that the directory is empty, and removes it with `std::fs::remove_dir`. The kernel removes only an empty real directory. The previous `exists()` plus `remove_dir_all()` sequence allowed a concurrent swap to redirect a recursive delete.
 
 **Impact**
 
-Between `read_dir` and `remove_dir_all`, a concurrent process or symlink swap at `target` turns `remove_dir_all` into an unguarded recursive delete of whatever directory is now at `target`. Using `std::fs::remove_dir(target)` lets the OS kernel atomically enforce that `target` is an empty real directory.
+A concurrent process or symlink swap can no longer turn restore cleanup into an unguarded recursive delete of an arbitrary directory.
 
 **Preconditions**
 
-- Restore runs against an existing empty target path while another process can modify or replace `target`.
+- Restore runs against an existing empty target path while another process can modify or replace the target.
 
 **Recommendation**
 
-Inspect `std::fs::symlink_metadata(target)` (returning `Ok(())` on `ErrorKind::NotFound`, rejecting symlinks/non-directories) and remove empty directories atomically with `std::fs::remove_dir(target)`.
-
----
+Keep the `remove_dir` path and the `unix` restore regression test.
 
 ### - [x] F-06: Leveled compaction drops MVCC-visible TTL entries and leaves overlapping L1 ranges
 
@@ -328,26 +303,24 @@ Inspect `std::fs::symlink_metadata(target)` (returning `Ok(())` on `ErrorKind::N
 
 **Locations**
 
-- `crates/storkv-core/src/compaction/leveled.rs:21-60`
-- `crates/storkv-core/src/compaction/leveled.rs:116-138`
+- `crates/storkv-core/src/compaction/leveled.rs:89`
+- `crates/storkv-core/src/compaction/leveled_select.rs:38-68`
 
 **Description**
 
-In `write_compacted_sstable`, expired entries are dropped immediately at line `116` (`if is_expired(&internal_key, now_ms) { continue; }`) without checking `internal_key.seq < gc_safe_seq.get()`, unlike obsolete terminal versions at line `133` which check `internal_key.seq < gc_safe_seq.get()`. Furthermore, `select_source_files` (`lines 62-70`) selects only `LEVEL_ZERO` files and never selects overlapping `LEVEL_ONE` SSTables (nor compacts `L1 -> L2+`), causing `LEVEL_ONE` to accumulate overlapping key ranges indefinitely.
+`write_compacted_sstable` now drops an expired entry only when `internal_key.seq < gc_safe_seq.get()`. An older MVCC snapshot therefore keeps visibility of a TTL-expired version until the snapshot is safe to collect. `select_sources` now includes overlapping `LEVEL_ONE` files and selects deeper levels when L1 exceeds the file or byte trigger.
 
 **Impact**
 
-An active MVCC snapshot created before a key's TTL elapsed loses visibility of that key if compaction runs while the snapshot is open. Additionally, overlapping L1 SSTables degrade range-scan read amplification and prevent safe tombstone garbage collection across levels.
+An active snapshot created before a key TTL elapsed no longer loses the key when compaction runs. L1 no longer accumulates overlapping ranges indefinitely.
 
 **Preconditions**
 
-- A key with a TTL expires while an older MVCC snapshot is active, or multiple L0-to-L1 compactions run over overlapping key ranges.
+- A key with a TTL expires while an older MVCC snapshot is active, or L1 grows past the compaction trigger.
 
 **Recommendation**
 
-Gate TTL entry dropping in `write_compacted_sstable` on `internal_key.seq < gc_safe_seq.get()`, and extend `select_source_files` / `compact_leveled` to include overlapping `LEVEL_ONE` files (and `L1 -> L2+` compaction when L1 exceeds target bytes).
-
----
+Keep the `gc_safe_seq` TTL gate and the L1 selection logic.
 
 ### - [x] F-07: HTTP REST `merge` silently converts malformed JSON or unknown `op` into `+1` counter writes
 
@@ -355,31 +328,29 @@ Gate TTL entry dropping in `write_compacted_sstable` on `internal_key.seq < gc_s
 | :------- | :----------------------------------------- |
 | Verdict  | `CONFIRMED`                                |
 | Severity | `MEDIUM`                                   |
-| Boundary | HTTP REST API input validation & integrity |
+| Boundary | HTTP REST API input validation and integrity |
 | Status   | Resolved                                   |
 
 **Locations**
 
-- `crates/storkv-server/src/transports/http/rest_data/key.rs:99`
-- `crates/storkv-server/src/transports/http/rest_data/key.rs:191`
+- `crates/storkv-server/src/transports/http/rest_data/key.rs:124-129`
+- `crates/storkv-server/src/transports/http/rest_data/key.rs:213-231`
 
 **Description**
 
-`merge` parses the HTTP body with `serde_json::from_slice::<Value>(&body).unwrap_or(Value::Null)` (`crates/storkv-server/src/transports/http/rest_data/key.rs:99`) and ends the `"op"` match with `_ => WireMergeOp::CounterAdd(parsed.get("delta").and_then(Value::as_i64).unwrap_or(1))` (`line 191`).
+`merge` now returns `400 Bad Request` with `invalid_body` when JSON parsing fails. It returns the same status when `"op"` is missing or unrecognized. Each recognized operation validates its required fields, including `operand_b64`, `value`, `bits`, and `delta`. The old fallback converted any unknown or malformed request into a counter increment.
 
 **Impact**
 
-Any client sending malformed JSON, an empty body, or a misspelled `"op"` (such as `"bitOr"` or `"append_bytes"`) receives `200 OK` while silently mutating the target key as an integer `+1` counter increment.
+A malformed body or a misspelled operation can no longer mutate a key as an integer `+1` counter.
 
 **Preconditions**
 
-- HTTP REST transport is enabled and a client sends `POST`/`PATCH` to the key merge endpoint with invalid JSON or an unrecognized `"op"` field.
+- The HTTP REST transport is enabled and a client sends a malformed merge request.
 
 **Recommendation**
 
-Return `400 Bad Request` (`invalid_body`) when JSON parsing fails, when `"op"` is missing or unrecognized, or when `"delta"` in `"counter_add"` is not a valid `i64`.
-
----
+Keep the explicit match arms and the `invalid_body` responses.
 
 ### - [x] F-08: HTTP REST `scan` silently degrades invalid base64 bounds into full-scope scans
 
@@ -387,30 +358,29 @@ Return `400 Bad Request` (`invalid_body`) when JSON parsing fails, when `"op"` i
 | :------- | :-------------------------------------------- |
 | Verdict  | `CONFIRMED`                                   |
 | Severity | `MEDIUM`                                      |
-| Boundary | HTTP REST API input validation & availability |
+| Boundary | HTTP REST API input validation and availability |
 | Status   | Resolved                                      |
 
 **Locations**
 
-- `crates/storkv-server/src/transports/http/rest_data/scan.rs:47-105`
+- `crates/storkv-server/src/transports/http/rest_data/scan.rs:87-103`
+- `crates/storkv-server/src/transports/http/rest_data/scan.rs:119-163`
 
 **Description**
 
-In `scan`, invalid base64 values in `prefix_b64` (`line 47`), `start_b64` (`line 71`), or `end_b64` (`line 83`) return `None` from `decode_base64` and fall through to `Request::Scan` with `start_key: None, end_key: None`.
+`decode_param` returns `400 Bad Request` with `invalid_query` when a base64 parameter is present but malformed. The scan handler propagates that response for `prefix_b64`, `start_b64`, and `end_b64` instead of falling back to an unbounded scan.
 
 **Impact**
 
-A malformed `prefix_b64` or `start_b64` query parameter silently converts a targeted prefix/range query into an unbounded full-scope scan, returning unintended keys and causing excessive memory/CPU load on large scopes.
+A malformed bound no longer converts a targeted prefix or range query into a full-scope scan.
 
 **Preconditions**
 
-- A client queries the REST scan endpoint with malformed base64 in `prefix_b64`, `start_b64`, or `end_b64`.
+- A client queries the REST scan endpoint with malformed base64 in a bound parameter.
 
 **Recommendation**
 
-Return `400 Bad Request` (`invalid_query`) immediately whenever `prefix_b64`, `start_b64`, or `end_b64` is present and fails `decode_base64`.
-
----
+Keep the `decode_param` error path and the REST regression tests.
 
 ### - [x] F-09: Compaction cleanup aborts cache invalidation and write-stall wakeups on first file removal error
 
@@ -423,25 +393,23 @@ Return `400 Bad Request` (`invalid_query`) immediately whenever `prefix_b64`, `s
 
 **Locations**
 
-- `crates/storkv-core/src/db_ops/compaction_apply.rs:35-42`
+- `crates/storkv-core/src/db_ops/compaction_apply.rs:35-53`
 
 **Description**
 
-After `self.manifest_mgr.log_edit(edit)?` durably commits the compaction edit (`line 35`), the cleanup loop (`lines 36-40`) executes `scope.fs.remove_file(&path)?`. If removing the first obsolete SSTable fails (for example due to a transient Windows handle lock), `?` returns early before invalidating the block cache for remaining SSTables and before calling `self.notify_write_stall()` (`line 41`).
+After the manifest edit is durable, `apply_compaction_edit` iterates every obsolete file number. It invalidates the block cache for each file and ignores individual removal errors with `let _ = scope.fs.remove_file(&path)`. It calls `self.notify_write_stall()` after the loop on every successful manifest commit.
 
 **Impact**
 
-Stalled foreground writers remain parked until `STALL_RELIEF_INTERVAL` (2 seconds) even though L0 file count has already dropped below `l0_stop_writes_trigger`, and obsolete SST blocks remain cached.
+A transient file-removal error no longer leaves stale blocks cached or keeps stalled writers parked until the relief interval.
 
 **Preconditions**
 
-- `scope.fs.remove_file` returns an error on any obsolete SSTable after manifest commit.
+- `scope.fs.remove_file` returns an error on an obsolete SSTable after the manifest commit.
 
 **Recommendation**
 
-Invalidate `block_cache` for all obsolete SSTables and always call `self.notify_write_stall()` after `log_edit(edit)?` succeeds, recording file deletion failures for background retry instead of aborting early.
-
----
+Keep the best-effort removal loop and the unconditional write-stall notification.
 
 ### - [x] F-10: etcd `LeaseRegistry` resurrects expired leases and allows stale `lease_for` ownership
 
@@ -454,26 +422,24 @@ Invalidate `block_cache` for all obsolete SSTables and always call `self.notify_
 
 **Locations**
 
-- `crates/storkv-server/src/compat/etcd_http/lease_registry.rs:61-69`
-- `crates/storkv-server/src/compat/etcd_http/lease_registry.rs:98-102`
+- `crates/storkv-server/src/compat/etcd_http/lease_registry.rs:88-118`
+- `crates/storkv-server/src/compat/etcd_http/lease_registry.rs:166-179`
 
 **Description**
 
-`LeaseRegistry::lease_for` (`lines 61-69`) searches `inner.leases` without checking `lease.deadline_ms > now_ms`, returning expired lease IDs that have not yet been swept. `LeaseRegistry::refresh` (`lines 98-102`) updates `lease.deadline_ms = deadline_ms` unconditionally without verifying `lease.deadline_ms > now_ms`, allowing an expired lease to be resurrected if refreshed before `expiry`/`snapshot`/`status` removes it.
+`lease_for` checks `lease.deadline_ms > now_ms()` and removes expired entries before it returns `0`. `refresh` accepts a keepalive only when the current deadline is still in the future. `set_key_lease` rejects a missing or expired non-zero lease. The registry also evicts expired leases on grant.
 
 **Impact**
 
-Clients can observe keys attached to expired leases or keep alive leases that already passed their TTL deadline.
+Clients can no longer observe keys attached to expired leases or keep an expired lease alive with a late refresh.
 
 **Preconditions**
 
-- A lease passes `deadline_ms` and a `lease_for` or `refresh` call arrives before `expiry`, `snapshot`, `status`, or `take` removes the entry.
+- A lease passes its deadline and a `lease_for`, `refresh`, or `set_key_lease` call arrives before the periodic sweep.
 
 **Recommendation**
 
-Check `lease.deadline_ms > now_ms` inside `lease_for` and `refresh` (removing expired entries and returning `0` / `false`), and return an error/false from `set_key_lease` when a non-zero target lease ID does not exist or is expired.
-
----
+Keep the deadline checks and the etcd lease regression test.
 
 ### - [x] F-11: Redis `AUTH` retains authenticated state on failed re-authentication and `CLIENT SETNAME ""` does not clear name
 
@@ -486,134 +452,210 @@ Check `lease.deadline_ms > now_ms` inside `lease_for` and `refresh` (removing ex
 
 **Locations**
 
-- `crates/storkv-server/src/compat/redis/commands_client.rs:22-28`
-- `crates/storkv-server/src/compat/redis/commands_client.rs:40-41`
-- `crates/storkv-server/src/compat/redis/commands_client.rs:71`
+- `crates/storkv-server/src/compat/redis/commands_client.rs:17-52`
+- `crates/storkv-server/src/compat/redis/commands_client.rs:55-80`
 
 **Description**
 
-In `RedisSession::auth` (`lines 22-28`), a failed `verify_credentials` call returns `Err(response)` without setting `self.authenticated = false`, leaving a previously authenticated connection authorized even after an explicit failed re-`AUTH`. In `verify_credentials` (`line 41`), `username_ok && password_matches(configured, password)` short-circuits constant-time password comparison when the username does not match `default`. In `client_command` (`line 71`), `CLIENT SETNAME ""` sets `Some("")` instead of clearing `self.client_name = None` as specified by Redis.
+`auth` sets `self.authenticated = false` on a failed credential check. `verify_credentials` evaluates the username bit and the constant-time password comparison before the final branch. `client_command` sets `self.client_name = None` when `CLIENT SETNAME ""` is received.
 
 **Impact**
 
-Pooled connections that re-authenticate with invalid credentials retain prior privileges, and username validation leaks timing via early exit.
+A pooled connection that re-authenticates with invalid credentials no longer keeps prior privileges. Username validation no longer leaks timing through an early exit. An empty client name now clears the stored name.
 
 **Preconditions**
 
-- Redis password authentication is configured and a client sends a second `AUTH` command with invalid credentials.
+- Redis password authentication is configured and a client sends a second `AUTH` command or an empty `CLIENT SETNAME`.
 
 **Recommendation**
 
-Set `self.authenticated = false` on failed `AUTH`, evaluate username and constant-time password verification without short-circuiting (`bool::from(password_matches(...)) & username_ok`), and clear `self.client_name = None` when `CLIENT SETNAME ""` is called.
+Keep the state reset and the constant-time comparison. Keep the Redis authentication regression test.
+
+### - [x] F-12: Empty inline admin token and empty Redis password are accepted
+
+| Field    | Value                                 |
+| :------- | :------------------------------------ |
+| Verdict  | `CONFIRMED`                           |
+| Severity | `MEDIUM`                              |
+| Boundary | Admin authentication and Redis `AUTH` |
+| Status   | Resolved                              |
+
+**Locations**
+
+- `crates/storkv-server/src/bin/storkvd/startup.rs:63-95`
+- `crates/storkv-server/src/bin/storkvd/main.rs:36-42`
+
+**Description**
+
+`resolve_admin_token` rejects a whitespace-only inline token. It rejects an empty token file. The daemon treats an empty `--redis-password` as unset before it falls back to the admin token. The old path produced `Some("")`, which made `tokens_match("", "")` accept an empty header and made an empty Redis `AUTH` password succeed.
+
+**Impact**
+
+An operator who passes an empty token can no longer start a daemon that accepts empty admin credentials or empty Redis passwords.
+
+**Preconditions**
+
+- Startup uses `--admin-token ""`, `STORKV_ADMIN_TOKEN=""`, or an empty token file.
+
+**Recommendation**
+
+Keep the startup rejection and the `empty_inline_admin_token_fails_fast` and `empty_admin_token_file_fails_fast` tests.
+
+### - [x] F-13: Security documentation drift for admin token and banner flags
+
+| Field    | Value                            |
+| :------- | :------------------------------- |
+| Verdict  | `CONFIRMED`                      |
+| Severity | `LOW`                            |
+| Boundary | Operator security documentation  |
+| Status   | Resolved                         |
+
+**Locations**
+
+- `docs/operations/configuration.md:16, 29-30, 236, 268, 280`
+- `docs/operations/tls-and-authentication.md:62-78`
+- `docs/reference/cli-storkvctl.md`
+
+**Description**
+
+The configuration guide now lists `--no-banner`, `--admin-token`, and `--admin-token-file`. It states that startup rejects an empty inline admin token and that an empty Redis password falls back to the admin token. The TLS and authentication guide records the `AuthenticateAdmin` handshake for native clients. The `storkvctl` reference no longer denies every environment variable.
+
+**Impact**
+
+Operators can follow the documented admin and banner behavior without configuring an empty credential or assuming that native admin access is header-based.
+
+**Preconditions**
+
+- An operator reads the configuration or authentication documentation.
+
+**Recommendation**
+
+Keep the documentation aligned with the startup code and run `cargo xtask docs-lint` after documentation changes.
 
 ## 4. Leads Requiring Verification
 
-These six items originate from the `2026-11-20` baseline and must be checked against `HEAD` (`c1f240f2922a3b8e75944a10fc7c5b57c1ed666e`) and resolved if still present.
-
-### - [x] N-01: Compatibility listeners bypass replica write rejection (`2026-11-20` F-01)
+### - [x] N-01: Compatibility listeners bypass replica write rejection
 
 - **Locations**: `crates/storkv-server/src/compat/redis/commands_strings.rs`, `crates/storkv-server/src/compat/redis/commands_keys.rs`, `crates/storkv-server/src/compat/memcached/commands/store.rs`, `crates/storkv-server/src/compat/memcached/commands/modify.rs`, `crates/storkv-server/src/compat/etcd_http.rs`.
-- **Action**: Verify whether a shared replica role guard rejects writes on `--role replica` with Redis `READONLY`, Memcached `SERVER_ERROR`, and etcd `NotPrimary`. Implement and add regression tests if missing.
+- **Action**: Verified that a shared replica role guard rejects writes on `--role replica` with Redis `READONLY`, Memcached `SERVER_ERROR`, and etcd `NotPrimary`. Regression coverage is in `tests/compat/replica.rs`.
 
-### - [x] N-02: Replica recovery from an expired replication cursor (`2026-11-20` F-02)
+### - [x] N-02: Replica recovery from an expired replication cursor
 
 - **Locations**: `crates/storkv-server/src/server/session.rs:141-204`, `crates/storkv-client/src/backend.rs:96-107`, `crates/storkv-server/src/replication.rs:37-50`.
-- **Action**: Verify that `start_replication` and `Backend::start_replication` agree on `Response::Empty` vs `Response::ReplicationSnapshot` ordering so replicas recover cleanly when `from_seq` predates retained WAL history.
+- **Action**: Verified that `start_replication` and `Backend::start_replication` agree on the `Response::Empty` and `Response::ReplicationSnapshot` ordering. Regression coverage is in `tests/server/replication.rs`.
 
-### - [x] N-03: Replication snapshot drops TTL and stale-key state (`2026-11-20` F-03)
+### - [x] N-03: Replication snapshot drops TTL and stale-key state
 
 - **Locations**: `crates/storkv-core/src/db_ops/replication.rs:86-131`.
-- **Action**: Verify that `replication_snapshot` and `apply_replication_snapshot` preserve `expires_at_ms` and remove keys/scopes absent from the snapshot.
+- **Action**: Verified that `replication_snapshot` and `apply_replication_snapshot` preserve `expires_at_ms` and remove keys and scopes that are absent from the snapshot. Regression coverage is in `tests/server/replication.rs`.
 
-### - [x] N-04: SDK cache remote watch `PutWithTtl` propagation and two-round-trip `get` race (`2026-11-20` F-04 residual)
+### - [x] N-04: SDK cache remote watch `PutWithTtl` propagation and two-round-trip `get` race
 
 - **Locations**: `crates/storkv-sdk/src/scope/cached.rs:25-36`, `crates/storkv-sdk/src/cache/events.rs:28-43`.
-- **Action**: Unify `Scope::get` + `key_meta` into an atomic single-round-trip read returning value + expiry, and ensure remote `PutWithTtl` watch events propagate `expires_at_ms` into the local SDK cache.
+- **Action**: Verified that `Scope::get` uses `key_meta` and stores the server expiry, and that remote `PutWithTtl` watch events propagate `expires_at_ms`. The atomic single-round-trip read is verified by code inspection and `tests/sdk/cache.rs`.
 
-### - [x] N-05: Stalled watch streams can exhaust the blocking pool (`2026-11-20` N-01)
+### - [x] N-05: Stalled watch streams can exhaust the blocking pool
 
 - **Locations**: `crates/storkv-server/src/server/session.rs:94-114`, `crates/storkv-server/src/transports/grpc/service/watch.rs:32-52`, `crates/storkv-server/src/transports/ws/session/watch.rs:48-67`.
-- **Action**: Verify that watch forwarders use bounded async channels with `try_send` and evict slow consumers rather than parking `spawn_blocking` worker threads in `blocking_send`.
+- **Action**: Verified that watch forwarders use bounded channels and evict slow consumers. Regression coverage is in `tests/backup_watch/watch.rs`.
 
-### - [x] N-06: Networked SDK cache watcher cannot recover from an expired cursor (`2026-11-20` N-02)
+### - [x] N-06: Networked SDK cache watcher cannot recover from an expired cursor
 
 - **Locations**: `crates/storkv-sdk/src/watch/invalidator.rs:61-101`.
-- **Action**: Handle `WatchCursorExpired` explicitly by resetting `next_seq` and clearing stale cache entries once rather than thrashing full cache clears every 250 ms.
+- **Action**: Verified that `WatchCursorExpired` resets `next_seq` and clears stale cache entries once instead of thrashing. The reset path is verified by code inspection. A live test needs a truncated WAL and is not added.
 
-## 5. Hardening Notes & API Parity Items
+## 5. Hardening Notes and API Parity Items
 
-- [x] **H-01 (Command-pipe environment, timeout & `stderr` masking)**: In `crates/storkv-core/src/backup/sink_pipe/process.rs:11-48`, call `env_clear()` before spawning `sink.config.program`, enforce a configurable execution timeout, and inspect `output.status` / `output.stderr` before propagating `write_result?` so early child exit errors report `stderr`.
-- [x] **H-02 (Command-pipe streaming & path length check)**: In `crates/storkv-core/src/backup/sink_pipe/archive.rs:26, 76`, use `u32::try_from(path_bytes.len())` and stream archive entries instead of buffering the entire backup tree in RAM.
-- [x] **H-03 (Backup path control chars, Windows device names & `symlink_metadata`)**: In `crates/storkv-core/src/backup/manifest/paths.rs:23-42, 68-81`, reject NUL bytes, control characters, and Windows reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`9`, `LPT1`-`9`); in `restore/staging.rs:84-94`, use `symlink_metadata` in `directory_size`.
-- [x] **H-04 (Native TLS mTLS option & multi-key PEM rejection)**: In `crates/storkv-server/src/tls.rs:27-35, 68-85`, add `load_mtls_server_config` / `load_mtls_acceptor` with client CA verification, reject PEM files containing multiple private keys, and fix the `"token-safe"` doc typo (`"thread-safe"`).
-- [x] **H-05 (FFI strict UTF-8 validation & out-param initialization)**: In `crates/storkv-ffi/src/pool.rs:11-20, 94-107`, validate strict UTF-8 via `CStr::to_str()` instead of `.to_string_lossy()` and initialize `*out_closed = 0` at entry in `storkv_pool_is_closed`.
-- [x] **H-06 (Write backpressure single-flight flush & compaction relief)**: In `crates/storkv-core/src/db_ops/backpressure.rs:61-62, 116-131`, add a single-flight flush guard, flush scopes ordered by largest unflushed MemTable bytes first until below `max_total_wal_bytes`, and allow foreground compaction relief when `l0_blocked` persists even if `compaction_scheduler` is active.
-- [x] **H-07 (Streaming k-way compaction merge)**: In `crates/storkv-core/src/compaction/leveled.rs:72-96`, replace full `BTreeMap<InternalKey, Bytes>` materialization in `read_source_entries` with a streaming k-way merge iterator over source `SstReader`s.
-- [x] **H-08 (etcd `LeaseRegistry` $O(1)$ index & eviction)**: In `crates/storkv-server/src/compat/etcd_http/lease_registry.rs:38-40, 61-88`, add a reverse `HashMap<Bytes, u64>` key-to-lease index, add `evict_expired(now_ms)`, and wrap `next_id` safely past `0`.
-- [x] **H-09 (HTTP REST, `AsyncClient`, and `Scope` parity)**:
-  - `crates/storkv-server/src/transports/http/rest_data/key.rs:62-66`: return `400 Bad Request` on invalid/zero `ttl_ms` and expose `put_if`, `key_meta`, and `get_and_touch` endpoints.
-  - `crates/storkv-server/src/transports/http/rest_data/scan.rs:22, 47-105`: return `400 Bad Request` on malformed JSON in `delete_range` and wire `limit`, `reverse`, and `keys_only` query parameters in `scan`.
-  - `crates/storkv-client/src/async_client/data_ops.rs:133-182` and `crates/storkv-sdk/src/scope/ops.rs:14-35`: add `ScanOptions` (`limit`, `reverse`, `keys_only`) with `*_with_options` variants, plus `exists`, `key_meta`, and `get_and_touch` on `AsyncClient`.
-  - `crates/storkv-sdk/src/scope/cached.rs:107-120`: update the local cache entry directly in `Scope::put_if` when `PutIfResult::Applied` succeeds.
-- [x] **H-10 (Client-side `storkvs://` TLS & Redis `HELLO` role)**: Support `storkvs://` TLS in `storkv-client` (`uri.rs` / `transport.rs`) so replication and remote SDK clients can connect to TLS listeners, and ensure Redis `HELLO` (`commands_server.rs`) reports the configured role (`replica` vs `primary`).
+- [x] **H-01 (Command-pipe environment, timeout, and `stderr` masking)**: `crates/storkv-core/src/backup/sink_pipe/process.rs:11-110` clears the inherited environment, restores only an allowlist, enforces a configurable timeout, and reads `stderr` before it reports an early child exit.
+- [x] **H-02 (Command-pipe streaming and path length check)**: `crates/storkv-core/src/backup/sink_pipe/archive.rs:26-170` uses `u32::try_from(path_bytes.len())` and streams archive entries with a 64 KiB copy buffer.
+- [x] **H-03 (Backup path control characters, Windows device names, and `symlink_metadata`)**: `crates/storkv-core/src/backup/manifest/paths.rs:22-90` rejects control characters, absolute paths, parent segments, and reserved device names. `restore/staging.rs:104-116` uses `symlink_metadata` in `directory_size`.
+- [x] **H-04 (Native TLS mTLS option and multi-key PEM rejection)**: `crates/storkv-server/src/tls.rs:23-157` provides `load_mtls_server_config` and `load_mtls_acceptor`, verifies client certificates, and rejects PEM files with multiple private keys.
+- [x] **H-05 (FFI strict UTF-8 validation and out-parameter initialization)**: `crates/storkv-ffi/src/pool.rs:11-20, 109-127` validates with `CStr::to_str` and initializes `*out_closed = 0` before the handle check.
+- [x] **H-06 (Write backpressure single-flight flush and compaction relief)**: `crates/storkv-core/src/db_ops/backpressure.rs` adds a single-flight flush guard, flushes the largest MemTables first, and permits foreground compaction relief.
+- [x] **H-07 (Streaming k-way compaction merge)**: `crates/storkv-core/src/compaction/merge.rs` replaces full `BTreeMap` materialization with a streaming k-way merge.
+- [x] **H-08 (etcd `LeaseRegistry` index and eviction)**: `crates/storkv-server/src/compat/etcd_http/lease_registry.rs:24-180` adds a key-to-lease index, `evict_expired`, and safe `next_id` wraparound.
+- [x] **H-09 (HTTP REST, `AsyncClient`, and `Scope` parity)**: `rest_data/key.rs:114-234` exposes `put_if`, `key_meta`, and `get_and_touch`; `rest_data/scan.rs:20-175` wires `limit`, `reverse`, and `keys_only`; `storkv-client` and `storkv-sdk` expose matching options.
+- [x] **H-10 (Client-side `storkvs://` TLS and Redis `HELLO` role)**: `crates/storkv-client/src/uri.rs` and `transport.rs` accept `storkvs://`, and `crates/storkv-server/src/compat/redis/commands_server.rs` reports the configured role.
+- [x] **H-11 (Yanked `pin-project-lite` 0.2.17)**: `Cargo.lock:1811-1814` now pins `pin-project-lite 0.2.19`, which replaces the version that crates.io yanked on 2026-12-02 at 16:31 UTC. Release `0.2.19` fixes parser acceptance bugs, including one that can violate the pin drop guarantee. The update used `cargo update -p pin-project-lite --precise 0.2.19`, and `cargo audit --deny warnings` exits 0.
+- [x] **H-12 (Supply-chain checks are not enforced)**: `xtask/src/test_runner.rs` runs `cargo audit --deny warnings` and `cargo deny check` in the shared `checks` path, so `cargo xtask test fast`, `pr`, and `all` enforce both. `.github/workflows/ci.yml` runs `cargo xtask test pr`, which inherits the gates. `deny.toml` sets `wildcards = "deny"`, `unknown-registry = "deny"`, and `unknown-git = "deny"`, and keeps `multiple-versions = "warn"` for `B-01`. The workspace path dependencies in `Cargo.toml` declare `version = "0.1.0"` so the wildcard policy accepts them. `cargo deny check` exits 0.
+- [x] **H-13 (Committed lockfile is stale)**: `crates/storkv-core/Cargo.toml:47` requires `crossterm`, and the updated `Cargo.lock` records that dependency edge under `storkv-core`. `.github/workflows/ci.yml` enforces lockfile sync with `cargo metadata --locked --format-version 1 > /dev/null` so lock drift fails CI with no compilation overhead. The check exits 0 in the working tree.
 
-## 6. Closed & Rejected Candidates
+## 6. Closed and Rejected Candidates
 
-### Closed Since `cc14dec` (`2026-11-20`)
+### Closed Since Baseline
 
-- [x] **C-01 (Closed in part from `2026-11-20` F-04 — Local SDK Cache TTL Storage)**: `Scope::get` (`crates/storkv-sdk/src/scope/cached.rs:25-36`) queries `connection.key_meta(self, key)` and calls `self.cache.store_with_expires_at_ms(key, value.clone(), meta.expires_at_ms)`, and `Scope::put_with_ttl` (`cached.rs:91-93`) calls `self.cache.store_with_ttl(key, Some(cached), ttl)`. Residual single-round-trip atomicity and watch `PutWithTtl` propagation are tracked under `N-04` and `H-09`.
-- [x] **C-02 (Closed from `2026-11-20` H-01 server side — Native Listener TLS)**: `crates/storkv-server/src/tls.rs:23-85` implements Rustls PEM certificate and private-key loading with ALPN `b"storkv"`. Optional mTLS and client-side `storkvs://` TLS are tracked under `H-04` and `H-10`.
-- [x] **C-03 (Closed from `2026-11-20` H-03 Redis side — Redis `AUTH`)**: `crates/storkv-server/src/compat/redis/commands_client.rs:17-46, 99-101` implements `AUTH` with constant-time password verification (`subtle::ConstantTimeEq`). Re-`AUTH` state reset is tracked under `F-11`.
-- [x] **C-04 (Closed — Production Panic Macro Ban)**: `rg` across `crates/*/src/` confirms zero `.unwrap()`, `.expect()`, `panic!()`, `todo!()`, or `unimplemented!()` occurrences in non-test production code.
-- [x] **C-05 (Closed — Code Markers Ban)**: `rg` across `crates/`, `tests/`, and `xtask/` confirms zero `TODO`, `FIXME`, `HACK`, `XXX`, `BUG`, or `#[ignore]` markers.
+- [x] **C-01 (Local SDK cache TTL storage)**: `crates/storkv-sdk/src/scope/cached.rs:25-36, 91-93` stores server `expires_at_ms` values and TTL values in the local cache. Residual watch propagation is covered by `N-04`.
+- [x] **C-02 (Native listener TLS)**: `crates/storkv-server/src/tls.rs:23-110` implements Rustls PEM certificate and private-key loading with ALPN `b"storkv"` and optional mTLS.
+- [x] **C-03 (Redis `AUTH`)**: `crates/storkv-server/src/compat/redis/commands_client.rs:17-52, 107-109` implements `AUTH` with constant-time password verification. Failed re-authentication is covered by `F-11`.
+- [x] **C-04 (Production panic macro ban)**: The workspace scan finds zero `.unwrap()`, `.expect(`, `panic!(`, `todo!`, or `unimplemented!` calls in `crates/*/src` and `xtask/src`.
+- [x] **C-05 (Code marker ban)**: The workspace scan finds zero `TODO`, `FIXME`, `HACK`, `XXX`, `BUG`, or `#[ignore]` markers in production source.
 
-### Rejected Candidates (Verified in `cc14dec` Baseline)
+### Rejected Candidates
 
 - [x] **R-01**: Watch and replication queues are bounded (`crates/storkv-core/src/watch.rs:6-13`; `replication.rs:6-13`).
 - [x] **R-02**: Repeated watch and replication requests stop prior tasks (`crates/storkv-server/src/server/session.rs:76, 140, 214-224`).
 - [x] **R-03**: Redis inline commands enforce `MAX_INLINE_LINE_LEN` (`crates/storkv-server/src/compat/redis/codec_decode/parse.rs:8-12`).
 - [x] **R-04**: Redis glob matching is iterative with `MAX_GLOB_PATTERN_LEN` (`crates/storkv-server/src/compat/redis/helpers/glob.rs:5-77`).
 - [x] **R-05**: Consistency is scoped per connection (`crates/storkv-server/src/server/consistency.rs:5-37`).
-- [x] **R-06**: SDK cache invalidates scope on `Merge` and `DeleteRange` (`crates/storkv-sdk/src/cache/events.rs:32-36`).
-- [x] **R-07**: Native admin Unix socket sets `0700` parent and `0600` socket permissions (`crates/storkv-server/src/bin/storkvd.rs:161-172`).
-- [x] **R-08**: Backup manifest paths reject `..`, `/` prefixes, and drive letters (`crates/storkv-core/src/backup/manifest/paths.rs:22-41`); symlink traversal in `sink_pipe` and control/device names are tracked separately as `F-04` and `H-03`.
+- [x] **R-06**: The SDK cache invalidates a scope on `Merge` and `DeleteRange` (`crates/storkv-sdk/src/cache/events.rs:32-36`).
+- [x] **R-07**: The native admin Unix socket sets a `0700` parent and a `0600` socket (`crates/storkv-server/src/bin/storkvd.rs:161-172`).
+- [x] **R-08**: Backup manifest paths reject `..`, absolute paths, and drive letters (`crates/storkv-core/src/backup/manifest/paths.rs:22-90`).
 - [x] **R-09**: WAL and SSTable decompression enforce `MAX_VAL_LEN` caps (`crates/storkv-core/src/wal/codec.rs:135-147`; `sstable/footer.rs:156-199`).
-- [x] **R-10**: Frame decoding enforces `MAX_FRAME_SIZE` (64 MiB) (`crates/storkv-proto/src/frame.rs:11-12`).
+- [x] **R-10**: Frame decoding enforces `MAX_FRAME_SIZE` (`crates/storkv-proto/src/frame.rs:11-12`).
 - [x] **R-11**: Admin token comparison uses constant-time XOR accumulation (`crates/storkv-server/src/transports.rs:72-83`).
-- [x] **R-12**: HTTP, WebSocket, and gRPC admin routes enforce `dispatch_request` admin checks.
+- [x] **R-12**: HTTP, WebSocket, and gRPC admin routes enforce `dispatch_request` admin checks (`crates/storkv-server/src/dispatch.rs:26-34`).
 - [x] **R-13**: Cross-scope access is a documented non-tenant namespace design (`SPEC.md:23`).
-- [x] **R-14**: Restore staging uses PID + nanosecond timestamp + atomic counter (`crates/storkv-core/src/backup/restore/staging.rs:45-60`).
-- [x] **R-15**: Redis `FLUSHDB`/`FLUSHALL` and Memcached `flush_all` enforce `strict_admin`.
+- [x] **R-14**: Restore staging uses a PID, a nanosecond timestamp, and an atomic counter (`crates/storkv-core/src/backup/restore/staging.rs:57-75`).
+- [x] **R-15**: Redis `FLUSHDB` and `FLUSHALL` and Memcached `flush_all` enforce `strict_admin`.
+- [x] **R-16 (Terminal escape injection)**: The new banner and shutdown summary write ANSI sequences to a terminal. `print_startup_banner` receives `--listen`, which `validate_listen_addrs` parses as a socket address, and fixed transport names (`startup.rs:30-52, 63-95`). `print_shutdown_summary` receives the local `--sock` host and port (`args.rs:18`, `storkv-top.rs:86`). Neither value comes from a network peer, and output is suppressed when standard output is not a TTY (`banner.rs:126-145, 171-190`). No trust boundary is crossed.
+- [x] **R-17 (`pin-project-lite` macro unsoundness)**: The `0.2.17` parser bug requires malformed macro input. The workspace does not invoke `pin-project-lite` directly. Its dependents use accepted forms, so the drop-guarantee violation is not reachable here. The crate is still yanked and tracked as `H-11`.
+- [x] **R-18 (`StorkvSlice::as_bytes` unchecked unsafe accessor)**: `crates/storkv-ffi/src/types.rs:138-144` keeps a `const unsafe fn as_bytes` with a documented caller contract. All FFI entry points use `try_as_bytes` instead (for example `watch.rs:57`, `scope/write.rs:51`, and `types/put_if.rs:66`). The unchecked accessor has no internal callers, so no checked path can reach it.
 
 ## 7. Final Verification
 
-The audit baseline is `c1f240f2922a3b8e75944a10fc7c5b57c1ed666e` (`2026-11-28`). The `cc14dec` (`2026-11-20`) report is superseded.
+The audit baseline for this pass is `06056dca7a1a8a4643ebd2b5a4ae7884c7ad0893` (`2026-12-02`). The previous baseline is `2c6014cc199064d32c196d41cf6f62a0db7eb873`, and the superseded baseline is `c1f240f2922a3b8e75944a10fc7c5b57c1ed666e`.
 
-Remediation was verified on `wip/security-audit-branch-1` at `1816ae5bb3dc66e42dc954eccb7365530969af84` (`2026-11-30`). All findings `F-01` through `F-11`, leads `N-01` through `N-06`, and hardening items `H-09` and `H-10` are fixed and closed. Each item has a regression test or an existing test that covers the fixed behavior:
+Verification state: Phase 2 complete. The updated `Cargo.lock`, `Cargo.toml`, `deny.toml`, `xtask/src/test_runner.rs`, `.github/workflows/ci.yml`, and this report are verified in the working tree and ready to commit. No commit or push was made. `H-11`, `H-12`, and `H-13` are resolved. All confirmed findings (`F-01` through `F-13`), leads (`N-01` through `N-06`), prior hardening items (`H-01` through `H-10`), and the newly closed items `H-11` through `H-13` are verified. The 6 deferred backlog items `B-01` through `B-06` remain open.
 
-- `F-01`: `tests/compaction/leveled.rs` plus the unit test `compaction::leveled::tests`.
-- `F-02` and `F-03`: `tests/ffi/api.rs`. The tests are `malformed_slices_and_out_pointers_are_rejected` and `watch_close_is_safe_while_next_blocks`.
-- `F-04`: `backup::sink_pipe::archive::tests` (`unix` only).
-- `F-05`: `tests/backup_watch/restore.rs` (`unix` only).
-- `F-06`: `tests/compaction/snapshots.rs` pins a snapshot across TTL expiry, and `tests/compaction/leveled.rs` checks the L0 to L1 merge.
-- `F-07`, `F-08`, and `H-09`: `tests/transports/http.rs`.
-- `F-09`: `tests/chaos/compaction.rs`.
-- `F-10`: `tests/compat/etcd_leases_txn.rs`.
-- `F-11`: `tests/compat/redis_auth.rs`.
-- `N-01`: `tests/compat/replica.rs`.
-- `N-02` and `N-03`: `tests/server/replication.rs`.
-- `N-04`: `tests/sdk/cache.rs` covers server-side TTL enforcement in the cache. The atomic `get_with_meta` read is verified by code inspection.
-- `N-06`: the expired-cursor reset is verified by code inspection. A live test needs a truncated WAL and is not added.
-- `N-05`: `tests/backup_watch/watch.rs`.
-- `H-10`: `tests/transports/tls_auth_matrix.rs` and `tests/transports/uri.rs`.
+### Per-ID Regression Test Mapping
 
-The `2026-12-02` follow-up pass added these checks:
+| ID                | Test or control                                                                                            | Status    |
+| :---------------- | :--------------------------------------------------------------------------------------------------------- | :-------- |
+| `F-01`            | `tests/compaction/leveled.rs` and the `apply_to_levels` retain-by-file-number test.                        | Resolved  |
+| `F-02`, `F-03`    | `tests/ffi/api.rs` (`malformed_slices_and_out_pointers_are_rejected`, `watch_close_is_safe_while_next_blocks`). | Resolved  |
+| `F-04`            | `backup::sink_pipe::archive` tests, `unix` only.                                                           | Resolved  |
+| `F-05`            | `tests/backup_watch/restore.rs`, `unix` only.                                                              | Resolved  |
+| `F-06`            | `tests/compaction/snapshots.rs` and `tests/compaction/leveled.rs`.                                         | Resolved  |
+| `F-07`, `F-08`    | `tests/transports/http.rs`.                                                                                | Resolved  |
+| `F-09`            | `tests/chaos/compaction.rs`.                                                                               | Resolved  |
+| `F-10`            | `tests/compat/etcd_leases_txn.rs`.                                                                         | Resolved  |
+| `F-11`            | `tests/compat/redis_auth.rs`.                                                                              | Resolved  |
+| `F-12`            | `tests/server/config/startup.rs` (`empty_inline_admin_token_fails_fast`, `empty_admin_token_file_fails_fast`). | Resolved  |
+| `F-13`            | `cargo xtask docs-lint`.                                                                                   | Resolved  |
+| `N-01`            | `tests/compat/replica.rs`.                                                                                 | Verified  |
+| `N-02`, `N-03`    | `tests/server/replication.rs`.                                                                             | Verified  |
+| `N-04`            | `tests/sdk/cache.rs` plus code inspection of the single-round-trip read.                                   | Verified  |
+| `N-05`            | `tests/backup_watch/watch.rs`.                                                                             | Verified  |
+| `N-06`            | Code inspection of the expired-cursor reset. A live test needs a truncated WAL.                            | Verified  |
+| `H-01` to `H-08`  | Existing suites for backup, FFI, compaction, and etcd leases.                                              | Resolved  |
+| `H-09`, `H-10`    | `tests/transports/http.rs`, `tests/transports/tls_auth_matrix.rs`, `tests/transports/uri.rs`.               | Resolved  |
+| `H-11`            | `Cargo.lock:1811-1814` pins `pin-project-lite 0.2.19`; `cargo audit --deny warnings` exits 0.              | Resolved  |
+| `H-12`            | `deny.toml` deny policy; `xtask/src/test_runner.rs` `checks`; `.github/workflows/ci.yml` PR tier; `cargo deny check` exits 0. | Resolved  |
+| `H-13`            | `Cargo.lock` `crossterm` edge; `.github/workflows/ci.yml` lockfile check; `cargo metadata --locked --format-version 1 > /dev/null` exits 0. | Resolved  |
 
-- `F-12`: `tests/server/config/startup.rs` (`empty_inline_admin_token_fails_fast`, `empty_admin_token_file_fails_fast`).
-- `F-13`: documentation-only; `cargo xtask docs-lint` passes.
-- `cargo audit --deny warnings`, `cargo deny check`, `cargo fmt --all -- --check`, `cargo xtask check-layout`, `cargo xtask docs-lint`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo build --release --locked --workspace`, and `cargo xtask test pr` all exit 0.
+### Exact Verification Commands
 
-Run `cargo xtask test pr` to repeat the workspace verification.
+- `cargo audit --deny warnings` (exits 0)
+- `cargo deny check` (exits 0)
+- `npm audit` in `bindings/ts` (exits 0)
+- `cargo fmt --all -- --check` (exits 0)
+- `cargo xtask check-layout` (exits 0)
+- `cargo xtask docs-lint` (exits 0)
+- `cargo clippy --workspace --all-targets -- -D warnings` (exits 0)
+- `cargo metadata --locked --format-version 1 > /dev/null` (exits 0)
+- `cargo xtask test pr` (exits 0)
+
+Phase 2 verification reran the full gate in the working tree. The updated `Cargo.lock` and all remediation files remain uncommitted for human review.
 
 ---
 

@@ -43,6 +43,11 @@ jobs:
       - name: Cache Rust build
         uses: Swatinem/rust-cache@v2
 
+      - name: Install audit tools
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit,cargo-deny
+
       - name: Fast checks on main
         if: github.event_name == 'push'
         run: cargo xtask test fast
@@ -50,3 +55,6 @@ jobs:
       - name: Pull request checks
         if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
         run: cargo xtask test pr
+
+      - name: Lockfile freshness
+        run: cargo metadata --locked --format-version 1 > /dev/null

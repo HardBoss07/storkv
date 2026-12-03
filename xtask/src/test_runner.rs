@@ -73,6 +73,12 @@ fn checks(root: &Path) -> Result<()> {
     crate::hygiene::check(root)?;
     cargo(
         root,
+        &["audit", "--deny", "warnings"],
+        "cargo audit --deny warnings",
+    )?;
+    cargo(root, &["deny", "check"], "cargo deny check")?;
+    cargo(
+        root,
         &["fmt", "--all", "--", "--check"],
         "cargo fmt --check",
     )?;
