@@ -1,52 +1,69 @@
-name: Documentation lint
+name: Docs
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
     paths:
-      - "**.md"
-      - "crates/**/*.rs"
-      - "bindings/**"
-      - "proto/**"
-      - "storkv.example.toml"
-      - "crates/storkv-core/src/options.rs"
-      - "crates/storkv-server/src/transports/http.rs"
-      - "xtask/**"
-  pull_request:
-    paths:
-      - "**.md"
-      - "crates/**/*.rs"
-      - "bindings/**"
-      - "proto/**"
-      - "storkv.example.toml"
-      - "crates/storkv-core/src/options.rs"
-      - "crates/storkv-server/src/transports/http.rs"
-      - "xtask/**"
+      - "docs/**"
+      - "scripts/install.sh"
+      - "scripts/install.ps1"
+      - "crates/**"
+      - "src/**"
+      - "Cargo.toml"
+      - ".github/workflows/docs.yml"
   workflow_dispatch:
-
-concurrency:
-  group: docs-lint-${{ github.ref }}
-  cancel-in-progress: true
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
-env:
-  CARGO_TERM_COLOR: always
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
-  docs-lint:
-    name: Documentation lint
+  build:
+    name: Build Documentation Site
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.0
+      - uses: Swatinem/rust-cache@v2
+      - name: Setup mdBook
+        uses: peaceiris/actions-mdbook@v2
+        with:
+          mdbook-version: latest
+      - name: Build mdBook site
+        run: mdbook build docs
+      - name: Build Rust API docs
+        run: cargo doc --workspace --no-deps --document-private-items=false
+      - name: Assemble Pages artifact
+        run: |
+          mkdir -p site
+          cp -r docs/book/* site/
+          mkdir -p site/api
+          cp -r target/doc/* site/api/
+          cp scripts/install.sh site/install.sh
+          cp scripts/install.ps1 site/install.ps1
+          printf 'storkv.m4tt3o.dev\n' > site/CNAME
+          touch site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
 
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Rust build
-        uses: Swatinem/rust-cache@v2
-
-      - name: Lint documentation
-        run: cargo xtask docs-lint
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
