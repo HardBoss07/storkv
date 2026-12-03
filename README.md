@@ -257,6 +257,7 @@ Read [Architecture](docs/concepts/architecture.md) for the write path, read path
 
 ### Getting started
 
+- [Full Documentation Index](docs/SUMMARY.md)
 - [Quickstart](docs/getting-started/quickstart.md)
 - [Embedded versus server](docs/getting-started/embedded-vs-server.md)
 - [Connection URIs](docs/getting-started/connection-uris.md)

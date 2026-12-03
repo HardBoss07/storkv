@@ -49,6 +49,7 @@ bindings/cpp/test_cpp_ffi
 /storkv-c-test-*/
 *.log
 diff.txt
+/docs/book/
 
 # Release packaging output (cargo xtask dist)
 /dist/

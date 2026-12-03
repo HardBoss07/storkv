@@ -123,9 +123,9 @@ The engine has more error types than the wire protocol. These core errors have n
 
 | Core error                  | Message form                                                |
 | :-------------------------- | :---------------------------------------------------------- |
-| `BackupSink`                | `Backup sink `<name>` failed: <detail>`                     |
+| `BackupSink`                | ``Backup sink `<name>` failed: <detail>``                   |
 | `BackupGenerationNotFound`  | `Backup generation not found: <id>`                         |
-| `BackupCorruption`          | `Backup corruption at `<path>`: <detail>`                   |
+| `BackupCorruption`          | ``Backup corruption at `<path>`: <detail>``                 |
 | `TargetSequenceUnavailable` | `Requested sequence N is outside the archived range [a, b]` |
 | `AutoBackupAlreadyRunning`  | `Automatic backup is already running`                       |
 | `AutoBackupNotRunning`      | `Automatic backup is not running`                           |
