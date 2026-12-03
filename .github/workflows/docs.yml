@@ -41,7 +41,7 @@ jobs:
       - name: Build mdBook site
         run: mdbook build docs
       - name: Build Rust API docs
-        run: cargo doc --workspace --no-deps --document-private-items=false
+        run: cargo doc --workspace --no-deps
       - name: Assemble Pages artifact
         run: |
           mkdir -p site
