@@ -200,9 +200,12 @@ fn directory_size(directory: &Path) -> Result<u64> {
     Ok(total)
 }
 
-#[expect(
-    clippy::missing_const_for_fn,
-    reason = "file I/O is not allowed in a const function on Unix"
+#[cfg_attr(
+    not(unix),
+    expect(
+        clippy::missing_const_for_fn,
+        reason = "the Windows body only silences the unused parameter"
+    )
 )]
 fn sync_directory(directory: &Path) {
     #[cfg(unix)]

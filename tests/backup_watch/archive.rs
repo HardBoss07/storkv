@@ -9,8 +9,7 @@ fn collect_entries_rejects_symlinks() {
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .map(|elapsed| elapsed.as_nanos())
-            .unwrap_or(0)
+            .map_or(0, |elapsed| elapsed.as_nanos())
     ));
     std::fs::create_dir_all(&root).expect("create root");
     std::fs::write(root.join("regular"), b"data").expect("write regular file");

@@ -21,9 +21,12 @@ pub(super) fn dir_size(path: &Path) -> u64 {
 }
 
 /// Return the resident set size of this process in kibibytes.
-#[expect(
-    clippy::missing_const_for_fn,
-    reason = "the Linux branch reads /proc, which is not const"
+#[cfg_attr(
+    not(target_os = "linux"),
+    expect(
+        clippy::missing_const_for_fn,
+        reason = "the non-Linux body returns a constant"
+    )
 )]
 pub(super) fn rss_kib() -> u64 {
     #[cfg(target_os = "linux")]

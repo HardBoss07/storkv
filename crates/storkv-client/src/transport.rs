@@ -28,7 +28,7 @@ impl AsyncRead for ClientStream {
             Self::Tcp(stream) => Pin::new(stream).poll_read(context, read_buffer),
             Self::Tls(stream) => Pin::new(stream).poll_read(context, read_buffer),
             #[cfg(unix)]
-            ClientStream::Unix(stream) => Pin::new(stream).poll_read(context, read_buffer),
+            Self::Unix(stream) => Pin::new(stream).poll_read(context, read_buffer),
         }
     }
 }
@@ -43,7 +43,7 @@ impl AsyncWrite for ClientStream {
             Self::Tcp(stream) => Pin::new(stream).poll_write(context, write_buffer),
             Self::Tls(stream) => Pin::new(stream).poll_write(context, write_buffer),
             #[cfg(unix)]
-            ClientStream::Unix(stream) => Pin::new(stream).poll_write(context, write_buffer),
+            Self::Unix(stream) => Pin::new(stream).poll_write(context, write_buffer),
         }
     }
 
@@ -52,7 +52,7 @@ impl AsyncWrite for ClientStream {
             Self::Tcp(stream) => Pin::new(stream).poll_flush(context),
             Self::Tls(stream) => Pin::new(stream).poll_flush(context),
             #[cfg(unix)]
-            ClientStream::Unix(stream) => Pin::new(stream).poll_flush(context),
+            Self::Unix(stream) => Pin::new(stream).poll_flush(context),
         }
     }
 
@@ -61,7 +61,7 @@ impl AsyncWrite for ClientStream {
             Self::Tcp(stream) => Pin::new(stream).poll_shutdown(context),
             Self::Tls(stream) => Pin::new(stream).poll_shutdown(context),
             #[cfg(unix)]
-            ClientStream::Unix(stream) => Pin::new(stream).poll_shutdown(context),
+            Self::Unix(stream) => Pin::new(stream).poll_shutdown(context),
         }
     }
 }

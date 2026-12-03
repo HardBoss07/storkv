@@ -26,7 +26,7 @@ impl ServerListener {
                 .await
                 .map(|(stream, _)| AcceptedStream::Tcp(stream)),
             #[cfg(unix)]
-            ServerListener::Unix(listener) => listener
+            Self::Unix(listener) => listener
                 .accept()
                 .await
                 .map(|(stream, _)| AcceptedStream::Unix(stream)),
@@ -52,7 +52,7 @@ impl AsyncRead for AcceptedStream {
         match self.get_mut() {
             Self::Tcp(stream) => Pin::new(stream).poll_read(context, read_buffer),
             #[cfg(unix)]
-            AcceptedStream::Unix(stream) => Pin::new(stream).poll_read(context, read_buffer),
+            Self::Unix(stream) => Pin::new(stream).poll_read(context, read_buffer),
         }
     }
 }
@@ -66,7 +66,7 @@ impl AsyncWrite for AcceptedStream {
         match self.get_mut() {
             Self::Tcp(stream) => Pin::new(stream).poll_write(context, write_buffer),
             #[cfg(unix)]
-            AcceptedStream::Unix(stream) => Pin::new(stream).poll_write(context, write_buffer),
+            Self::Unix(stream) => Pin::new(stream).poll_write(context, write_buffer),
         }
     }
 
@@ -74,7 +74,7 @@ impl AsyncWrite for AcceptedStream {
         match self.get_mut() {
             Self::Tcp(stream) => Pin::new(stream).poll_flush(context),
             #[cfg(unix)]
-            AcceptedStream::Unix(stream) => Pin::new(stream).poll_flush(context),
+            Self::Unix(stream) => Pin::new(stream).poll_flush(context),
         }
     }
 
@@ -82,7 +82,7 @@ impl AsyncWrite for AcceptedStream {
         match self.get_mut() {
             Self::Tcp(stream) => Pin::new(stream).poll_shutdown(context),
             #[cfg(unix)]
-            AcceptedStream::Unix(stream) => Pin::new(stream).poll_shutdown(context),
+            Self::Unix(stream) => Pin::new(stream).poll_shutdown(context),
         }
     }
 }
