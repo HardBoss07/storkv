@@ -30,6 +30,17 @@ pub(super) fn resolve_admin_token(
     args: &Args,
 ) -> Result<Option<String>, Box<dyn std::error::Error>> {
     let Some(path) = &args.admin_token_file else {
+        if args
+            .admin_token
+            .as_deref()
+            .is_some_and(|token| token.trim().is_empty())
+        {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "the admin token must not be empty",
+            )
+            .into());
+        }
         return Ok(args.admin_token.clone());
     };
     if args.admin_token.is_some() {

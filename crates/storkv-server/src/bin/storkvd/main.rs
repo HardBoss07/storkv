@@ -34,7 +34,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let scopes = file.scope_options()?;
     startup::validate_listen_addrs(&args)?;
     let admin_token = startup::resolve_admin_token(&args)?;
-    let redis_password = args.redis_password.clone().or_else(|| admin_token.clone());
+    // An empty password would authenticate every client, so treat it as unset.
+    let redis_password = args
+        .redis_password
+        .clone()
+        .filter(|password| !password.is_empty())
+        .or_else(|| admin_token.clone());
     let role = ReplicationRole::parse(&args.role)
         .map_err(|detail| std::io::Error::new(std::io::ErrorKind::InvalidInput, detail))?;
     let server = Arc::new(

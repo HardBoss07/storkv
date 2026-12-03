@@ -103,3 +103,45 @@ fn command_line_rescues_invalid_file_listen_address() {
         "a higher-precedence listen address must rescue the file value"
     );
 }
+
+#[test]
+fn empty_inline_admin_token_fails_fast() {
+    let output = daemon_command()
+        .arg("--listen")
+        .arg(LOOPBACK_LISTEN)
+        .arg("--admin-token")
+        .arg("")
+        .stderr(std::process::Stdio::piped())
+        .output()
+        .expect("run storkvd");
+
+    assert!(!output.status.success(), "startup must fail fast");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("the admin token must not be empty"),
+        "unexpected error: {stderr}"
+    );
+}
+
+#[test]
+fn empty_admin_token_file_fails_fast() {
+    let root = temp_root("empty_admin_token_file");
+    let token_file = root.join("admin.token");
+    std::fs::write(&token_file, " \n").expect("write token file");
+    let output = daemon_command()
+        .arg("--listen")
+        .arg(LOOPBACK_LISTEN)
+        .arg("--admin-token-file")
+        .arg(&token_file)
+        .stderr(std::process::Stdio::piped())
+        .output()
+        .expect("run storkvd");
+    cleanup(&root);
+
+    assert!(!output.status.success(), "startup must fail fast");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("the admin token file is empty"),
+        "unexpected error: {stderr}"
+    );
+}
