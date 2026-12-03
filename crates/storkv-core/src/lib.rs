@@ -50,6 +50,8 @@
 
 /// Continuous backup, WAL shipping, verification, and restore.
 pub mod backup;
+/// Terminal startup banner and shutdown summary rendering.
+pub mod banner;
 /// Background compaction scheduling and statistics.
 pub mod compaction;
 /// Embedded `Tree` and `Batch` adapters.
