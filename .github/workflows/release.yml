@@ -34,6 +34,8 @@ jobs:
         with:
           tool: cargo-audit,cargo-deny
       - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: "verify-workspace"
       - name: Run full verification suite
         run: |
           cargo fmt --all -- --check
@@ -43,8 +45,8 @@ jobs:
           cargo xtask docs-lint
           cargo xtask test pr
 
-  build-binaries:
-    name: Build Binaries (${{ matrix.target }})
+  build-targets:
+    name: Build Target (${{ matrix.target }})
     needs: verify
     strategy:
       fail-fast: false
@@ -53,19 +55,29 @@ jobs:
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
             archive: tar.gz
+            lib_name: libstorkv_ffi.so
+            staged_name: libstorkv_ffi-linux-x64.so
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-latest
             archive: tar.gz
+            lib_name: libstorkv_ffi.so
+            staged_name: libstorkv_ffi-linux-arm64.so
             use_cross: true
           - target: x86_64-apple-darwin
             os: macos-latest
             archive: tar.gz
+            lib_name: libstorkv_ffi.dylib
+            staged_name: libstorkv_ffi-darwin-x64.dylib
           - target: aarch64-apple-darwin
             os: macos-latest
             archive: tar.gz
+            lib_name: libstorkv_ffi.dylib
+            staged_name: libstorkv_ffi-darwin-arm64.dylib
           - target: x86_64-pc-windows-msvc
             os: windows-latest
             archive: zip
+            lib_name: storkv_ffi.dll
+            staged_name: storkv_ffi-win32-x64.dll
           - target: aarch64-pc-windows-msvc
             os: windows-latest
             archive: zip
@@ -78,6 +90,8 @@ jobs:
           toolchain: 1.100.0
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: "release-${{ matrix.target }}"
 
       - name: Determine release version
         id: meta
@@ -90,7 +104,7 @@ jobs:
             echo "version=0.1.0" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build binaries (Unix, non-cross)
+      - name: Build binaries and FFI (Unix, non-cross)
         if: matrix.os != 'windows-latest' && !matrix.use_cross
         shell: bash
         run: |
@@ -98,21 +112,26 @@ jobs:
             export MACOSX_DEPLOYMENT_TARGET=11.0
           fi
           cargo build --release --locked --target ${{ matrix.target }} \
-            -p storkv-server -p storkv-cli -p storkv-tui
+            -p storkv-server -p storkv-cli -p storkv-tui -p storkv-ffi
 
-      - name: Build binaries (Linux ARM64 cross)
+      - name: Build binaries and FFI (Linux ARM64 cross)
         if: matrix.use_cross
         uses: houseabsolute/actions-rust-cross@v0
         with:
           target: ${{ matrix.target }}
-          args: --release --locked -p storkv-server -p storkv-cli -p storkv-tui
+          args: --release --locked -p storkv-server -p storkv-cli -p storkv-tui -p storkv-ffi
 
-      - name: Build binaries (Windows)
+      - name: Build binaries and FFI (Windows)
         if: matrix.os == 'windows-latest'
         shell: pwsh
         run: |
-          cargo build --release --locked --target ${{ matrix.target }} `
-            -p storkv-server -p storkv-cli -p storkv-tui
+          if ("${{ matrix.staged_name }}" -ne "") {
+            cargo build --release --locked --target ${{ matrix.target }} `
+              -p storkv-server -p storkv-cli -p storkv-tui -p storkv-ffi
+          } else {
+            cargo build --release --locked --target ${{ matrix.target }} `
+              -p storkv-server -p storkv-cli -p storkv-tui
+          }
 
       - name: Package Unix archive
         if: matrix.archive == 'tar.gz'
@@ -139,12 +158,12 @@ jobs:
           $hash = (Get-FileHash "dist/$archive" -Algorithm SHA256).Hash.ToLower()
           "$hash  $archive" | Out-File -Encoding ascii "dist/$archive.sha256"
 
-      - name: Build Windows MSI (WiX)
+      - name: Build Windows MSI (WiX v5)
         if: matrix.target == 'x86_64-pc-windows-msvc'
         shell: pwsh
         run: |
-          dotnet tool install --global wix
-          wix extension add -g WixToolset.Util.wixext
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.Util.wixext/5.0.2
           $msi = "storkv-${{ steps.meta.outputs.version }}-${{ matrix.target }}.msi"
           wix build wix/main.wxs `
             -ext WixToolset.Util.wixext `
@@ -155,71 +174,8 @@ jobs:
           $hash = (Get-FileHash "dist/$msi" -Algorithm SHA256).Hash.ToLower()
           "$hash  $msi" | Out-File -Encoding ascii "dist/$msi.sha256"
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: binaries-${{ matrix.target }}
-          path: dist/*
-
-  build-ffi-and-bindings:
-    name: Build FFI (${{ matrix.target }})
-    needs: verify
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: x86_64-unknown-linux-gnu
-            os: ubuntu-latest
-            lib_name: libstorkv_ffi.so
-            staged_name: libstorkv_ffi-linux-x64.so
-          - target: aarch64-unknown-linux-gnu
-            os: ubuntu-latest
-            lib_name: libstorkv_ffi.so
-            staged_name: libstorkv_ffi-linux-arm64.so
-            use_cross: true
-          - target: x86_64-apple-darwin
-            os: macos-latest
-            lib_name: libstorkv_ffi.dylib
-            staged_name: libstorkv_ffi-darwin-x64.dylib
-          - target: aarch64-apple-darwin
-            os: macos-latest
-            lib_name: libstorkv_ffi.dylib
-            staged_name: libstorkv_ffi-darwin-arm64.dylib
-          - target: x86_64-pc-windows-msvc
-            os: windows-latest
-            lib_name: storkv_ffi.dll
-            staged_name: storkv_ffi-win32-x64.dll
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v6
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.0
-          targets: ${{ matrix.target }}
-      - uses: Swatinem/rust-cache@v2
-
-      - name: Build FFI library (Unix, non-cross)
-        if: matrix.os != 'windows-latest' && !matrix.use_cross
-        shell: bash
-        run: |
-          if [[ "${{ runner.os }}" == "macOS" ]]; then
-            export MACOSX_DEPLOYMENT_TARGET=11.0
-          fi
-          cargo build --release --locked --target ${{ matrix.target }} -p storkv-ffi
-
-      - name: Build FFI library (Linux ARM64 cross)
-        if: matrix.use_cross
-        uses: houseabsolute/actions-rust-cross@v0
-        with:
-          target: ${{ matrix.target }}
-          args: --release --locked -p storkv-ffi
-
-      - name: Build FFI library (Windows)
-        if: matrix.os == 'windows-latest'
-        shell: pwsh
-        run: cargo build --release --locked --target ${{ matrix.target }} -p storkv-ffi
-
-      - name: Stage native library
+      - name: Stage native FFI library
+        if: matrix.staged_name != ''
         shell: bash
         run: |
           mkdir -p ffi-dist
@@ -229,6 +185,12 @@ jobs:
           fi
 
       - uses: actions/upload-artifact@v4
+        with:
+          name: binaries-${{ matrix.target }}
+          path: dist/*
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.staged_name != ''
         with:
           name: ffi-${{ matrix.target }}
           path: ffi-dist/*
@@ -254,8 +216,7 @@ jobs:
   publish-github-release:
     name: Publish GitHub Release
     needs:
-      - build-binaries
-      - build-ffi-and-bindings
+      - build-targets
       - build-sdist
     if: startsWith(github.ref, 'refs/tags/v') && !inputs.dry_run
     runs-on: ubuntu-latest
@@ -291,6 +252,8 @@ jobs:
         with:
           toolchain: 1.100.0
       - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: "verify-workspace"
       - name: Publish workspace crates in dependency order
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
@@ -322,7 +285,7 @@ jobs:
     name: Publish TypeScript SDK to npm
     needs:
       - publish-github-release
-      - build-ffi-and-bindings
+      - build-targets
     if: startsWith(github.ref, 'refs/tags/v') && !inputs.dry_run
     runs-on: ubuntu-latest
     permissions:
@@ -354,7 +317,7 @@ jobs:
     name: Publish Java SDK to Maven
     needs:
       - publish-github-release
-      - build-ffi-and-bindings
+      - build-targets
     if: startsWith(github.ref, 'refs/tags/v') && !inputs.dry_run
     runs-on: ubuntu-latest
     permissions:
