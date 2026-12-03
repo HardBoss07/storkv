@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+    <defs>
+        <clipPath id="badge-clip">
+            <circle cx="64" cy="64" r="60" />
+        </clipPath>
+        <path id="stork-silhouette"
+            d="M 10 124
+             C 24 100, 48 94, 46 68
+             C 44 50, 28 40, 32 24
+             C 36 10, 56 10, 66 22
+             C 71 28, 72 35, 70 42
+             L 56 48
+             C 64 66, 70 94, 66 124
+             Z" />
+        <clipPath id="head-clip">
+            <use href="#stork-silhouette" />
+        </clipPath>
+    </defs>
+    <circle cx="64" cy="64" r="60" fill="#111214" />
+    <g clip-path="url(#badge-clip)">
+        <use href="#stork-silhouette" fill="#F4F4F6" />
+        <path d="M 28 10 L 72 10 L 72 23 Q 50 26, 28 21 Z" fill="#FF0A54"
+            clip-path="url(#head-clip)" />
+        <circle cx="53" cy="29" r="2.8" fill="#111214" />
+        <path
+            d="M 66 32
+             C 75 43, 85 54, 96 68
+             C 80 58, 66 49, 55 42
+             C 54 39, 58 34, 66 32 Z"
+            fill="#FFD405" />
+    </g>
+</svg>
