@@ -49,7 +49,7 @@ pub(super) fn stage(root: &Path, version: &str, target: &str, sdk: &Path) -> Res
 }
 
 fn compile(root: &Path, classes: &str) -> Result<()> {
-    let source = "bindings/java/storkv/StorkvClient.java";
+    let source = "bindings/java/src/main/java/dev/m4tt3o/storkv/StorkvClient.java";
     let mut release = tools::tool("javac");
     release
         .current_dir(root)

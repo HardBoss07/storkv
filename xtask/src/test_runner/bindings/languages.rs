@@ -191,8 +191,8 @@ pub(super) fn run_java(context: &Context) -> Result<()> {
     compile.args([
         "-d",
         out,
-        "bindings/java/storkv/StorkvClient.java",
-        "bindings/java/StorkvFfiTest.java",
+        "bindings/java/src/main/java/dev/m4tt3o/storkv/StorkvClient.java",
+        "bindings/java/src/test/java/dev/m4tt3o/storkv/StorkvFfiTest.java",
     ]);
     tools::run(compile, "compile Java binding test")?;
 
@@ -201,7 +201,7 @@ pub(super) fn run_java(context: &Context) -> Result<()> {
         "--enable-native-access=ALL-UNNAMED",
         "-cp",
         out,
-        "StorkvFfiTest",
+        "dev.m4tt3o.storkv.StorkvFfiTest",
     ]);
     tools::run(run, "run Java binding test")?;
     Ok(())

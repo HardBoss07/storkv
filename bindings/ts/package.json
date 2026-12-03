@@ -1,11 +1,20 @@
 {
   "name": "storkv",
   "version": "0.1.0",
-  "private": true,
   "description": "TypeScript bindings for the StorKV C ABI",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HardBoss07/storkv.git"
+  },
+  "homepage": "https://storkv.m4tt3o.dev",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "files": [
+    "dist/**",
+    "prebuilds/**"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test --experimental-strip-types tests/storkv.test.ts"

@@ -115,10 +115,12 @@ class StorkvWatchEvent(Structure):
 
 def _library_candidates() -> Iterator[Path]:
     names = ["storkv_ffi.dll", "libstorkv_ffi.so", "libstorkv_ffi.dylib"]
-    configured = os.environ.get("STORKV_FFI_LIB")
+    package_directory = Path(__file__).resolve().parent
+    for name in names:
+        yield package_directory / "_native" / name
+    configured = os.environ.get("STORKV_LIB_PATH") or os.environ.get("STORKV_FFI_LIB")
     if configured:
         yield Path(configured)
-    package_directory = Path(__file__).resolve().parent
     for name in names:
         yield package_directory / name
     package_root = Path(__file__).resolve().parents[3]

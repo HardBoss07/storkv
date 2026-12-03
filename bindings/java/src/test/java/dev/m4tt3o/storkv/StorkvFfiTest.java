@@ -1,4 +1,6 @@
-import storkv.StorkvClient;
+package dev.m4tt3o.storkv;
+
+import dev.m4tt3o.storkv.StorkvClient;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -126,3 +128,4 @@ public final class StorkvFfiTest {
         }
     }
 }
+

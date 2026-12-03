@@ -1,4 +1,4 @@
-package storkv;
+package dev.m4tt3o.storkv;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
@@ -712,13 +712,16 @@ public final class StorkvClient implements AutoCloseable {
     }
 
     private static SymbolLookup loadLibrary() {
-        String configured = System.getenv("STORKV_FFI_LIB");
-        if (configured != null && !configured.isBlank()) {
-            return SymbolLookup.libraryLookup(Paths.get(configured), LIBRARY_ARENA);
-        }
         SymbolLookup bundled = loadBundledLibrary();
         if (bundled != null) {
             return bundled;
+        }
+        String configured = System.getenv("STORKV_LIB_PATH");
+        if (configured == null || configured.isBlank()) {
+            configured = System.getenv("STORKV_FFI_LIB");
+        }
+        if (configured != null && !configured.isBlank()) {
+            return SymbolLookup.libraryLookup(Paths.get(configured), LIBRARY_ARENA);
         }
         String[] names = {"storkv_ffi.dll", "libstorkv_ffi.so", "libstorkv_ffi.dylib"};
         List<Path> candidates = new ArrayList<>();
@@ -734,7 +737,13 @@ public final class StorkvClient implements AutoCloseable {
                 return SymbolLookup.libraryLookup(candidate.toAbsolutePath(), LIBRARY_ARENA);
             }
         }
-        throw new IllegalStateException("could not find storkv_ffi; set STORKV_FFI_LIB");
+        try {
+            System.loadLibrary("storkv_ffi");
+            return SymbolLookup.loaderLookup();
+        } catch (UnsatisfiedLinkError ignored) {
+            // Report one clear error below after every lookup path fails.
+        }
+        throw new IllegalStateException("could not find storkv_ffi; set STORKV_LIB_PATH");
     }
 
     /**
@@ -748,9 +757,22 @@ public final class StorkvClient implements AutoCloseable {
             if (stream == null) {
                 return null;
             }
-            Path directory = Files.createTempDirectory("storkv-native");
+            String packageVersion = StorkvClient.class.getPackage().getImplementationVersion();
+            String version = packageVersion == null ? "dev" : packageVersion;
+            version = version.replaceAll("[^A-Za-z0-9._-]", "_");
+            Path directory = Paths.get(System.getProperty("java.io.tmpdir"), "storkv-native-" + version);
+            Files.createDirectories(directory);
             Path target = directory.resolve(libraryFileName());
-            Files.copy(stream, target, StandardCopyOption.REPLACE_EXISTING);
+            if (!Files.isRegularFile(target)) {
+                Path temporary = Files.createTempFile(directory, libraryFileName(), ".tmp");
+                Files.copy(stream, temporary, StandardCopyOption.REPLACE_EXISTING);
+                try {
+                    Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE,
+                            StandardCopyOption.REPLACE_EXISTING);
+                } catch (java.nio.file.AtomicMoveNotSupportedException unsupported) {
+                    Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
             target.toFile().deleteOnExit();
             directory.toFile().deleteOnExit();
             return SymbolLookup.libraryLookup(target, LIBRARY_ARENA);

@@ -13,4 +13,4 @@ packages = ["storkv"]
 include-package-data = true
 
 [tool.setuptools.package-data]
-storkv = ["*.dll", "*.so", "*.dylib"]
+storkv = ["_native/*.dll", "_native/*.so", "_native/*.dylib"]

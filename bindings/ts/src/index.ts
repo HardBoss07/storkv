@@ -7,11 +7,18 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = resolve(here, "..", "..", "..");
 
 function libraryPath(): string {
-  const configured = process.env.STORKV_FFI_LIB;
+  const names = ["storkv_ffi.dll", "libstorkv_ffi.so", "libstorkv_ffi.dylib"];
+  const prebuild = resolve(here, "..", "prebuilds", `${process.platform}-${process.arch}`);
+  for (const name of names) {
+    const candidate = join(prebuild, name);
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  const configured = process.env.STORKV_LIB_PATH ?? process.env.STORKV_FFI_LIB;
   if (configured) {
     return configured;
   }
-  const names = ["storkv_ffi.dll", "libstorkv_ffi.so", "libstorkv_ffi.dylib"];
   for (const profile of ["debug", "release"]) {
     for (const name of names) {
       const candidate = join(repositoryRoot, "target", profile, name);
@@ -22,7 +29,7 @@ function libraryPath(): string {
   }
   throw new StorkvError(
     Status.Internal,
-    "could not find storkv_ffi; set STORKV_FFI_LIB",
+    "could not find storkv_ffi; set STORKV_LIB_PATH",
   );
 }
 
