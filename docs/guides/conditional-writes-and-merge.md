@@ -1,5 +1,5 @@
 <p align="left">
-  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+  <img alt="StorKV" src="../assets/logo.svg" width="44" height="44" />
 </p>
 
 # Conditional writes and merge operators
@@ -153,12 +153,12 @@ No binding exposes a merge operator function. A non-Rust application that needs 
   <picture>
     <source
       media="(prefers-color-scheme: dark)"
-      srcset="../../assets/logo-dark.svg"
+      srcset="../assets/logo-dark.svg"
     />
     <source
       media="(prefers-color-scheme: light)"
-      srcset="../../assets/logo-light.svg"
+      srcset="../assets/logo-light.svg"
     />
-    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+    <img alt="StorKV" src="../assets/logo-dark.svg" width="240" />
   </picture>
 </p>
