@@ -14,7 +14,7 @@ use clap::Parser;
     reason = "field names mirror their command-line flags"
 )]
 #[derive(Parser, Debug)]
-#[command(name = "storkvd", about = "StorKV daemon")]
+#[command(name = "storkvd", about = "StorKV daemon", version)]
 pub(super) struct Args {
     /// Load settings from this TOML file.
     #[arg(long, env = "STORKV_CONFIG", value_name = "PATH")]

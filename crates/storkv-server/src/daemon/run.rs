@@ -1,10 +1,9 @@
 //! `storkvd` daemon entry point: load configuration, start the server, and
 //! spawn every configured transport listener.
 
-pub mod args;
-pub mod startup;
-
-use args::Args;
+use super::args::Args;
+use super::startup;
+use crate::{FileConfig, ReplicationRole, Server, TransportOptions, transports};
 use clap::{CommandFactory, FromArgMatches};
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
@@ -14,16 +13,20 @@ use std::time::Duration;
 use storkv_core::backup::{
     BackupCompression, BackupConfig, BackupRetention, CommandPipeSinkConfig,
 };
-use storkv_server::{FileConfig, ReplicationRole, Server, TransportOptions, transports};
 use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
 
+/// Run the `storkvd` daemon from command-line arguments.
+///
+/// # Errors
+///
+/// Returns an error when configuration is invalid, a listener cannot bind, or
+/// the process receives a shutdown failure.
 #[expect(
     clippy::too_many_lines,
     reason = "the daemon entry point wires every transport in one place"
 )]
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
+pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let command = Args::command();
     let initial = command.clone().get_matches();
     let file = match initial.get_one::<PathBuf>("config") {
@@ -34,6 +37,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let scopes = file.scope_options()?;
     startup::validate_listen_addrs(&args)?;
     let admin_token = startup::resolve_admin_token(&args)?;
+    if args.strict_admin
+        && admin_token.is_none()
+        && args.admin_sock.is_none()
+        && !args.http_admin
+        && !args.ws_admin
+        && !args.grpc_admin
+    {
+        eprintln!(
+            "warning: --strict-admin is set but no admin token or admin listener is configured; admin-only requests will be rejected"
+        );
+    }
     // An empty password would authenticate every client, so treat it as unset.
     let redis_password = args
         .redis_password
@@ -81,9 +95,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     let tls_acceptor = match (&args.tls_cert, &args.tls_key) {
-        (Some(certificate), Some(key)) => {
-            Some(storkv_server::tls::load_acceptor(certificate, key)?)
-        }
+        (Some(certificate), Some(key)) => Some(crate::tls::load_acceptor(certificate, key)?),
         (None, None) => None,
         _ => {
             return Err(std::io::Error::new(
@@ -124,13 +136,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             let _ = std::fs::remove_file(path);
             let admin_listener = tokio::net::UnixListener::bind(path)?;
             std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
-            println!("storkvd admin listening on unix:{}", path);
+            println!("storkvd admin listening on unix:{path}");
             Some(tokio::spawn(async move {
                 let _ = server_admin.run_uds_listener(admin_listener, true).await;
             }))
         } else {
             let admin_listener = TcpListener::bind(&admin_addr).await?;
-            println!("storkvd admin listening on {}", admin_addr);
+            println!("storkvd admin listening on {admin_addr}");
             Some(tokio::spawn(async move {
                 let _ = server_admin.run_tcp_listener(admin_listener, true).await;
             }))
@@ -190,7 +202,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         let task_server = server.clone();
         println!("storkvd redis listening on {address}");
         transport_tasks.push(tokio::spawn(async move {
-            let _ = storkv_server::compat::serve_redis_tcp(task_server, listener).await;
+            let _ = crate::compat::serve_redis_tcp(task_server, listener).await;
         }));
     }
 
@@ -199,7 +211,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         let task_server = server.clone();
         println!("storkvd memcached listening on {address}");
         transport_tasks.push(tokio::spawn(async move {
-            let _ = storkv_server::compat::serve_memcached_tcp(task_server, listener).await;
+            let _ = crate::compat::serve_memcached_tcp(task_server, listener).await;
         }));
     }
 

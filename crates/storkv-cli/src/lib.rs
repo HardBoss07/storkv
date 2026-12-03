@@ -7,15 +7,18 @@
 #![warn(missing_docs)]
 
 mod backup;
+mod cli;
 mod compact;
 mod doctor;
 mod health;
 mod migrate;
 mod restore;
+mod run;
 mod ycsb;
 
 pub use doctor::DoctorReport;
 pub use migrate::MigrateTarget;
+pub use run::run as run_cli;
 pub use ycsb::YcsbSummary;
 
 /// Entry point used by the `storkvctl` binary after argument parsing.

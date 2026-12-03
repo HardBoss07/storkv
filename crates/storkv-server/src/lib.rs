@@ -15,6 +15,7 @@
 
 pub mod compat;
 pub mod config;
+mod daemon;
 pub mod dispatch;
 pub mod listener;
 pub mod metrics;
@@ -26,6 +27,7 @@ pub mod transports;
 pub use config::{
     ConfigError, FileConfig, ReplicationRole, ScopeConfig, ServerConfig, validate_listen_address,
 };
+pub use daemon::run_cli;
 pub use dispatch::core_error_to_wire;
 pub use listener::{AcceptedStream, ServerListener};
 pub use server::Server;

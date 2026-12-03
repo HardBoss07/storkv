@@ -12,6 +12,7 @@ pub mod args;
 mod input;
 pub mod model;
 mod poller;
+mod run;
 mod ui;
 
 pub use args::TopArgs;
@@ -24,4 +25,5 @@ pub use poller::{
     fetch_admin_stats, fetch_backup_status, fetch_dashboard, fetch_dashboard_with_token,
     fetch_telemetry,
 };
+pub use run::run as run_cli;
 pub use ui::{render_dashboard, render_dashboard_full, render_dashboard_with_stats};

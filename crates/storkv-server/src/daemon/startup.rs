@@ -1,8 +1,8 @@
 //! Startup helpers for `storkvd`: address validation, admin token resolution,
 //! and scope provisioning.
 
+use crate::{ConfigError, Server, validate_listen_address};
 use storkv_core::{ScopeOptions, StorkvError};
-use storkv_server::{ConfigError, Server, validate_listen_address};
 
 use super::args::Args;
 

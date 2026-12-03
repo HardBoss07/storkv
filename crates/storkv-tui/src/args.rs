@@ -13,7 +13,7 @@ pub struct TopArgs {
     /// Polling interval in milliseconds.
     #[arg(long, default_value_t = 1000)]
     pub interval_ms: u64,
-    /// Address of the storkvd admin socket (TCP host:port).
+    /// Native address of the storkvd node (host:port or URI).
     #[arg(long, default_value = "127.0.0.1:7878")]
     pub sock: String,
     /// Shared admin token for the native connection.

@@ -1,10 +1,19 @@
 //! Command line argument definitions for `storkvctl`.
 
+#![allow(
+    clippy::redundant_pub_crate,
+    reason = "the argument types stay crate-private inside a private module"
+)]
+
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
 #[derive(Parser, Debug)]
-#[command(name = "storkvctl", about = "StorKV operational management CLI")]
+#[command(
+    name = "storkvctl",
+    about = "StorKV operational management CLI",
+    version
+)]
 pub(crate) struct Cli {
     #[command(subcommand)]
     pub(crate) command: Commands,
