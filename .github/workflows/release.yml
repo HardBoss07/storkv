@@ -169,7 +169,7 @@ jobs:
             -ext WixToolset.Util.wixext `
             -arch x64 `
             -d Version=${{ steps.meta.outputs.version }} `
-            -d BinDir="target/${{ matrix.target }}/release" `
+            -d SourceDir="target/${{ matrix.target }}/release" `
             -o "dist/$msi"
           $hash = (Get-FileHash "dist/$msi" -Algorithm SHA256).Hash.ToLower()
           "$hash  $msi" | Out-File -Encoding ascii "dist/$msi.sha256"
