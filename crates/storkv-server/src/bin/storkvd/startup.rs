@@ -25,6 +25,40 @@ pub(super) fn validate_listen_addrs(args: &Args) -> Result<(), ConfigError> {
     Ok(())
 }
 
+/// Return a comma-separated list of enabled transports.
+pub(super) fn transport_summary(args: &Args) -> String {
+    let mut names = vec!["native"];
+    if args.admin_sock.is_some() {
+        names.push("admin");
+    }
+    if args.http_listen.is_some() {
+        names.push("http");
+    }
+    if args.ws_listen.is_some() {
+        names.push("ws");
+    }
+    if args.grpc_listen.is_some() {
+        names.push("grpc");
+    }
+    if args.redis_listen.is_some() {
+        names.push("redis");
+    }
+    if args.memcached_listen.is_some() {
+        names.push("memcached");
+    }
+    names.join(", ")
+}
+
+/// Return true when the environment requests structured JSON logging.
+///
+/// The daemon has no logger of its own. This check reads the environment
+/// variable that an embedding launcher sets for structured output.
+pub(super) fn json_logging_enabled() -> bool {
+    std::env::var("STORKV_LOG_FORMAT").is_ok_and(|value| {
+        value.eq_ignore_ascii_case("json") || value.eq_ignore_ascii_case("jsonl")
+    })
+}
+
 /// Resolve the admin token from the flag or the token file.
 pub(super) fn resolve_admin_token(
     args: &Args,

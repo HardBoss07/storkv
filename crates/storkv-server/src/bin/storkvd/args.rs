@@ -19,6 +19,13 @@ pub(super) struct Args {
     /// Load settings from this TOML file.
     #[arg(long, env = "STORKV_CONFIG", value_name = "PATH")]
     pub(super) config: Option<PathBuf>,
+    /// Do not print the startup banner.
+    #[arg(
+        long,
+        env = "STORKV_NO_BANNER",
+        value_parser = clap::builder::FalseyValueParser::new()
+    )]
+    pub(super) no_banner: bool,
     /// Ship sealed WAL segments continuously (point-in-time recovery).
     #[arg(
         long,

@@ -1,3 +1,7 @@
+<p align="left">
+  <img alt="StorKV" src="../../assets/logo.svg" width="44" height="44" />
+</p>
+
 # Configuration
 
 You set every `storkvd` option with a command-line flag, an environment variable, a TOML file, or the built-in default. The embedded engine takes a Rust value.
@@ -9,6 +13,7 @@ You set every `storkvd` option with a command-line flag, an environment variable
 | Flag                     | Default          | Purpose                                                 |
 | :----------------------- | :--------------- | :------------------------------------------------------ |
 | `--config`               | none             | Load settings from a TOML file                          |
+| `--no-banner`            | off              | Do not print the startup banner                         |
 | `--data-dir`             | `./data/storkv`  | Directory that holds the database                       |
 | `--listen`               | `127.0.0.1:7878` | Native TCP listener                                     |
 | `--tls-cert`             | none             | PEM certificate for the native TLS listener             |
@@ -397,3 +402,19 @@ Set these fields in `DbOptions` when you open the database.
 - [Backup and restore](backup-and-restore.md)
 - [Compaction and tuning](compaction-and-tuning.md)
 - [Observability](observability.md)
+
+---
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="../../assets/logo-dark.svg"
+    />
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="../../assets/logo-light.svg"
+    />
+    <img alt="StorKV" src="../../assets/logo-dark.svg" width="240" />
+  </picture>
+</p>

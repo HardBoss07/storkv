@@ -42,6 +42,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .or_else(|| admin_token.clone());
     let role = ReplicationRole::parse(&args.role)
         .map_err(|detail| std::io::Error::new(std::io::ErrorKind::InvalidInput, detail))?;
+    let transports = startup::transport_summary(&args);
+    let no_banner = args.no_banner || startup::json_logging_enabled();
+    storkv_core::banner::print_startup_banner(&args.listen, scopes.len(), &transports, no_banner)?;
     let server = Arc::new(
         Server::new(args.data_dir)?
             .with_role(role)
