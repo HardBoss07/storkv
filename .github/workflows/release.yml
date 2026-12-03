@@ -31,7 +31,13 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - name: Run full verification suite
-        run: cargo xtask verify
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo xtask check-layout
+          cargo xtask verify-headers
+          cargo xtask docs-lint
+          cargo xtask test pr
 
   build-binaries:
     name: Build Binaries (${{ matrix.target }})
@@ -284,7 +290,7 @@ jobs:
       - name: Publish workspace crates in dependency order
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-        run: cargo xtask publish-crates --interval 25
+        run: cargo xtask publish-crates --inter-crate-delay-secs 25
 
   publish-pypi:
     name: Publish Python SDK to PyPI
