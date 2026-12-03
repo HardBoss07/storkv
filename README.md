@@ -8,6 +8,14 @@
 
 # StorKV
 
+[![CI](https://github.com/HardBoss07/storkv/actions/workflows/ci.yml/badge.svg)](https://github.com/HardBoss07/storkv/actions/workflows/ci.yml)
+[![Release](https://github.com/HardBoss07/storkv/actions/workflows/release.yml/badge.svg)](https://github.com/HardBoss07/storkv/actions/workflows/release.yml)
+[![Docker](https://github.com/HardBoss07/storkv/actions/workflows/docker.yml/badge.svg)](https://github.com/HardBoss07/storkv/actions/workflows/docker.yml)
+[![Docs](https://github.com/HardBoss07/storkv/actions/workflows/docs.yml/badge.svg)](https://storkv.m4tt3o.dev)
+[![Crates.io](https://img.shields.io/crates/v/storkv.svg)](https://crates.io/crates/storkv)
+[![docs.rs](https://img.shields.io/docsrs/storkv.svg)](https://docs.rs/storkv)
+[![License](https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg)](LICENSE)
+
 A scoped, crash-hardened MVCC key-value storage engine and server, written in Rust.
 
 `/ˈstɔːrkviː/` (_stork-vee_)
@@ -51,6 +59,90 @@ On Unix, the admin socket uses mode `0600` in a directory with mode `0700`. Use 
 
 - Rust 1.100 or later.
 - Rust 2024 edition.
+
+## Installation
+
+### Linux and macOS
+
+```sh
+curl --proto '=https' --tlsv1.2 -sSf https://storkv.m4tt3o.dev/install.sh | sh
+```
+
+If the site is not reachable, use the GitHub raw fallback:
+
+```sh
+curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/HardBoss07/storkv/main/scripts/install.sh | sh
+```
+
+### Windows
+
+```powershell
+irm https://storkv.m4tt3o.dev/install.ps1 | iex
+```
+
+Raw fallback:
+
+```powershell
+irm https://raw.githubusercontent.com/HardBoss07/storkv/main/scripts/install.ps1 | iex
+```
+
+Each GitHub release includes the Windows `.msi` package. Download `storkv-<version>-x86_64-pc-windows-msvc.msi` from the latest release.
+
+### Cargo and Binstall
+
+```bash
+cargo binstall storkv
+cargo install storkv
+```
+
+The `storkv` package installs `storkvd`, `storkvctl`, and `storkv-top`.
+
+### Docker
+
+```bash
+docker run --rm -p 7878:7878 ghcr.io/hardboss07/storkv:latest
+```
+
+### Rust SDK
+
+```bash
+cargo add storkv
+```
+
+### Python
+
+```bash
+pip install storkv
+uv add storkv
+```
+
+### TypeScript and Node.js
+
+```bash
+npm install storkv
+```
+
+### Java
+
+Maven:
+
+```xml
+<dependency>
+  <groupId>dev.m4tt3o</groupId>
+  <artifactId>storkv</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
+
+Gradle:
+
+```groovy
+implementation("dev.m4tt3o:storkv:0.1.0")
+```
+
+### C and C++
+
+Download the `storkv-ffi-<version>-<target>` archive from the latest GitHub release. It contains the shared and static libraries, the C and C++ headers, and every language binding.
 
 ## Build
 
@@ -136,7 +228,7 @@ The `storkv-sdk` crate unifies both modes behind one pooled API named `StorkvPoo
 
 Start with the [SDK overview](docs/storkv-sdk/index.md). Read the [C ABI reference](docs/reference/ffi-c-abi.md) for struct layouts, ownership rules, and every exported function.
 
-A `file://` or `embedded://` URI opens the engine in your process. A `storkv://`, `grpc://`, `http://`, `https://`, `ws://`, `wss://`, or `unix://` URI opens pooled server connections. Application code stays the same in both modes.
+A `file://` or `embedded://` URI opens the engine in your process. A `storkv://`, `storkvs://`, `grpc://`, `http://`, `https://`, `ws://`, `wss://`, or `unix://` URI opens pooled server connections. Application code stays the same in both modes.
 
 ## Architecture summary
 

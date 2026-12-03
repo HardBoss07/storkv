@@ -6,6 +6,25 @@
 
 The `storkv-sdk` crate gives one pooled API for local storage and remote servers. The `storkv-ffi` crate exposes that API through the C ABI. The C ABI is the bridge for C, C++, Java, TypeScript, and Python.
 
+## Installation
+
+Use the `storkv` umbrella crate for Rust:
+
+```bash
+cargo add storkv
+```
+
+The crate re-exports the SDK as `storkv::sdk`, the network client as `storkv::client`, and the engine as `storkv::core`.
+
+Use these package coordinates for the other languages:
+
+| Language   | Install command or coordinate                     |
+| :--------- | :------------------------------------------------ |
+| Python     | `pip install storkv` or `uv add storkv`           |
+| TypeScript | `npm install storkv`                              |
+| Java       | `dev.m4tt3o:storkv:0.1.0`                         |
+| C and C++  | `storkv-ffi` archive from the GitHub release      |
+
 ## One API for both modes
 
 `StorkvPool` parses the connection URI and selects the backend.
@@ -47,7 +66,7 @@ The `storkv-ffi` layer owns one multithreaded Tokio runtime for each pool. Forei
 
 | Language   | Binding mechanism                             | Memory model                        | Minimum version | Guide                       |
 | :--------- | :-------------------------------------------- | :---------------------------------- | :-------------- | :-------------------------- |
-| Rust       | Native crate `storkv-sdk`                     | Rust ownership and `Drop`           | Rust 1.100.0    | [Rust](rust.md)             |
+| Rust       | Native crate `storkv` (re-exports `storkv-sdk`) | Rust ownership and `Drop`           | Rust 1.100.0    | [Rust](rust.md)             |
 | C          | C ABI through `bindings/c/storkv.h`           | Manual free calls                   | C99             | [C](c.md)                   |
 | C++        | Header-only RAII in `bindings/cpp/storkv.hpp` | Move-only objects and `std::vector` | C++20           | [C++](cpp.md)               |
 | Java       | Foreign Function and Memory API               | `AutoCloseable` and `Arena`         | Java 21         | [Java](java.md)             |

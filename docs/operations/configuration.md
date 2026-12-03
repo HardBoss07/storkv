@@ -56,6 +56,8 @@ Each flag has one environment variable. To build the name, upper-case the long f
 
 Boolean flags accept `true`, `false`, `1`, and `0` in their environment variables. A value of `false` or `0` overrides a `true` value from the file. For example, `STORKV_STRICT_ADMIN=false` disables `strict_admin = true` in the file.
 
+A strict-admin server with no admin token and no admin listener rejects every admin-only request. It prints a startup warning in that case.
+
 `storkvd` loads a configuration file only when you pass `--config` or set `STORKV_CONFIG`. It does not search the current working directory for `storkv.toml`. When you set both, `--config` wins over `STORKV_CONFIG`.
 
 The repository root contains `storkv.example.toml`. It is a complete commented template for every supported key. Copy it, then remove the leading `# ` from the settings that you need.

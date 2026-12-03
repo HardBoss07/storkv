@@ -47,6 +47,8 @@ The poll runs, then the loop waits up to `--interval-ms` for a key. A short inte
 
 Press `q` or `Q` to exit. The program restores the terminal and the cursor before it returns. A forced kill can leave the terminal in raw mode. Run `reset` to repair the terminal.
 
+`storkv-top` requires an interactive terminal. When standard output is not a terminal, the program exits with a clear error instead of entering raw mode. Set `NO_COLOR=1` to disable color in the startup banner and shutdown summary.
+
 Read [Observability](../operations/observability.md) for the metric sources and the internal metrics endpoint.
 
 ## Related guides

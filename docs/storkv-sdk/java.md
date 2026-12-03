@@ -6,7 +6,27 @@
 
 The Java binding uses the Foreign Function and Memory API (FFM). It calls the `storkv-ffi` library without JNI. Each handle class implements `AutoCloseable`, so a try-with-resources block releases native memory.
 
-The binding lives in `bindings/java/storkv/StorkvClient.java`. Read the [C ABI reference](../reference/ffi-c-abi.md) for the functions behind the class.
+The binding lives in `bindings/java/src/main/java/dev/m4tt3o/storkv/StorkvClient.java`. Read the [C ABI reference](../reference/ffi-c-abi.md) for the functions behind the class.
+
+## Install
+
+Maven:
+
+```xml
+<dependency>
+  <groupId>dev.m4tt3o</groupId>
+  <artifactId>storkv</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
+
+Gradle:
+
+```groovy
+implementation("dev.m4tt3o:storkv:0.1.0")
+```
+
+The JAR carries the native library under `META-INF/native/<os>-<arch>/`. The loader extracts it to a version-keyed temporary directory on first use.
 
 ## Prerequisites
 
@@ -27,7 +47,7 @@ The build writes one file to `target/debug`:
 | Linux    | `libstorkv_ffi.so`    |
 | macOS    | `libstorkv_ffi.dylib` |
 
-The class searches `target/debug` and `target/release`. The search starts at the current directory and walks up two parent directories. Set `STORKV_FFI_LIB` to an absolute path when the library is in another location.
+The class first loads a library bundled under `META-INF/native`. It then searches `target/debug` and `target/release`, starting at the current directory and walking up two parent directories. Set `STORKV_LIB_PATH` (or `STORKV_FFI_LIB`) to an absolute path when the library is in another location. As a last step it calls `System.loadLibrary("storkv_ffi")`.
 
 Java 21 treats the FFM API as a preview feature. Add `--enable-preview` to both `javac` and `java`. Java 22 and later do not need that flag.
 
@@ -40,19 +60,19 @@ Every run needs native access for the unnamed module:
 ## Compile the binding
 
 ```bash
-javac -d bindings/java/out bindings/java/storkv/StorkvClient.java
+javac -d bindings/java/out bindings/java/src/main/java/dev/m4tt3o/storkv/StorkvClient.java
 ```
 
 For Java 21 only, add `--release 21 --enable-preview`:
 
 ```bash
-javac --release 21 --enable-preview -d bindings/java/out bindings/java/storkv/StorkvClient.java
+javac --release 21 --enable-preview -d bindings/java/out bindings/java/src/main/java/dev/m4tt3o/storkv/StorkvClient.java
 ```
 
 ## Quickstart
 
 ```java
-import storkv.StorkvClient;
+import dev.m4tt3o.storkv.StorkvClient;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -206,10 +226,10 @@ Read [Error codes](../reference/error-codes.md) for the server-side wire codes.
 
 ## Test example
 
-The workspace test is `bindings/java/StorkvFfiTest.java`. This smaller test covers CRUD, a transaction, a watch, and one error:
+The workspace test is `bindings/java/src/test/java/dev/m4tt3o/storkv/StorkvFfiTest.java`. This smaller test covers CRUD, a transaction, a watch, and one error:
 
 ```java
-import storkv.StorkvClient;
+import dev.m4tt3o.storkv.StorkvClient;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -304,7 +324,7 @@ public final class StorkvTest {
 Compile and run:
 
 ```bash
-javac -d bindings/java/out bindings/java/storkv/StorkvClient.java StorkvTest.java
+javac -d bindings/java/out bindings/java/src/main/java/dev/m4tt3o/storkv/StorkvClient.java StorkvTest.java
 java --enable-native-access=ALL-UNNAMED -cp bindings/java/out:. StorkvTest
 ```
 
@@ -313,7 +333,7 @@ On Windows, use `;` as the class path separator.
 Run the workspace test:
 
 ```bash
-javac -d bindings/java/out bindings/java/storkv/StorkvClient.java bindings/java/StorkvFfiTest.java
+javac -d bindings/java/out bindings/java/src/main/java/dev/m4tt3o/storkv/StorkvClient.java bindings/java/src/test/java/dev/m4tt3o/storkv/StorkvFfiTest.java
 java --enable-native-access=ALL-UNNAMED -cp bindings/java/out StorkvFfiTest
 ```
 
