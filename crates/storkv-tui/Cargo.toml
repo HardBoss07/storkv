@@ -22,6 +22,7 @@ name = "tui"
 path = "../../tests/tui.rs"
 
 [dependencies]
+storkv-core.workspace = true
 storkv-proto.workspace = true
 storkv-client.workspace = true
 bytes.workspace = true
@@ -39,5 +40,4 @@ tokio = { workspace = true, features = [
 clap.workspace = true
 
 [dev-dependencies]
-storkv-core.workspace = true
 storkv-server.workspace = true

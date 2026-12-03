@@ -14,6 +14,8 @@ pub mod common;
 mod args;
 #[path = "tui/backup_panel.rs"]
 mod backup_panel;
+#[path = "tui/input.rs"]
+mod input;
 #[path = "tui/live.rs"]
 mod live;
 #[path = "tui/metrics.rs"]

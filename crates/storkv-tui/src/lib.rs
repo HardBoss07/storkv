@@ -9,11 +9,13 @@
 #![warn(missing_docs)]
 
 pub mod args;
+mod input;
 pub mod model;
 mod poller;
 mod ui;
 
 pub use args::TopArgs;
+pub use input::is_quit_key;
 pub use model::{
     AdminPoll, BackupPoll, DashboardSnapshot, LevelStats, ScopeStats, TelemetryPoll,
     write_amplification,
