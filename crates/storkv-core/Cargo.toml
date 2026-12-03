@@ -5,6 +5,10 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
+description = "Embeddable scoped MVCC LSM key-value storage engine"
+readme = "../../README.md"
+keywords = ["database", "lsm", "mvcc", "embedded", "key-value"]
+categories = ["database-implementations", "embedded"]
 
 [lints]
 workspace = true

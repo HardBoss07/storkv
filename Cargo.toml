@@ -1,3 +1,45 @@
+[package]
+name = "storkv"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100.0"
+license = "AGPL-3.0-only"
+description = "Embeddable, network-capable LSM key-value storage engine"
+repository = "https://github.com/HardBoss07/storkv"
+homepage = "https://storkv.m4tt3o.dev"
+documentation = "https://docs.rs/storkv"
+readme = "README.md"
+keywords = ["database", "lsm", "key-value", "storage", "embedded"]
+categories = ["database-implementations", "data-structures"]
+autotests = false
+include = [
+    "src/**/*",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE",
+    "/CHANGELOG.md",
+]
+
+# Thin wrappers. The owning crates document the same binary names.
+[[bin]]
+name = "storkvd"
+path = "src/bin/storkvd.rs"
+doc = false
+
+[[bin]]
+name = "storkvctl"
+path = "src/bin/storkvctl.rs"
+doc = false
+
+[[bin]]
+name = "storkv-top"
+path = "src/bin/storkv-top.rs"
+doc = false
+
+[package.metadata.binstall]
+pkg-url = "https://github.com/HardBoss07/storkv/releases/download/v{version}/storkv-{version}-{target}{archive-suffix}"
+bin-dir = "storkv-{version}-{target}/{name}{binary-suffix}"
+
 [workspace]
 resolver = "2"
 members = [
@@ -21,12 +63,13 @@ repository = "https://github.com/HardBoss07/storkv"
 rust-version = "1.100.0"
 
 [workspace.dependencies]
-storkv-core = { path = "crates/storkv-core" }
-storkv-proto = { path = "crates/storkv-proto" }
-storkv-client = { path = "crates/storkv-client" }
-storkv-server = { path = "crates/storkv-server" }
-storkv-cli = { path = "crates/storkv-cli" }
-storkv-sdk = { path = "crates/storkv-sdk" }
+storkv-core = { version = "0.1.0", path = "crates/storkv-core" }
+storkv-proto = { version = "0.1.0", path = "crates/storkv-proto" }
+storkv-client = { version = "0.1.0", path = "crates/storkv-client" }
+storkv-server = { version = "0.1.0", path = "crates/storkv-server" }
+storkv-tui = { version = "0.1.0", path = "crates/storkv-tui" }
+storkv-cli = { version = "0.1.0", path = "crates/storkv-cli" }
+storkv-sdk = { version = "0.1.0", path = "crates/storkv-sdk" }
 
 axum = { version = "0.8", default-features = false, features = [
     "http1",
@@ -90,6 +133,15 @@ tower = { version = "0.5", features = ["util"] }
 webpki-roots = "1"
 zstd = "0.14"
 
+[dependencies]
+storkv-core = { workspace = true }
+storkv-client = { workspace = true }
+storkv-sdk = { workspace = true }
+storkv-server = { workspace = true }
+storkv-cli = { workspace = true }
+storkv-tui = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
 [workspace.lints.rust]
 missing_docs = "warn"
 unreachable_pub = "warn"
@@ -130,3 +182,9 @@ missing_panics_doc = "allow"
 module_name_repetitions = "allow"
 multiple_crate_versions = "allow"
 must_use_candidate = "allow"
+
+[profile.release]
+strip = true
+
+[lints]
+workspace = true

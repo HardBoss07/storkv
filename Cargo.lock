@@ -1809,9 +1809,9 @@ dependencies = [
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.17"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "pkg-config"
@@ -2673,6 +2673,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 
 [[package]]
+name = "storkv"
+version = "0.1.0"
+dependencies = [
+ "storkv-cli",
+ "storkv-client",
+ "storkv-core",
+ "storkv-sdk",
+ "storkv-server",
+ "storkv-tui",
+ "tokio",
+]
+
+[[package]]
 name = "storkv-benchmarks"
 version = "0.1.0"
 dependencies = [
@@ -2742,6 +2755,7 @@ dependencies = [
  "crc32c",
  "crossbeam-channel",
  "crossbeam-skiplist",
+ "crossterm",
  "fs2",
  "lz4_flex",
  "parking_lot",

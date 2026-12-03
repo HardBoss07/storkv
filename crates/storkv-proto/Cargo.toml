@@ -5,6 +5,10 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
+description = "Wire protocol codecs for the StorKV storage engine"
+readme = "../../README.md"
+keywords = ["database", "protocol", "codec", "serialization"]
+categories = ["database-implementations", "encoding"]
 
 [lints]
 workspace = true

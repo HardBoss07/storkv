@@ -5,6 +5,10 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
+description = "Async and sync Rust clients for StorKV"
+readme = "../../README.md"
+keywords = ["database", "client", "network"]
+categories = ["database-implementations", "network-programming"]
 
 [lints]
 workspace = true

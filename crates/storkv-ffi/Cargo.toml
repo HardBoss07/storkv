@@ -5,6 +5,10 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
+description = "C ABI bindings for the StorKV storage engine"
+readme = "../../README.md"
+keywords = ["database", "ffi", "bindings", "c"]
+categories = ["database-implementations", "api-bindings"]
 
 [lints]
 workspace = true

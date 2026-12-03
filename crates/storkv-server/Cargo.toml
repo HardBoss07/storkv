@@ -5,6 +5,14 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
+description = "StorKV network daemon and multi-protocol transports"
+readme = "../../README.md"
+keywords = ["database", "server", "network", "grpc"]
+categories = ["database-implementations", "network-programming"]
+
+[package.metadata.binstall]
+pkg-url = "https://github.com/HardBoss07/storkv/releases/download/v{version}/storkv-{version}-{target}{archive-suffix}"
+bin-dir = "storkv-{version}-{target}/{name}{binary-suffix}"
 
 [lints]
 workspace = true

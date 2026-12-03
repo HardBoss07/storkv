@@ -5,6 +5,10 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
+description = "Unified embedded and remote SDK for StorKV"
+readme = "../../README.md"
+keywords = ["database", "sdk", "embedded", "client"]
+categories = ["database-implementations"]
 
 [lints]
 workspace = true
