@@ -6,7 +6,7 @@
 storkvctl <subcommand> [flags]
 ```
 
-The tool reads no environment variables. It takes every value from a flag.
+The tool takes every value from a flag. The TLS client also reads `STORKV_CA_FILE` to trust a private or self-signed CA.
 
 ## Subcommands
 

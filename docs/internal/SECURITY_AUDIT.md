@@ -5,18 +5,61 @@
 | Field             | Value                                                                 |
 | :---------------- | :-------------------------------------------------------------------- |
 | Project           | StorKV (`storkv`)                                                     |
-| Audit date        | 2026-11-29 (remediation verified 2026-11-30)                          |
-| Branch            | `wip/security-audit-branch-1`                                         |
-| HEAD commit       | `1816ae5bb3dc66e42dc954eccb7365530969af84` (`2026-11-30`)             |
+| Audit date        | 2026-12-02 (follow-up; prior remediation verified 2026-11-30)         |
+| Branch            | `main`                                                                |
+| HEAD commit       | `2c6014cc199064d32c196d41cf6f62a0db7eb873` (`2026-12-02`)             |
 | Audit baseline    | `c1f240f2922a3b8e75944a10fc7c5b57c1ed666e` (`2026-11-28`)             |
 | Previous baseline | `cc14dec8221f9b9e21cda9146015a4c5391859ef` (`2026-11-20`, superseded) |
-| Method            | Source-grounded review with entrypoint-to-sink tracing and disproof   |
-| Constraints       | Read-only source inspection. No live network probe.                   |
-| Sole output       | `docs/internal/SECURITY_AUDIT.md`                                     |
+| Method            | Source review, supply-chain tools, and crate-scoped test execution     |
+| Constraints       | Uncommitted working tree. No live network probe.                      |
+| Sole output       | `docs/internal/SECURITY_AUDIT.md` plus uncommitted hardening fixes    |
 
 This audit uses the Cloudflare `security-audit` bar. A finding requires a real trust boundary, a verified code path, a missing control, and a bounded impact. Defense-in-depth improvements and API parity gaps without a direct security boundary violation are recorded as hardening notes.
 
 The previous audit report (`cc14dec8221f9b9e21cda9146015a4c5391859ef`, `2026-11-20`) was outdated relative to `HEAD` (`c1f240f2922a3b8e75944a10fc7c5b57c1ed666e`, `2026-11-28`). This document supersedes the `2026-11-20` report, records controls already completed and verified at `c1f240f` (Section 6), lists all confirmed findings (`F-01` through `F-11`, Section 3), tracks carry-over items to verify against the live tree (`N-01` through `N-06`, Section 4), and tracks hardening and API parity items (`H-01` through `H-10`, Section 5) as an actionable checklist.
+
+### 1.0 Follow-up audit (2026-12-02)
+
+This pass re-checked the workspace at `2c6014cc` (`2026-12-02`) and added two supply-chain tools and two configuration hardening fixes.
+
+**Supply chain**
+
+| Check                          | Result                                                                                                 |
+| :----------------------------- | :----------------------------------------------------------------------------------------------------- |
+| `cargo audit --deny warnings`  | Exit 0.                                                                                                |
+| `cargo deny check`             | Exit 0 (`advisories ok, bans ok, licenses ok, sources ok`).                                            |
+| Locked TLS and HTTP stack      | `rustls` and `ring` (no `aws-lc-rs`), `tokio`, `hyper`, `tonic`, and `h2` present at locked versions.  |
+| `cargo build --release --locked --workspace` | Exit 0.                                                                                    |
+
+The first `cargo audit` run failed on `RUSTSEC-2023-0089` (`atomic-polyfill` unmaintained) and `RUSTSEC-2026-0574` through `RUSTSEC-2026-0582` (`heapless 0.7.17` unsound). The fix disables the `postcard` default features and keeps only `alloc`. The dependency tree no longer contains `heapless 0.7.17` or `atomic-polyfill 1.0.3`.
+
+The first `cargo deny check` run failed the license policy because the workspace used the deprecated SPDX identifier `AGPL-3.0`. The workspace now declares `AGPL-3.0-only`, which matches `deny.toml`. `cargo deny` still prints warnings for duplicate crate versions and for license allowances that the tree does not encounter. The policy sets `multiple-versions = "warn"`, so these warnings do not fail the check. They are tracked as `B-01` in the backlog.
+
+**Audited scope**
+
+- `crates/**` and `xtask/**`: authentication and admin parity on every listener, protocol frame and parser bounds, WAL and SSTable corruption handling, compaction result application, backup and restore path safety, secret exposure, and FFI ownership and alignment contracts.
+- `bindings/**`: C ABI null, length, alignment, UTF-8, and free contracts.
+- `presets/**`, `showcase/**`, `deny.toml`, `Cargo.lock`, and the operations and reference documentation.
+
+**Findings fixed in this pass**
+
+| ID     | Severity | Finding                                                                                                                                                                                                                         | Fix                                                                                                  |
+| :----- | :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------- |
+| `F-12` | MEDIUM   | An empty inline admin token (`--admin-token ""` or `STORKV_ADMIN_TOKEN=""`) became `Some("")`. `tokens_match("", "")` then accepted an empty header, and the Redis fallback made an empty `AUTH` password succeed.                  | `resolve_admin_token` rejects a whitespace-only inline token. `storkvd` treats an empty Redis password as unset. Regression tests: `empty_inline_admin_token_fails_fast` and `empty_admin_token_file_fails_fast`. |
+| `F-13` | LOW      | Documentation drift: the dashboard table omitted `storkv-top --admin-token`, the `storkvctl` reference denied every environment variable, and the native admin section omitted the `AuthenticateAdmin` handshake.                 | Updated `docs/operations/configuration.md`, `docs/operations/tls-and-authentication.md`, and `docs/reference/cli-storkvctl.md`. |
+
+No open Critical, High, or Medium finding remains after these fixes. The controls from `F-01` through `F-11` are re-verified in the live tree, including the `apply_to_levels` retain-by-file-number fix for `F-01` and the constant-time admin token compare.
+
+### 1.0.1 Deferred Low and Informational backlog (`v0.1.1`)
+
+| ID     | Severity | Item                                                                                                                                                              | Reason for deferral                                                                 |
+| :----- | :------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| `B-01` | INFO     | Duplicate crate versions and unused license allowances reported by `cargo deny`.                                                                                   | Policy is `warn` and exit code is 0. No security impact.                            |
+| `B-02` | LOW      | `Args` and `FileConfig` derive `Debug` and hold token and password fields.                                                                                         | Neither value is logged today. Remove or redact the derive in `v0.1.1`.              |
+| `B-03` | INFO     | FFI `acquire` trusts any aligned caller pointer before it dereferences the handle cell.                                                                            | The C ABI contract requires a pointer from the matching `allocate`. A live-handle registry is a larger change. |
+| `B-04` | INFO     | `storkv_tx_run` disposes the callback transaction handle when the callback returns.                                                                                | The documented contract is synchronous callback use. An asynchronous use is caller error. |
+| `B-05` | INFO     | A failed Redis `HELLO ... AUTH` leaves an already-authenticated session authenticated.                                                                             | This matches Redis re-authentication behavior and does not grant new access.         |
+| `B-06` | INFO     | `CreateScope` is a data-plane write, not an admin-only request under `strict_admin`.                                                                                | Scope creation is a documented data-plane operation. `DropScope` remains admin-only. |
 
 ### 1.1 Severity Counts
 
@@ -24,9 +67,11 @@ The previous audit report (`cc14dec8221f9b9e21cda9146015a4c5391859ef`, `2026-11-
 | :------------------ | -----------: | ---------------: |
 | `CRITICAL`          |            0 |                1 |
 | `HIGH`              |            0 |                3 |
-| `MEDIUM`            |            0 |                4 |
-| `LOW`               |            0 |                3 |
-| **Total confirmed** |        **0** |           **11** |
+| `MEDIUM`            |            0 |                5 |
+| `LOW`               |            0 |                4 |
+| **Total confirmed** |        **0** |           **13** |
+
+The counts include `F-12` and `F-13` from the `2026-12-02` follow-up pass.
 
 | Other class                 | Open (`[ ]`) | Closed / Verified (`[x]`) |
 | :-------------------------- | -----------: | ------------------------: |
@@ -540,9 +585,7 @@ These six items originate from the `2026-11-20` baseline and must be checked aga
 
 The audit baseline is `c1f240f2922a3b8e75944a10fc7c5b57c1ed666e` (`2026-11-28`). The `cc14dec` (`2026-11-20`) report is superseded.
 
-Remediation was verified on `wip/security-audit-branch-1` at `1816ae5bb3dc66e42dc954eccb7365530969af84` (`2026-11-30`). All findings `F-01` through `F-11`, leads `N-01` through `N-06`, and hardening items `H-09` and `H-10` are fixed and closed.
-
-Remediation was verified on `wip/security-audit-branch-1` on `2026-11-30`. All findings `F-01` through `F-11`, leads `N-01` through `N-06`, and hardening items `H-09` and `H-10` are fixed and closed. Each item has a regression test or an existing test that covers the fixed behavior:
+Remediation was verified on `wip/security-audit-branch-1` at `1816ae5bb3dc66e42dc954eccb7365530969af84` (`2026-11-30`). All findings `F-01` through `F-11`, leads `N-01` through `N-06`, and hardening items `H-09` and `H-10` are fixed and closed. Each item has a regression test or an existing test that covers the fixed behavior:
 
 - `F-01`: `tests/compaction/leveled.rs` plus the unit test `compaction::leveled::tests`.
 - `F-02` and `F-03`: `tests/ffi/api.rs`. The tests are `malformed_slices_and_out_pointers_are_rejected` and `watch_close_is_safe_while_next_blocks`.
@@ -559,5 +602,11 @@ Remediation was verified on `wip/security-audit-branch-1` on `2026-11-30`. All f
 - `N-06`: the expired-cursor reset is verified by code inspection. A live test needs a truncated WAL and is not added.
 - `N-05`: `tests/backup_watch/watch.rs`.
 - `H-10`: `tests/transports/tls_auth_matrix.rs` and `tests/transports/uri.rs`.
+
+The `2026-12-02` follow-up pass added these checks:
+
+- `F-12`: `tests/server/config/startup.rs` (`empty_inline_admin_token_fails_fast`, `empty_admin_token_file_fails_fast`).
+- `F-13`: documentation-only; `cargo xtask docs-lint` passes.
+- `cargo audit --deny warnings`, `cargo deny check`, `cargo fmt --all -- --check`, `cargo xtask check-layout`, `cargo xtask docs-lint`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo build --release --locked --workspace`, and `cargo xtask test pr` all exit 0.
 
 Run `cargo xtask test pr` to repeat the workspace verification.

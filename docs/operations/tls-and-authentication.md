@@ -71,7 +71,7 @@ An HTTP, WebSocket, or gRPC client presents the token in one of these headers:
 
 The server compares the two tokens in constant time. A denied request returns wire error `Unauthorized`, which maps to HTTP 403.
 
-The native TCP listener has no token header. An admin request on the native listener must come from the admin listener (`--admin-sock`) or from a connection that the server marks as admin.
+The native TCP listener has no token header. An admin request on the native listener must come from the admin listener (`--admin-sock`) or from a connection that runs an `AuthenticateAdmin` handshake with the token. Native clients such as `storkvctl` and `storkv-top` perform the handshake when you pass `--admin-token`.
 
 ## Strict admin rules
 
@@ -100,7 +100,7 @@ Set a password for the Redis RESP listener:
 --redis-password change-me
 ```
 
-When `--redis-password` is absent, the server uses the admin token as the Redis password. When both are absent, the listener accepts every connection without authentication. A Redis client authenticates with `AUTH <password>`. The `default` user name is also accepted.
+When `--redis-password` is absent or empty, the server uses the admin token as the Redis password. When both are absent, the listener accepts every connection without authentication. A Redis client authenticates with `AUTH <password>`. The `default` user name is also accepted. Startup rejects an empty inline admin token.
 
 A Redis `FLUSHDB` or `FLUSHALL` command needs an admin connection under `--strict-admin`.
 

@@ -260,7 +260,7 @@ The same pattern applies to `--ws-admin` and `--grpc-admin`.
 
 ## Protect the Redis listener
 
-Pass `--redis-password` or set `STORKV_REDIS_PASSWORD`. When `--redis-password` is absent, the Redis listener uses `--admin-token`. When neither is set, Redis connections start authenticated.
+Pass `--redis-password` or set `STORKV_REDIS_PASSWORD`. When `--redis-password` is absent or empty, the Redis listener uses `--admin-token`. When neither is set, Redis connections start authenticated. Startup rejects an empty inline `--admin-token`.
 
 ```bash
 ./target/release/storkvd \
@@ -379,16 +379,17 @@ Set these fields in `DbOptions` when you open the database.
 
 ## Dashboard flags
 
-`storkv-top` accepts two flags:
+`storkv-top` accepts three flags:
 
-| Flag            | Default          | Purpose                       |
-| :-------------- | :--------------- | :---------------------------- |
-| `--sock`        | `127.0.0.1:7878` | Server address                |
-| `--interval-ms` | 1000             | Poll interval in milliseconds |
+| Flag            | Default              | Purpose                                  |
+| :-------------- | :------------------- | :--------------------------------------- |
+| `--sock`        | `127.0.0.1:7878`     | Server address                           |
+| `--interval-ms` | 1000                 | Poll interval in milliseconds            |
+| `--admin-token` | `STORKV_ADMIN_TOKEN` | Shared admin token for the connection    |
 
 ## CLI environment
 
-`storkvctl` reads no environment variables. It takes every value from a flag.
+`storkvctl` reads no configuration flags from the environment, except that the TLS client reads `STORKV_CA_FILE` to trust a private or self-signed CA.
 
 ## Related guides
 
