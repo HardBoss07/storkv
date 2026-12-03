@@ -13,6 +13,7 @@ pub mod docs_lint;
 pub mod error;
 pub mod hygiene;
 pub mod metadata;
+pub mod publish_crates;
 pub mod sandbox;
 pub mod stage_native;
 pub mod stage_sdks;

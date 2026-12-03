@@ -30,7 +30,7 @@ pub(super) fn check(root: &Path, docs: &str, diagnostics: &mut Diagnostics) -> R
     )?;
     check_file(
         root,
-        "crates/storkv-server/src/bin/storkvd/args.rs",
+        "crates/storkv-server/src/daemon/args.rs",
         diagnostics,
         cli_flags,
         docs,

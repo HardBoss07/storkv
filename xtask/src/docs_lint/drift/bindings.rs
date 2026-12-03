@@ -38,7 +38,7 @@ pub(super) fn check(root: &Path, diagnostics: &mut Diagnostics) -> Result<()> {
     )?;
     check_language(
         root,
-        "bindings/java/storkv/StorkvClient.java",
+        "bindings/java/src/main/java/dev/m4tt3o/storkv/StorkvClient.java",
         "docs/storkv-sdk/java.md",
         java_methods,
         "Java binding method",

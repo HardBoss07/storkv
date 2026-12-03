@@ -38,7 +38,7 @@ pub(super) fn check(root: &Path, files: &[PathBuf], diagnostics: &mut Diagnostic
 fn read_docs(files: &[PathBuf]) -> Result<String> {
     let mut docs = String::new();
     for path in files {
-        docs.push_str(&std::fs::read_to_string(path)?);
+        docs.push_str(&read_text(path)?);
         docs.push('\n');
     }
     Ok(docs)
@@ -46,7 +46,16 @@ fn read_docs(files: &[PathBuf]) -> Result<String> {
 
 /// Read one file relative to the workspace root.
 fn read_file(root: &Path, relative: &str) -> Result<String> {
-    Ok(std::fs::read_to_string(root.join(relative))?)
+    read_text(&root.join(relative))
+}
+
+fn read_text(path: &Path) -> Result<String> {
+    std::fs::read_to_string(path).map_err(|error| {
+        crate::error::XtaskError::Io(std::io::Error::new(
+            error.kind(),
+            format!("{}: {error}", path.display()),
+        ))
+    })
 }
 
 /// Collect every Rust source file under a workspace directory.

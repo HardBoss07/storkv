@@ -4,6 +4,7 @@ use std::process::ExitCode;
 
 use xtask::cli::{self, Action, DistOptions, TestOptions};
 use xtask::error::Result;
+use xtask::publish_crates;
 use xtask::{
     archive, bench, build_rust, demo, docs_lint, hygiene, metadata, sandbox, stage_native,
     stage_sdks, test_runner,
@@ -30,6 +31,7 @@ fn run() -> Result<()> {
         Action::VerifyHeaders => build_rust::verify_header(&root),
         Action::DocsLint => docs_lint::run(&root),
         Action::CheckLayout => hygiene::check(&root),
+        Action::PublishCrates(options) => publish_crates::run(&root, &options),
         Action::Dist(options) => run_dist(&root, &options),
         Action::Demo(options) => demo::run(&root, &options),
         Action::Bench(options) => bench::run(&root, &options),

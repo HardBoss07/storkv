@@ -3,6 +3,7 @@
 use crate::bench::BenchOptions;
 use crate::demo::DemoOptions;
 use crate::error::{Result, XtaskError};
+use crate::publish_crates::{self, PublishOptions};
 use crate::test_runner::Tier;
 
 /// Command selected on the command line.
@@ -25,6 +26,8 @@ pub enum Action {
     DocsLint,
     /// Check the workspace layout and hygiene rules.
     CheckLayout,
+    /// Publish every crate to crates.io in dependency order.
+    PublishCrates(PublishOptions),
 }
 
 /// Options for the `dist` command.
@@ -89,6 +92,7 @@ pub fn parse(arguments: impl Iterator<Item = String>) -> Result<Action> {
         "verify-headers" => Ok(Action::VerifyHeaders),
         "docs-lint" => Ok(Action::DocsLint),
         "check-layout" => Ok(Action::CheckLayout),
+        "publish-crates" => publish_crates::parse_options(arguments).map(Action::PublishCrates),
         other => Err(XtaskError::InvalidArgument(format!(
             "unknown command `{other}`"
         ))),
@@ -109,7 +113,9 @@ pub const fn usage() -> &'static str {
      \x20 sandbox [--tls] [--admin-token <TOKEN>] [--strict-admin]\n\
      \x20 verify-headers\n\
      \x20 docs-lint\n\
-     \x20 check-layout\n"
+     \x20 check-layout\n\
+     \x20 publish-crates [--dry-run] [--inter-crate-delay-secs <N>]\n\
+     \x20      [--rate-limit-backoff-secs <N>]\n"
 }
 
 fn parse_dist(mut arguments: impl Iterator<Item = String>) -> Result<DistOptions> {

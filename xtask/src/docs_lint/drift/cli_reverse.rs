@@ -12,8 +12,8 @@ use crate::error::Result;
 ///
 /// Returns an error when a source or documentation file cannot be read.
 pub(super) fn check(root: &Path, files: &[PathBuf], diagnostics: &mut Diagnostics) -> Result<()> {
-    let server = read_file(root, "crates/storkv-server/src/bin/storkvd/args.rs")?;
-    let ctl = read_file(root, "crates/storkv-cli/src/bin/storkvctl/cli.rs")?;
+    let server = read_file(root, "crates/storkv-server/src/daemon/args.rs")?;
+    let ctl = read_file(root, "crates/storkv-cli/src/cli.rs")?;
     let mut server_flags = long_flags(&server);
     server_flags.extend(["--help".to_owned(), "--version".to_owned()]);
     let server_values = value_flags(&server);
