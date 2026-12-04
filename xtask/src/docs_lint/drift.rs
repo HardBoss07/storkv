@@ -16,6 +16,8 @@ pub mod http_json;
 #[doc(hidden)]
 pub mod native_protocol;
 #[doc(hidden)]
+pub mod proto_copies;
+#[doc(hidden)]
 pub mod sdk_ffi;
 
 /// Compare the documented surface with the code definitions.
@@ -31,6 +33,7 @@ pub(super) fn check(root: &Path, files: &[PathBuf], diagnostics: &mut Diagnostic
     cli_reverse::check(root, files, diagnostics)?;
     http_json::check(root, diagnostics)?;
     native_protocol::check(root, diagnostics)?;
+    proto_copies::check(root, diagnostics)?;
     Ok(())
 }
 

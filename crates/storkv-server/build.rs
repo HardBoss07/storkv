@@ -15,8 +15,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::env::set_var("PROTOC", &protoc_path);
     }
 
-    let workspace_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let proto_root = workspace_root.join("proto");
+    // The proto copy ships inside the crate so `cargo package` can verify it.
+    let proto_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("proto");
     let proto_file = proto_root.join("storkv/v1/storkv.proto");
 
     println!("cargo:rerun-if-changed={}", proto_file.display());
