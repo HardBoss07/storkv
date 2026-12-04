@@ -1,50 +1,49 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="*"
-           Name="StorKV"
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="StorKV"
            Language="1033"
            Version="$(var.Version)"
            Manufacturer="Matteo Bosshard"
-           UpgradeCode="7D3C1B2A-5E4F-4A6B-8C9D-0E1F2A3B4C5D">
-    <Package InstallerVersion="500"
-             Compressed="yes"
-             InstallScope="perMachine"
-             Platform="x64"
-             Description="StorKV storage engine daemon and operator tools" />
+           UpgradeCode="7D3C1B2A-5E4F-4A6B-8C9D-0E1F2A3B4C5D"
+           InstallerVersion="500"
+           Compressed="yes"
+           Scope="perMachine">
     <MajorUpgrade DowngradeErrorMessage="A newer StorKV version is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
-    <Directory Id="TARGETDIR" Name="SourceDir">
-      <Directory Id="ProgramFiles64Folder">
-        <Directory Id="INSTALLFOLDER" Name="StorKV">
-          <Directory Id="BINDIR" Name="bin">
-            <Component Id="StorkvdBinary" Guid="*">
-              <File Id="StorkvdExe" Source="$(var.SourceDir)\storkvd.exe" KeyPath="yes" />
-            </Component>
-            <Component Id="StorkvctlBinary" Guid="*">
-              <File Id="StorkvctlExe" Source="$(var.SourceDir)\storkvctl.exe" KeyPath="yes" />
-            </Component>
-            <Component Id="StorkvTopBinary" Guid="*">
-              <File Id="StorkvTopExe" Source="$(var.SourceDir)\storkv-top.exe" KeyPath="yes" />
-            </Component>
-            <Component Id="PathEnvironment" Guid="*">
-              <RegistryValue Root="HKLM"
-                             Key="Software\StorKV"
-                             Name="InstallDir"
-                             Type="string"
-                             Value="[BINDIR]"
-                             KeyPath="yes" />
-              <Environment Id="SystemPath"
-                           Name="PATH"
+    <!-- Displays your logo in Windows "Installed Apps" / "Add or Remove Programs" -->
+    <Icon Id="StorKVIcon" SourceFile="assets\logo.ico" />
+    <Property Id="ARPPRODUCTICON" Value="StorKVIcon" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="StorKV">
+        <Directory Id="BINDIR" Name="bin">
+          <Component Id="StorkvdBinary" Guid="*">
+            <File Id="StorkvdExe" Source="$(var.SourceDir)\storkvd.exe" KeyPath="yes" />
+          </Component>
+          <Component Id="StorkvctlBinary" Guid="*">
+            <File Id="StorkvctlExe" Source="$(var.SourceDir)\storkvctl.exe" KeyPath="yes" />
+          </Component>
+          <Component Id="StorkvTopBinary" Guid="*">
+            <File Id="StorkvTopExe" Source="$(var.SourceDir)\storkv-top.exe" KeyPath="yes" />
+          </Component>
+          <Component Id="PathEnvironment" Guid="*">
+            <RegistryValue Root="HKLM"
+                           Key="Software\StorKV"
+                           Name="InstallDir"
+                           Type="string"
                            Value="[BINDIR]"
-                           Part="last"
-                           Action="set"
-                           System="yes" />
-            </Component>
-          </Directory>
+                           KeyPath="yes" />
+            <Environment Id="SystemPath"
+                         Name="PATH"
+                         Value="[BINDIR]"
+                         Part="last"
+                         Action="set"
+                         System="yes" />
+          </Component>
         </Directory>
       </Directory>
-    </Directory>
+    </StandardDirectory>
 
     <Feature Id="MainFeature" Title="StorKV" Level="1">
       <ComponentRef Id="StorkvdBinary" />
@@ -52,5 +51,5 @@
       <ComponentRef Id="StorkvTopBinary" />
       <ComponentRef Id="PathEnvironment" />
     </Feature>
-  </Product>
+  </Package>
 </Wix>
