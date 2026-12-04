@@ -61,4 +61,4 @@ webpki-roots.workspace = true
 [dev-dependencies]
 rcgen.workspace = true
 storkv-core.workspace = true
-storkv-server.workspace = true
+storkv-server = { path = "../storkv-server" }

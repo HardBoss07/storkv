@@ -308,16 +308,27 @@ jobs:
           path: ffi-artifacts
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
           registry-url: "https://registry.npmjs.org"
-      - name: Stage native libraries into npm package
+      - name: Stage native libraries into npm prebuilds
         run: |
-          mkdir -p bindings/ts/native
-          cp ffi-artifacts/ffi-*/* bindings/ts/native/
-      - name: Build and publish npm package
+          mkdir -p bindings/ts/prebuilds/linux-x64
+          mkdir -p bindings/ts/prebuilds/linux-arm64
+          mkdir -p bindings/ts/prebuilds/darwin-x64
+          mkdir -p bindings/ts/prebuilds/darwin-arm64
+          mkdir -p bindings/ts/prebuilds/win32-x64
+          cp ffi-artifacts/ffi-x86_64-unknown-linux-gnu/libstorkv_ffi-linux-x64.so \
+            bindings/ts/prebuilds/linux-x64/libstorkv_ffi.so
+          cp ffi-artifacts/ffi-aarch64-unknown-linux-gnu/libstorkv_ffi-linux-arm64.so \
+            bindings/ts/prebuilds/linux-arm64/libstorkv_ffi.so
+          cp ffi-artifacts/ffi-x86_64-apple-darwin/libstorkv_ffi-darwin-x64.dylib \
+            bindings/ts/prebuilds/darwin-x64/libstorkv_ffi.dylib
+          cp ffi-artifacts/ffi-aarch64-apple-darwin/libstorkv_ffi-darwin-arm64.dylib \
+            bindings/ts/prebuilds/darwin-arm64/libstorkv_ffi.dylib
+          cp ffi-artifacts/ffi-x86_64-pc-windows-msvc/storkv_ffi-win32-x64.dll \
+            bindings/ts/prebuilds/win32-x64/storkv_ffi.dll
+      - name: Build and publish npm package (OIDC Trusted Publishing)
         working-directory: bindings/ts
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           npm ci
           npm run build
@@ -341,7 +352,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "22"
           server-id: github
           server-username: GITHUB_ACTOR
           server-password: GITHUB_TOKEN

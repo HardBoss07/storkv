@@ -35,7 +35,7 @@ The build writes JavaScript and type declarations to `bindings/ts/dist`.
 ## Quickstart
 
 ```typescript
-import { EventKind, Pool } from "storkv";
+import { EventKind, Pool } from "@m4tt3o.dev/storkv";
 
 using pool = Pool.connect("file://./data/ts-app");
 using scope = pool.scope("default");
@@ -179,7 +179,7 @@ Close the watch before the scope. A nested `using` block enforces that order.
 A non-zero status throws `StorkvError`. The `status` property holds the numeric status.
 
 ```typescript
-import { Status, StorkvError } from "storkv";
+import { Status, StorkvError } from "@m4tt3o.dev/storkv";
 
 try {
   scope.get("key");

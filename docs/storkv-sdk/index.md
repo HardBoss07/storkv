@@ -21,7 +21,7 @@ Use these package coordinates for the other languages:
 | Language   | Install command or coordinate                     |
 | :--------- | :------------------------------------------------ |
 | Python     | `pip install storkv` or `uv add storkv`           |
-| TypeScript | `npm install storkv`                              |
+| TypeScript | `npm install @m4tt3o.dev/storkv`                  |
 | Java       | `dev.m4tt3o:storkv:0.1.0`                         |
 | C and C++  | `storkv-ffi` archive from the GitHub release      |
 

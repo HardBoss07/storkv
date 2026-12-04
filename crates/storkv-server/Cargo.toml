@@ -70,4 +70,4 @@ rustls-pki-types.workspace = true
 tokio-rustls.workspace = true
 
 [dev-dependencies]
-storkv-cli.workspace = true
+storkv-cli = { path = "../storkv-cli" }

@@ -1,5 +1,5 @@
 {
-  "name": "storkv",
+  "name": "@m4tt3o.dev/storkv",
   "version": "0.1.0",
   "description": "TypeScript bindings for the StorKV C ABI",
   "license": "AGPL-3.0-only",
@@ -23,7 +23,7 @@
     "koffi": "^3.3.8"
   },
   "devDependencies": {
-    "typescript": "^5.8.0",
-    "@types/node": "^22.0.0"
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
   }
 }

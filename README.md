@@ -119,7 +119,7 @@ uv add storkv
 ### TypeScript and Node.js
 
 ```bash
-npm install storkv
+npm install @m4tt3o.dev/storkv
 ```
 
 ### Java
